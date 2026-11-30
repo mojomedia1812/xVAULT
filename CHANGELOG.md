@@ -1,5 +1,9 @@
 # Changelog
 
+## [2026.11.30.2] - 2026-11-30 (Nightly)
+
+- Lokaler JDownloader 2: SerienStream-Episodenreferenzen vor der Übergabe auf genau den gewählten Hoster und die gewählte Sprache auflösen. Bei fehlender oder nicht auflösbarer Referenz nichts senden, statt JD2 die gesamte Episodenseite durchsuchen zu lassen. Paketname und optionaler Zielordner bleiben erhalten.
+
 ## [2026.11.23.2] - 2026-11-23 (Nightly)
 
 - Lokaler JDownloader 2: Film-/Episodenmetadaten über den Quellenkontext erhalten und Titel mit bekanntem Jahr beziehungsweise SxxExx sowie bekannter Quellenqualität als Paketnamen übergeben. Optionaler Zielordner gilt auf dem JD2-Rechner; leer bewahrt dessen Vorgaben. Keine pauschale Dateiumbenennung und keine Änderung anderer Download-Manager.
