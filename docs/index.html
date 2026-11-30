@@ -122,17 +122,15 @@
     </section>
 
     <section class="panel update-panel">
-      <p class="section-kicker">Nightly 2026.11.23.2</p>
-      <h2>JDownloader 2: Paketnamen und optionaler Zielordner</h2>
+      <p class="section-kicker">Nightly 2026.11.30.2</p>
+      <h2>JD2: nur den ausgewählten SerienStream-Link senden</h2>
       <ul class="update-list">
-        <li>JDownloader 2 erhält den Paketnamen aus Filmtitel und bekanntem Jahr oder Serientitel mit SxxExx. Eine bekannte Quellenqualität wird ergänzt; fehlende Angaben werden nicht erfunden.</li>
-        <li>Der vorhandene Quellenkontext reicht Film-/Folgenmetadaten bis zum lokalen JD2-Handler durch. Der Paketname wird im /flash/add-Formular als package übertragen.</li>
-        <li>Optionaler Zielordner unter Download-Manager &gt; JDownloader 2: Der Pfad gilt auf dem JD2-Rechner, auch wenn Kodi unter LibreELEC auf einem anderen Gerät läuft. Leer bleiben die JD2-Vorgaben erhalten.</li>
-        <li>Bestehende Auswahl von JD-freundlicher URL, Roh-URL und Referer sowie bisherige Formularfelder beibehalten. Keine Änderung an JD1, My.JDownloader, PyLoad oder internen Downloads.</li>
-        <li>Paketnamen gruppieren Links, ohne Dateien pauschal umzubenennen. Das Handbuch beschreibt eine optionale, auf kryptische Dateinamen begrenzte JD2-Paketverwalter-Regel; lesbare Originaldateinamen bleiben erhalten.</li>
+        <li>JDownloader 2: SerienStream-Referenzen vor der Übergabe auf genau den gewählten Hoster und die gewählte Sprache auflösen. JD2 erhält den einzelnen externen Hosterlink statt einer Episodenseite mit einer nur für xVAULT verständlichen Auswahlmarkierung.</li>
+        <li>Kann die gewählte Referenz nicht aufgelöst werden, wird kein Link gesendet. Fehlende Link-ID, falsche Sprache oder Staffel und nicht aufgelöste interne Weiterleitungen führen nicht mehr zur Übergabe der gesamten Episodenseite.</li>
+        <li>Alte SerienStream-Quellen mit bereits externem Hosterlink behalten diesen Link statt des Episoden-Referers. Paketname und optionaler Zielordner aus Nightly 2026.11.23.2 bleiben erhalten; andere Download-Manager und Anbieter bleiben unverändert.</li>
       </ul>
-      <p>40 gezielte Tests bestanden: Unicode-Formularübertragung gegen einen isolierten lokalen HTTP-Endpunkt, Film/Jahr, SxxExx einschließlich Specials, bekannte/unbekannte Qualität, Zielordner gesetzt/leer und unveränderte URL-Auswahl. Kein erneuter echter JD2-/LibreELEC-Livetest. Der stabile Release bleibt 2026.11.18.1.</p>
-      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.11.23.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.11.23.2 herunterladen</a>
+      <p>53 gezielte Tests bestanden. Kontrollierte Episodenseite mit VOE/DE, VOE/EN und Doodstream/DE: pro Auswahl genau ein HTTP-POST mit dem passenden Hosterlink. Fehlerfälle erzeugen keinen Versand. Kein echter JD2-/LibreELEC-Livetest. Der stabile Release bleibt 2026.11.18.1.</p>
+      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.11.30.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.11.30.2 herunterladen</a>
     </section>
 
     <!-- release-notes:start -->

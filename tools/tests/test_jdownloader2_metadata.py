@@ -173,6 +173,66 @@ class JD2Tests(unittest.TestCase):
             self.assertFalse(self.handler.cJDownloader2Handler().sendToJDownloader2('https://host.test/file'))
         self.assertEqual(len(self.requests), count)
 
+    def serienstream_fixture(self):
+        from tools.tests.test_serienstream_episodes import SOURCE
+        scraper = SOURCE()
+        episode = 'https://serienstream.to/serie/rings/staffel-3/episode-8'
+        rows = [('de-voe', 'VOE', '1'), ('en-voe', 'VOE', '2'), ('de-dood', 'Doodstream', '1')]
+        page = '<h2>S03E08: Test</h2>' + ''.join(
+            '<button data-link-id="%s" data-play-url="/r?t=%s" data-provider-name="%s" data-language-id="%s"></button>'
+            % (key, key, hoster, language) for key, hoster, language in rows)
+        scraper._request_page = Mock(return_value=page)
+        targets = {'de-voe': 'https://voe.sx/de-selected', 'en-voe': 'https://voe.sx/en-selected',
+                   'de-dood': 'https://dood.test/d/selected'}
+        scraper._resolve_http_redirect = Mock(side_effect=lambda url, referer: targets.get(parse_qs(urlsplit(url).query).get('t', [''])[0]))
+        module = types.ModuleType('sites.serienstream')
+        module.source = lambda: scraper
+        return scraper, episode, rows, targets, module
+
+    def test_episode_exports_only_selected_hoster_and_language_to_actual_http_form(self):
+        scraper, episode, rows, targets, module = self.serienstream_fixture()
+        self.settings['jd2_directory'] = '/remote/Serien'
+        for key, hoster, language in rows:
+            with self.subTest(hoster=hoster, language=language), patch.dict(sys.modules, {'sites.serienstream': module}):
+                reference = scraper._stable_source_url(episode, key, hoster, language)
+                count = len(self.requests)
+                self.route('sendToJD2', dict(provider='serienstream', url=reference, jd_url=episode, quality='HD'),
+                           dict(title='Ringe der Macht', season=3, episode=8))
+                self.assertEqual(len(self.requests), count + 1)
+                form = self.requests[-1][2]
+                self.assertEqual(form['urls'], [targets[key]])
+                self.assertEqual(form['package'], ['Ringe der Macht S03E08 [HD]'])
+                self.assertEqual(form['dir'], ['/remote/Serien'])
+                self.assertNotIn('serienstream.to', form['urls'][0])
+        self.assertEqual(scraper._resolve_http_redirect.call_count, 3)
+
+    def test_missing_or_unresolved_selected_reference_never_exports_episode_page(self):
+        scraper, episode, rows, targets, module = self.serienstream_fixture()
+        reference = scraper._stable_source_url(episode, 'de-voe', 'VOE', '1')
+        broken = [episode, reference.replace('de-voe', 'deleted'),
+                  reference.replace('language=1', 'language=3'), reference.replace('staffel-3', 'staffel-2')]
+        with patch.dict(sys.modules, {'sites.serienstream': module}):
+            for raw in broken:
+                count = len(self.requests)
+                self.route('sendToJD2', dict(provider='serienstream', url=raw), {})
+                self.assertEqual(len(self.requests), count)
+            for target in (None, episode, 'https://serienstream.to/r?t=unresolved',
+                           'javascript:bad', 'https://voe.sx/a\nhttps://voe.sx/b'):
+                scraper._resolve_http_redirect = Mock(return_value=target)
+                # Avoid a real redirect request when the redirect result is None.
+                scraper._request_page = Mock(return_value='<h2>S03E08: Test</h2><button data-link-id="de-voe" data-play-url="/r?t=de-voe" data-provider-name="VOE" data-language-id="1"></button>')
+                count = len(self.requests)
+                self.route('sendToJD2', dict(provider='serienstream', url=reference), {})
+                self.assertEqual(len(self.requests), count)
+
+    def test_legacy_external_hoster_uses_selected_link_instead_of_episode_referer(self):
+        scraper, episode, rows, targets, module = self.serienstream_fixture()
+        with patch.dict(sys.modules, {'sites.serienstream': module}):
+            self.route('sendToJD2', dict(provider='serienstream',
+                       url='https://voe.sx/selected|' + urlencode({'Referer': episode})), {})
+            self.assertEqual(self.requests[-1][2]['urls'], ['https://voe.sx/selected'])
+            scraper._request_page.assert_not_called()
+
     def test_context_menu_passes_token_and_setting_is_remote_text(self):
         tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf8'))
         menu = next(n for n in ast.walk(tree) if isinstance(n, ast.If)

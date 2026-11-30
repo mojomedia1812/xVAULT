@@ -6,7 +6,7 @@ import re
 from resources.lib import control
 from xbmc import LOGINFO as LOGNOTICE, log
 from urllib.request import Request, urlopen
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit, parse_qs
 
 
 def package_name(metadata=None, source=None, fallback=''):
@@ -43,6 +43,40 @@ def package_name(metadata=None, source=None, fallback=''):
     return name
 
 
+def selected_source_url(url, source=None):
+    """JD2 cannot interpret xVAULT's episode fragments: export one hoster link."""
+    source = source if isinstance(source, dict) else {}
+    raw = str(source.get('url') or url or '').split('$$', 1)[0].split('|', 1)[0]
+    parsed = urlsplit(raw)
+    reference = parse_qs(parsed.fragment)
+    host = (parsed.hostname or '').lower()
+    if source.get('provider') != 'serienstream' and not (
+            host == 'serienstream.to' or host.endswith('.serienstream.to')):
+        return url
+
+    from sites.serienstream import source as SerienStream
+    scraper = SerienStream()
+    if scraper._is_serienstream_url(raw):
+        # A bare episode page has no selected hoster/language. Never let JD2
+        # crawl it, including when an old cache or jd_url points to that page.
+        if 'xvault-link' not in reference and not scraper._is_internal_redirect_url(raw):
+            return None
+        target = scraper.resolve(raw)
+    else:
+        # Old entries can already contain the selected external hoster. Keep
+        # that link rather than the episode Referer chosen by the legacy route.
+        target = raw
+    if not target:
+        return None
+    target = str(target).strip()
+    parsed_target = urlsplit(target)
+    if (parsed_target.scheme not in ('http', 'https') or not parsed_target.hostname
+            or any(c.isspace() for c in target) or scraper._is_serienstream_url(target)
+            or 'xvault-link' in parse_qs(parsed_target.fragment)):
+        return None
+    return target
+
+
 class cJDownloader2Handler:
     def sendToJDownloader2(self, sUrl, metadata=None, source=None, name=''):
         if self.__checkConfig() is False:
@@ -51,6 +85,15 @@ class cJDownloader2Handler:
 
         if self.__checkConnection() is False:
             control.infoDialog('Verbindung fehlgeschlagen', heading='JDownloader 2', icon='ERROR')
+            return False
+
+        try:
+            sUrl = selected_source_url(sUrl, source)
+        except Exception:
+            sUrl = None
+        if not sUrl:
+            control.infoDialog('Die ausgewählte Quelle konnte nicht einzeln aufgelöst werden. Kein Link gesendet.',
+                               heading='JDownloader 2', icon='ERROR')
             return False
 
         if self.__download(sUrl, package_name(metadata, source, name)) is True:
