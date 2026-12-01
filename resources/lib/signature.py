@@ -1,48 +1,66 @@
-"""Optional local startup signature, once per visit to the add-on."""
+"""Play Signature only for an identified launch, never for a rebuilt root."""
 import os
-import threading
 import time
+import uuid
+from urllib.parse import parse_qs, urlsplit
 
 import xbmc
 from resources.lib import control, log_utils
 
 SESSION = 'plugin.video.xvault.signature.session'
 RUNNING = 'plugin.video.xvault.signature.running'
-_watcher = None
+REQUEST = 'plugin.video.xvault.signature.request'
 
 
-def observe_navigation():
-    """Leaving xVAULT arms the next start; navigating back inside does not."""
+def _root_target(path):
+    parsed = urlsplit(str(path or ''))
+    if parsed.scheme != 'plugin' or parsed.netloc.lower() != 'plugin.video.xvault':
+        return False
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    # Kodi adds this parameter to the standard Video add-ons launcher.
+    content = query.pop('content_type', None)
+    if content is not None and content not in (['video'], ['audio']):
+        return False
+    return parsed.path in ('', '/') and not parsed.fragment and (
+        not query or query == {'action': ['root']})
+
+
+def capture_start():
+    """Inspect the launcher BEFORE endOfDirectory replaces it with our root.
+
+    A root request alone conveys no user intent. Only the focused xVAULT
+    launcher in Kodi's home/add-on browser can authorize the intro. Unknown
+    origins, favourites, widgets fetching directories, and Back are silent.
+    """
     if control.window.getProperty(RUNNING):
-        return
-    # Kodi briefly clears the container while returning from fullscreen or
-    # rebuilding a directory. Those transitions are not an add-on exit.
-    if any(control.condVisibility(condition) for condition in (
-            'Window.IsActive(fullscreenvideo)', 'Window.IsActive(visualisation)',
-            'Window.IsActive(busydialog)', 'Window.IsActive(busydialognocancel)',
-            'Container.IsUpdating')):
-        return
-    path = control.infoLabel('Container.FolderPath').lower()
-    inside = path.startswith(('plugin://plugin.video.xvault/', 'plugin://plugin.video.xvault?'))
-    media_window = control.condVisibility('Window.IsActive(videos)') or control.condVisibility('Window.IsActive(music)')
-    if not inside or not media_window:
-        control.window.clearProperty(SESSION)
-
-
-def start_monitor():
-    global _watcher
-    if _watcher is not None and _watcher.is_alive():
-        return
-    def watch():
-        monitor = xbmc.Monitor()
-        while not monitor.abortRequested():
-            try:
-                observe_navigation()
-            except Exception:
-                pass
-            monitor.waitForAbort(.5)
-    _watcher = threading.Thread(target=watch, name='xvault-signature-navigation', daemon=True)
-    _watcher.start()
+        return ''
+    if any(control.condVisibility('Window.IsActive(%s)' % window) for window in (
+            'favourites', 'favouritesbrowser', 'fullscreenvideo', 'visualisation')):
+        return ''
+    folder = str(control.infoLabel('Container.FolderPath') or '').lower()
+    if folder.startswith('plugin://'):
+        return ''
+    home = control.condVisibility('Window.IsActive(home)')
+    browser = (control.condVisibility('Window.IsActive(addonbrowser)') or
+               ((control.condVisibility('Window.IsActive(videos)') or
+                 control.condVisibility('Window.IsActive(music)')) and folder.startswith('addons://')))
+    if not home and not browser:
+        return ''
+    targets = [control.infoLabel(label) for label in (
+        'ListItem.FileNameAndPath', 'ListItem.FolderPath')]
+    selected = any(_root_target(path) for path in targets)
+    if browser:
+        # Kodi's add-on browser may expose an addons:// path rather than the
+        # plugin URL. Require the exact add-on, not its title or an image.
+        selected = selected or any(
+            urlsplit(str(path or '')).scheme == 'addons' and
+            urlsplit(str(path or '')).path.rstrip('/').split('/')[-1] == 'plugin.video.xvault'
+            for path in targets)
+    if not selected:
+        return ''
+    token = uuid.uuid4().hex
+    control.window.setProperty(REQUEST, token)
+    return token
 
 
 class SignaturePlayer(xbmc.Player):
@@ -55,13 +73,16 @@ class SignaturePlayer(xbmc.Player):
     def onPlayBackError(self): self.finished = True
 
 
-def play_on_start():
-    if control.window.getProperty(SESSION) or control.window.getProperty(RUNNING):
+def play_on_start(request=''):
+    if not request or control.window.getProperty(REQUEST) != request:
+        return False
+    control.window.clearProperty(REQUEST)
+    if control.window.getProperty(RUNNING):
         return False
     # Do not start for a background directory query or replace another video/radio.
     if not (control.condVisibility('Window.IsActive(videos)') or control.condVisibility('Window.IsActive(music)')):
         return False
-    control.window.setProperty(SESSION, 'true')
+    control.window.setProperty(SESSION, request)
     if control.getSetting('signature.enabled', 'true') == 'false' or xbmc.Player().isPlaying():
         return False
     path = os.path.join(control.addonPath, 'resources', 'media', 'signature.mp4')

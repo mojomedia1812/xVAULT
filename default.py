@@ -21,6 +21,13 @@ from resources.lib import control
 params = dict(control.parse_qsl(control.urlsplit(sys.argv[2]).query))
 
 action = params.get('action')
+_signature_request = ''
+if action is None or action == 'root':
+    try:
+        from resources.lib import signature
+        _signature_request = signature.capture_start()
+    except Exception:
+        pass
 name = params.get('name')
 table = params.get('table')
 title = params.get('title')
@@ -137,7 +144,7 @@ if action is None or action == 'root':
 
     try:
         from resources.lib import signature
-        signature.play_on_start()
+        signature.play_on_start(_signature_request)
     except Exception as exc:
         _log_startup_warning('signature: %s' % type(exc).__name__)
 

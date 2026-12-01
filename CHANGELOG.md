@@ -1,5 +1,9 @@
 # Changelog
 
+## [2026.12.01.3] - 2026-12-01 (Nightly)
+
+- Signature nur nach erkannter Auswahl des xVAULT-Haupteintrags auf der Kodi-Startseite oder im Add-on-Browser starten. Eine einmalige Freigabe wird vor dem Menüaufbau erfasst und danach verbraucht. Favoriten-Rücksprünge, leere Container und bloße Menü-Neuaufbauten geben Signature nicht mehr frei; die bisherige pauschale Verlassen-Erkennung entfällt. Unklare Aufrufursprünge bleiben ohne Startvideo.
+
 ## [2026.11.30.2] - 2026-11-30 (Nightly)
 
 - Lokaler JDownloader 2: SerienStream-Episodenreferenzen vor der Übergabe auf genau den gewählten Hoster und die gewählte Sprache auflösen. Bei fehlender oder nicht auflösbarer Referenz nichts senden, statt JD2 die gesamte Episodenseite durchsuchen zu lassen. Paketname und optionaler Zielordner bleiben erhalten.
