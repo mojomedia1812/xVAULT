@@ -4,6 +4,8 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 
 ## Aktuelle Version
 
+Release `2026.12.02.1` übernimmt den freigegebenen Funktionsstand der Nightly `2026.12.01.4`: JD2-Paketnamen und optionaler Zielordner, genaue Hoster-/Sprachübergabe, Signature-Startkorrektur und AniWorld-V2-Unterstützung mit Episoden-/Sprach-/Cachekorrekturen. Der Nightly-Kanal bleibt unverändert bei `2026.12.01.4`.
+
 Nightly `2026.12.01.4`: AniWorld V2 mit neuer Such-API, Serienpfaden, Hoster-Schaltflächen und Weiterleitungen unterstützen. Stabile genaue Quellenreferenzen, getrennte Sprach-/Untertitelangaben, Cache-Invalidierung und einzelne JD2-Übergabe. 65 gezielte Tests bestanden. Live im lokalen Kodi liefern One Piece, Naruto und Solo Leveling (je S01E01) je 11 Quellen; VOE/Deutsch jeweils bis zum Hoster aufgelöst. Keine vollständigen Wiedergabetests aller Hoster.
 
 Nightly `2026.12.01.3`: Signature startet nur nach erkennbarer Auswahl des xVAULT-Haupteintrags. Favoriten-Rücksprünge und Menü-Neuaufbauten bleiben ohne Startvideo. Einmalige Startfreigabe statt pauschaler Verlassen-Erkennung. 54 gezielte Tests bestanden; lokal im Kodi als privater Testbuild `2026.12.01.2` live geprüft.
@@ -30,7 +32,7 @@ Nightly `2026.11.16.5` korrigiert den allgemeinen Film-/Serienstartfehler aus `2
 
 Nightly `2026.11.16.3`: Sitzungszuordnung für Film-/Serienwiedergaben beim direkten Wechsel zwischen laufenden Videos. Ein abgelöster Player darf die neue Wiedergabe nicht steuern. Untersuchung und lokale Testnachweise: [Wiedergabewechsel](tools/diagnostics/PLAYBACK_OWNERSHIP_2026-11-16.md).
 
-Aktueller Release-Stand: `2026.11.18.1` (`plugin.video.xvault-2026.11.18.1.zip`)
+Aktueller Release-Stand: `2026.12.02.1` (`plugin.video.xvault-2026.12.02.1.zip`)
 
 Aktueller Nightly-Stand: `2026.12.01.4` (`plugin.video.xvault-2026.12.01.4.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 
