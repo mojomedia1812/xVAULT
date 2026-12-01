@@ -1,3 +1,11 @@
+xVAULT 2026.12.01.3 (Nightly)
+Entwickler: mojomedia1812
+
+- Signature startet nur nach erkannter Auswahl des xVAULT-Haupteintrags auf Kodis Startseite oder im Add-on-Browser. Die Startfreigabe wird vor dem Menüaufbau erfasst und nur einmal verwendet.
+- Rücksprünge aus Favoriten, Untermenüs, leere Container und erneute Hauptmenü-Aufbauten starten das Video nicht mehr. Die bisherige pauschale Verlassen-Erkennung samt Hintergrund-Thread entfällt.
+- Eine neue erkennbare Startauswahl kann Signature erneut starten. Bei unklarem Aufrufursprung bleibt das Video aus. Die Signature-Einstellung und der Schutz bereits laufender Medien bleiben erhalten.
+- Funktionaler Code identisch zum lokal live geprüften privaten Testbuild 2026.12.01.2. Die öffentliche Nightly 2026.12.01.3 ermöglicht dessen reguläre Aktualisierung.
+
 xVAULT 2026.11.30.2 (Nightly)
 Entwickler: mojomedia1812
 

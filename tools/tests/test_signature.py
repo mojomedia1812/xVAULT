@@ -1,8 +1,9 @@
-"""Signature starts once per add-on visit, never over existing playback."""
+"""Signature requires a captured launcher request; root rebuilds stay silent."""
 import ast
 import os
 from pathlib import Path
-import threading
+import uuid
+from urllib.parse import parse_qs, urlsplit
 import time
 import types
 import unittest
@@ -17,6 +18,7 @@ class SignatureTests(unittest.TestCase):
         self.properties = {}
         self.path = 'plugin://plugin.video.xvault/'
         self.window = 'videos'
+        self.target = ''
         self.enabled = 'true'
         self.active = False
         self.plays = []
@@ -30,12 +32,12 @@ class SignatureTests(unittest.TestCase):
             window=types.SimpleNamespace(getProperty=lambda k: self.properties.get(k, ''),
                                          setProperty=self.properties.__setitem__,
                                          clearProperty=lambda k: self.properties.pop(k, None)),
-            infoLabel=lambda _: self.path,
+            infoLabel=lambda label: self.path if label == 'Container.FolderPath' else self.target,
             condVisibility=lambda query: query == 'Window.IsActive(%s)' % self.window,
             getSetting=lambda *a: self.enabled, addonPath=str(ROOT), item=Mock())
         tree = ast.parse((ROOT / 'resources/lib/signature.py').read_text(encoding='utf8'))
         tree.body = [node for node in tree.body if not isinstance(node, (ast.Import, ast.ImportFrom))]
-        scope = dict(os=os, threading=threading, time=time, control=control, log_utils=Mock(),
+        scope = dict(os=os, uuid=uuid, parse_qs=parse_qs, urlsplit=urlsplit, time=time, control=control, log_utils=Mock(),
                      xbmc=types.SimpleNamespace(Player=Player, Monitor=lambda: Mock()))
         exec(compile(tree, 'signature.py', 'exec'), scope)
         self.module = types.SimpleNamespace(**scope)
@@ -47,56 +49,92 @@ class SignatureTests(unittest.TestCase):
         self.assertEqual(setting.get('default'), 'true')
         self.assertTrue((ROOT / 'resources/media/signature.mp4').is_file())
 
-    def test_repeated_root_and_back_navigation_do_not_replay(self):
-        self.assertTrue(self.module.play_on_start())
-        self.path += '?action=movieNavigator'
-        self.module.observe_navigation()
+    def arm(self, folder='addons://sources/video/', target='plugin://plugin.video.xvault/', window='videos'):
+        self.path, self.target, self.window = folder, target, window
+        return self.module.capture_start()
+
+    def play_request(self):
+        request = self.arm()
+        self.path, self.window = 'plugin://plugin.video.xvault/', 'videos'
+        return self.module.play_on_start(request)
+
+    def test_deliberate_launch_plays_once_and_same_request_is_consumed(self):
+        request = self.arm()
+        self.assertTrue(request)
+        self.path = 'plugin://plugin.video.xvault/'
+        self.assertTrue(self.module.play_on_start(request))
+        self.assertFalse(self.module.play_on_start(request))
         self.assertFalse(self.module.play_on_start())
         self.assertEqual(len(self.plays), 1)
 
-    def test_leaving_and_reentering_addon_rearms_intro(self):
-        self.module.play_on_start()
-        self.path, self.window = '', 'home'
-        self.module.observe_navigation()
-        self.window = 'videos'
-        self.assertTrue(self.module.play_on_start())
+    def test_favourites_return_and_empty_containers_never_authorize_intro(self):
+        self.assertTrue(self.play_request())
+        for window, path, target in [
+            ('favouritesbrowser', 'favourites://', 'plugin://plugin.video.xvault/'),
+            ('videos', 'favourites://', 'plugin://plugin.video.xvault/'),
+            ('videos', '', ''),
+            ('videos', 'plugin://plugin.video.xvault/', 'plugin://plugin.video.xvault/'),
+            ('home', 'plugin://plugin.video.xvault/', 'plugin://plugin.video.xvault/'),
+            ('videos', 'plugin://other.addon/', 'plugin://plugin.video.xvault/')]:
+            with self.subTest(window=window, path=path):
+                request = self.arm(path, target, window)
+                self.assertEqual(request, '')
+                self.assertFalse(self.module.play_on_start(request))
+        self.assertEqual(len(self.plays), 1)
+
+    def test_new_deliberate_launch_replays_without_any_exit_monitor(self):
+        self.assertTrue(self.play_request())
+        self.assertTrue(self.play_request())
         self.assertEqual(len(self.plays), 2)
+
+    def test_subfolder_favourites_and_other_addons_are_not_launch_targets(self):
+        for target in ['plugin://plugin.video.xvault/?action=seasons',
+                       'plugin://plugin.video.xvault/?action=root&sysmeta=data',
+                       'plugin://plugin.video.xvault.fake/',
+                       'favourites://ActivateWindow(...)', '', 'addons://sources/video/other.addon']:
+            self.assertFalse(self.arm(target=target))
+
+    def test_addon_browser_and_home_root_targets(self):
+        self.assertTrue(self.arm(target='plugin://plugin.video.xvault/?content_type=video'))
+        self.assertTrue(self.arm(target='addons://user/plugin.video.xvault', window='addonbrowser'))
+        self.assertTrue(self.arm(folder='', target='plugin://plugin.video.xvault/?action=root', window='home'))
+        self.assertFalse(self.arm(folder='', target='addons://user/plugin.video.xvault', window='home'))
 
     def test_disabled_or_existing_player_is_never_replaced(self):
         self.enabled = 'false'
-        self.assertFalse(self.module.play_on_start())
-        self.properties.clear()
+        self.assertFalse(self.play_request())
         self.enabled, self.active = 'true', True
-        self.assertFalse(self.module.play_on_start())
+        self.assertFalse(self.play_request())
         self.assertEqual(self.plays, [])
 
-    def test_background_directory_request_does_not_play_or_mark_session(self):
+    def test_background_request_without_authorized_launch_does_not_play(self):
         self.window = 'home'
         self.assertFalse(self.module.play_on_start())
         self.assertEqual(self.properties, {})
+        request = self.arm()
+        self.window = 'home'
+        self.assertFalse(self.module.play_on_start(request))
+        self.assertNotIn(self.module.REQUEST, self.properties)
 
-    def test_fullscreen_and_running_intro_do_not_rearm(self):
-        self.properties[self.module.SESSION] = 'true'
-        self.window = 'fullscreenvideo'
-        self.module.observe_navigation()
-        self.assertIn(self.module.SESSION, self.properties)
-
-    def test_directory_rebuild_after_intro_does_not_count_as_exit(self):
-        self.properties[self.module.SESSION] = 'true'
-        self.path, self.window = '', 'busydialognocancel'
-        self.module.observe_navigation()
-        self.assertIn(self.module.SESSION, self.properties)
+    def test_running_fullscreen_and_visualisation_never_arm(self):
         self.properties[self.module.RUNNING] = 'true'
-        self.path, self.window = '', 'home'
-        self.module.observe_navigation()
-        self.assertIn(self.module.SESSION, self.properties)
+        self.assertFalse(self.arm())
+        self.properties.clear()
+        for window in ('fullscreenvideo', 'visualisation', 'favouritesbrowser'):
+            self.assertFalse(self.arm(window=window))
+
+    def test_capture_is_before_root_build_and_play_uses_request(self):
+        source = (ROOT / 'default.py').read_text(encoding='utf8')
+        self.assertLess(source.index('signature.capture_start()'), source.index('navigator.navigator().root()'))
+        self.assertIn('signature.play_on_start(_signature_request)', source)
+        self.assertNotIn('signature.start_monitor()', (ROOT / 'service.py').read_text(encoding='utf8'))
 
     def test_stop_callback_and_failure_are_local_to_intro(self):
         player = self.module.SignaturePlayer()
         player.onPlayBackStopped()
         self.assertTrue(player.finished)
         self.module.control.item.side_effect = OSError('fixture')
-        self.assertFalse(self.module.play_on_start())
+        self.assertFalse(self.play_request())
         self.assertNotIn(self.module.RUNNING, self.properties)
 
 
