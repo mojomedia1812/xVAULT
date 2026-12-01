@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026.12.02.1] - 2026-12-02 (Release)
+
+- Stabiler Release mit dem freigegebenen Funktionsstand der Nightly 2026.12.01.4 aus Commit 6d96cae. Enthält alle folgenden Korrekturen seit Release 2026.11.18.1; der Nightly-Kanal bleibt unabhängig.
+- JDownloader 2: Paketnamen aus Filmtitel und bekanntem Jahr oder Serientitel mit SxxExx bilden, ergänzt um bekannte Quellenqualität. Metadaten über den Quellenkontext erhalten; fehlende Werte nicht erfinden.
+- Optionaler JD2-Zielordner gilt auf dem JD2-Rechner, nicht zwingend auf dem Kodi-/LibreELEC-Gerät. Leer bleiben dessen Vorgaben erhalten. Paketnamen gruppieren Links; keine pauschale Dateiumbenennung. Eine optionale gezielte Paketverwalter-Regel für kryptische Namen ist im Handbuch beschrieben.
+- JD2 erhält bei SerienStream und AniWorld nur den ausgewählten externen Hosterlink mit der gewählten Sprachzuordnung statt einer ganzen Episodenseite. Die genaue Referenz wird frisch aufgelöst; bei Fehlern wird kein breiter Ersatzlink gesendet. Paketname und Zielordner bleiben erhalten.
+- Signature nur nach erkennbarer Auswahl des xVAULT-Haupteintrags auf Kodis Startseite oder im Add-on-Browser starten. Eine einmalige Freigabe ersetzt die pauschale Verlassen-Erkennung samt Hintergrund-Thread. Favoriten-Rückkehr und Menü-Neuaufbauten starten den Clip nicht erneut; unklarer Ursprung bleibt ohne Clip.
+- AniWorld V2: neue Such-API, /anime/-Serienpfade, Hoster-Schaltflächen und /r-Weiterleitungen unterstützen. Übersetzten und Originaltitel berücksichtigen sowie Staffel/Folge prüfen. Deutsche Synchronfassung, deutsche Untertitel und englische Untertitel getrennt behandeln; generische Anbieter-Platzhalter auslassen.
+- AniWorld speichert stabile Episode-/Link-ID-/Hoster-/Sprachreferenzen und lädt die Auswahl beim Auflösen frisch. Anbieterrevision verwirft veraltete Ergebnislisten, flüchtige Links werden einzeln aus dem Cache entfernt. Alternative Episodenprüfungen sind auf acht Sekunden und 24 Episodenseiten begrenzt; ohne eindeutige Titelzuordnung keine falsche Folge ausgeben.
+
 ## [2026.12.01.4] - 2026-12-01 (Nightly)
 
 - AniWorld V2: neue Such-API und /anime/-Pfade, Hoster-Schaltflächen, Titel/Originaltitel und /r-Weiterleitungen unterstützen. Stabile Episode-/Hoster-/Sprachreferenzen beim Abspielen frisch auflösen, Untertitel von Synchronfassungen unterscheiden, generische Anbieter auslassen und alte Quellen-Caches invalidieren. Alternative Episodenprüfungen zeitlich und nach Anzahl begrenzen; bei unklarer Zuordnung keine falsche Folge ausgeben. JD2 erhält auch bei AniWorld nur den ausgewählten Hosterlink.
