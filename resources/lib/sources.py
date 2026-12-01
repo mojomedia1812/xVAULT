@@ -1104,6 +1104,8 @@ class sources:
                 provider = str(item.get('provider') or '').lower()
                 if provider == 'serienstream' and (host == 'serienstream.to' or host.endswith('.serienstream.to')) and path.rstrip('/') == '/r':
                     return True
+                if provider == 'aniworld' and (host == 'aniworld.to' or host.endswith('.aniworld.to')) and path.rstrip('/') == '/r':
+                    return True
             except:
                 pass
         return False

@@ -4,6 +4,8 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 
 ## Aktuelle Version
 
+Nightly `2026.12.01.4`: AniWorld V2 mit neuer Such-API, Serienpfaden, Hoster-Schaltflächen und Weiterleitungen unterstützen. Stabile genaue Quellenreferenzen, getrennte Sprach-/Untertitelangaben, Cache-Invalidierung und einzelne JD2-Übergabe. 65 gezielte Tests bestanden. Live im lokalen Kodi liefern One Piece, Naruto und Solo Leveling (je S01E01) je 11 Quellen; VOE/Deutsch jeweils bis zum Hoster aufgelöst. Keine vollständigen Wiedergabetests aller Hoster.
+
 Nightly `2026.12.01.3`: Signature startet nur nach erkennbarer Auswahl des xVAULT-Haupteintrags. Favoriten-Rücksprünge und Menü-Neuaufbauten bleiben ohne Startvideo. Einmalige Startfreigabe statt pauschaler Verlassen-Erkennung. 54 gezielte Tests bestanden; lokal im Kodi als privater Testbuild `2026.12.01.2` live geprüft.
 
 Nightly `2026.11.30.2`: JDownloader 2 erhält bei SerienStream nur den ausgewählten Hosterlink samt gewählter Sprache. Interne Episodenreferenzen werden vorher aufgelöst; bei Fehlern erfolgt kein Versand der gesamten Episodenseite. Paketnamen und Zielordner bleiben erhalten. 53 gezielte Tests bestanden; kein echter JD2-/LibreELEC-Livetest.
@@ -30,7 +32,7 @@ Nightly `2026.11.16.3`: Sitzungszuordnung für Film-/Serienwiedergaben beim dire
 
 Aktueller Release-Stand: `2026.11.18.1` (`plugin.video.xvault-2026.11.18.1.zip`)
 
-Aktueller Nightly-Stand: `2026.12.01.3` (`plugin.video.xvault-2026.12.01.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.01.4` (`plugin.video.xvault-2026.12.01.4.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 
 Nightly `2026.10.29.2` prüft die Filmidentität zentral anhand der vom Anbieter gelieferten Daten. Widersprüchliche IDs oder Jahre werden ausgeschlossen; unbestätigte Filmquellen bleiben markiert zur manuellen Auswahl, jedoch nicht für Autoplay oder automatische Ersatzversuche. Wenn nur unbestätigte Treffer vorliegen, öffnet sich einmalig die manuelle Auswahl, ohne die gespeicherte Standard-Aktion zu ändern. Movie2k2, Filmpalast, Megakino, Filmo, MoFlix, Movie2k und ID-basierte OHA-/VIXSTREAM-Abfragen liefern zusätzliche Identitätsnachweise. Andere Scraper ohne solche Nachweise bleiben manuell nutzbar. Korrekte Anbietermetadaten garantieren nicht den Inhalt einer falsch belegten Videodatei; dafür blendet „Falscher Film: Quelle 24 Stunden ausblenden“ einen einzelnen Link nur für diesen Film und dieses Gerät aus. OHA (ehemals Huhu) verwendet ungecachte, begrenzte API-Abrufe mit getrennten Fehlergruppen und vorübergehender Pause nach Fehlern. Unter Einstellungen > Radio lässt sich Radio vollständig deaktivieren; gespeicherte Favoriten und Einstellungen bleiben erhalten. Der Release bleibt `2026.10.28.1`.
 

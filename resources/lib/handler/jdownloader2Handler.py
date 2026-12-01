@@ -50,13 +50,20 @@ def selected_source_url(url, source=None):
     parsed = urlsplit(raw)
     reference = parse_qs(parsed.fragment)
     host = (parsed.hostname or '').lower()
-    if source.get('provider') != 'serienstream' and not (
-            host == 'serienstream.to' or host.endswith('.serienstream.to')):
+    aniworld = source.get('provider') == 'aniworld' or host == 'aniworld.to' or host.endswith('.aniworld.to')
+    serienstream = source.get('provider') == 'serienstream' or host == 'serienstream.to' or host.endswith('.serienstream.to')
+    if not aniworld and not serienstream:
         return url
 
-    from sites.serienstream import source as SerienStream
-    scraper = SerienStream()
-    if scraper._is_serienstream_url(raw):
+    if aniworld:
+        from sites.aniworld import source as Provider
+        scraper = Provider()
+        is_provider_url = scraper._is_aniworld_url
+    else:
+        from sites.serienstream import source as Provider
+        scraper = Provider()
+        is_provider_url = scraper._is_serienstream_url
+    if is_provider_url(raw):
         # A bare episode page has no selected hoster/language. Never let JD2
         # crawl it, including when an old cache or jd_url points to that page.
         if 'xvault-link' not in reference and not scraper._is_internal_redirect_url(raw):
@@ -71,7 +78,7 @@ def selected_source_url(url, source=None):
     target = str(target).strip()
     parsed_target = urlsplit(target)
     if (parsed_target.scheme not in ('http', 'https') or not parsed_target.hostname
-            or any(c.isspace() for c in target) or scraper._is_serienstream_url(target)
+            or any(c.isspace() for c in target) or is_provider_url(target)
             or 'xvault-link' in parse_qs(parsed_target.fragment)):
         return None
     return target

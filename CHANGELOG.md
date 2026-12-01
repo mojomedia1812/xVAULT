@@ -1,5 +1,9 @@
 # Changelog
 
+## [2026.12.01.4] - 2026-12-01 (Nightly)
+
+- AniWorld V2: neue Such-API und /anime/-Pfade, Hoster-Schaltflächen, Titel/Originaltitel und /r-Weiterleitungen unterstützen. Stabile Episode-/Hoster-/Sprachreferenzen beim Abspielen frisch auflösen, Untertitel von Synchronfassungen unterscheiden, generische Anbieter auslassen und alte Quellen-Caches invalidieren. Alternative Episodenprüfungen zeitlich und nach Anzahl begrenzen; bei unklarer Zuordnung keine falsche Folge ausgeben. JD2 erhält auch bei AniWorld nur den ausgewählten Hosterlink.
+
 ## [2026.12.01.3] - 2026-12-01 (Nightly)
 
 - Signature nur nach erkannter Auswahl des xVAULT-Haupteintrags auf der Kodi-Startseite oder im Add-on-Browser starten. Eine einmalige Freigabe wird vor dem Menüaufbau erfasst und danach verbraucht. Favoriten-Rücksprünge, leere Container und bloße Menü-Neuaufbauten geben Signature nicht mehr frei; die bisherige pauschale Verlassen-Erkennung entfällt. Unklare Aufrufursprünge bleiben ohne Startvideo.

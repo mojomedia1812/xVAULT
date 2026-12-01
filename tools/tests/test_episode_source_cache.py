@@ -37,14 +37,17 @@ class EpisodeCacheTests(unittest.TestCase):
             stable={'provider':'serienstream','url':'https://serienstream.to/serie/daryl/staffel-2/episode-6#xvault-link=123'}
             other={'provider':'megakino','url':'https://voe.sx/e/fixture'}
             volatile={'provider':'serienstream','url':'https://serienstream.to/r?t=old'}
-            p._writeSourceCache(key,[stable,volatile,other])
+            anime={'provider':'aniworld','url':'https://aniworld.to/anime/fixture/staffel-1/episode-1#xvault-link=123'}
+            anime_volatile={'provider':'aniworld','url':'https://aniworld.to/r?t=old'}
+            p._writeSourceCache(key,[stable,volatile,anime_volatile,other,anime])
             props.clear()
             q=scope['sources']();q.sourceCacheProperty='qa.cache'
-            self.assertEqual(q._readSourceCache(key),([stable,other],False))
+            self.assertEqual(q._readSourceCache(key),([stable,other,anime],False))
             payload=q._readSourceCachePayload()
             payload['entries'][key]['items'].append(volatile)
+            payload['entries'][key]['items'].append(anime_volatile)
             q._writeSourceCachePayload(payload)
-            self.assertEqual(q._readSourceCache(key),([stable,other],False))
+            self.assertEqual(q._readSourceCache(key),([stable,other,anime],False))
             self.assertIsNone(q._readSourceCache('wrong-season')[0])
 
 
