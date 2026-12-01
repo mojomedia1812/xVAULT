@@ -2,7 +2,7 @@
 import datetime
 import json
 import re
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlencode, parse_qs
 
 from resources.lib.control import getSetting, urljoin
 from resources.lib import provider_logins
@@ -66,12 +66,14 @@ def _titles_match(search_variants, scraped_title):
 
 
 class source:
+    cache_version = 1
+
     def __init__(self):
         self.priority = 4
         self.language = ['de', 'en']
         self.domain = getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)
         self.base_link = 'https://' + self.domain
-        self.search_link = '/ajax/seriesSearch?keyword='
+        self.search_link = '/api/search/suggest?term='
         self.sources = []
         self.logged_in = False
 
@@ -143,7 +145,7 @@ class source:
             if log_utils:
                 logger.info('AniWorld - Search URL: %s' % search_url)
 
-            request = cRequestHandler(search_url)
+            request = cRequestHandler(search_url, caching=False)
             request.addHeaderEntry('User-Agent', 'Mozilla/5.0')
             request.addHeaderEntry('Accept', 'application/json, text/javascript, */*; q=0.01')
             request.addHeaderEntry('X-Requested-With', 'XMLHttpRequest')
@@ -161,6 +163,9 @@ class source:
 
         try:
             data = json.loads(payload)
+            modern = isinstance(data, dict)
+            if modern:
+                data = data.get('shows')
             if not isinstance(data, list):
                 return links
 
@@ -168,11 +173,13 @@ class source:
                 try:
                     if not isinstance(item, dict):
                         continue
-                    slug = html_unescape(item.get('link') or '').strip().strip('/')
+                    slug = html_unescape((item.get('url') if modern else item.get('link')) or '').strip()
                     title = html_unescape(item.get('name') or '').strip()
                     if not slug or not title:
                         continue
-                    href = '/anime/stream/' + slug
+                    href = self._series_path(slug)
+                    if not href:
+                        continue
                     links.append((href, title))
                     if log_utils:
                         logger.info('AniWorld - Result: href="%s" title="%s"' % (href, title))
@@ -184,6 +191,18 @@ class source:
                 logger.info('AniWorld - Parse error: %s' % str(e))
 
         return links
+
+    def _series_path(self, value):
+        parsed = urlparse(str(value or ''))
+        if parsed.netloc and not self._is_aniworld_url(value):
+            return ''
+        if parsed.query or parsed.fragment:
+            return ''
+        path = parsed.path.strip('/')
+        path = re.sub(r'^anime/(?:stream/)?', '', path)
+        if not path or '/' in path or path in ('.', '..'):
+            return ''
+        return '/anime/' + path
 
     def _series_match_score(self, search_variants, href, series_title):
         title_variants = _all_variants(series_title)
@@ -206,6 +225,9 @@ class source:
             url = url[:-1] if url.endswith('/') else url
             if 'staffel' in url:
                 url = re.findall('(.*?)staffel', url)[0].rstrip('/')
+            url = self._series_path(url)
+            if not url:
+                return self.sources
 
             episode_url = '%s/staffel-%d/episode-%d' % (url, int(season), int(episode))
             full_url = urljoin(self.base_link, episode_url)
@@ -224,12 +246,18 @@ class source:
                     getattr(self, 'episode_premiered', None),
                     full_url
                 )
+                if not mapped_episode:
+                    return self.sources
                 if mapped_episode:
                     full_url, html = mapped_episode
                     if log_utils:
                         logger.info('AniWorld - Episode title/date fallback: %s' % full_url)
 
             if not html:
+                return self.sources
+
+            expected = re.search(r'/staffel-(\d+)/episode-(\d+)$', full_url)
+            if expected and self._episode_numbers(html) != tuple(int(n) for n in expected.groups()):
                 return self.sources
 
             if imdb:
@@ -251,15 +279,15 @@ class source:
             for link_html in matches:
                 try:
                     link_id = self._attr(link_html, 'data-link-id')
-                    play_url = self._attr(link_html, 'data-link-target')
-                    language_id = self._attr(link_html, 'data-lang-key')
+                    play_url = self._attr(link_html, 'data-play-url') or self._attr(link_html, 'data-link-target')
+                    language_id = self._attr(link_html, 'data-language-id') or self._attr(link_html, 'data-lang-key')
                     provider_name = self._hoster_from_link(link_html)
                     language, language_info = self._language_from_id(language_id)
 
                     if not link_id or not play_url or not provider_name or not language:
                         continue
 
-                    redirect_url = urljoin(self.base_link, play_url)
+                    redirect_url = self._stable_source_url(full_url, link_id, provider_name, language_id)
                     protected_hoster = provider_name.lower() in ('doodstream', 'dood')
 
                     self.sources.append({
@@ -291,10 +319,17 @@ class source:
                 logger.info('AniWorld - Fatal: %s' % str(e))
             return self.sources
 
-    def _request_page(self, full_url):
+    def _request_page(self, full_url, fresh=False):
         try:
-            request = cRequestHandler(full_url)
+            request = cRequestHandler(full_url, caching=not fresh)
             request.addHeaderEntry('User-Agent', 'Mozilla/5.0')
+            deadline = getattr(self, '_fallback_deadline', None)
+            if deadline is not None:
+                import time
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return ''
+                return request.request_bounded(timeout=min(3, remaining), budget=remaining) or ''
             return request.request() or ''
         except Exception as e:
             if log_utils:
@@ -303,8 +338,11 @@ class source:
 
     @staticmethod
     def _parse_stream_link_buttons(html):
-        pattern = r'<li\b(?=[^>]*data-link-id=)[^>]*>.*?</li>'
-        return re.findall(pattern, html or '', re.DOTALL | re.IGNORECASE)
+        modern = re.findall(r'<(?:button|a)\b[^>]*\bdata-link-id=["\'][^"\']+["\'][^>]*>',
+                            html or '', re.DOTALL | re.IGNORECASE)
+        if modern:
+            return modern
+        return re.findall(r'<li\b(?=[^>]*data-link-id=)[^>]*>.*?</li>', html or '', re.DOTALL | re.IGNORECASE)
 
     def _has_stream_links(self, html):
         return bool(self._parse_stream_link_buttons(html))
@@ -332,12 +370,20 @@ class source:
         return False
 
     def _find_matching_episode_page(self, series_url, season=0, episode=0, episode_title=None, episode_premiered=None, direct_url=''):
-        if not episode_title and not episode_premiered:
+        import time
+        self.search_incomplete = False
+        self._fallback_deadline = time.monotonic() + 8
+        try:
+            return self._scan_matching_episode_page(series_url, season, episode, episode_title, episode_premiered, direct_url)
+        finally:
+            self._fallback_deadline = None
+
+    def _scan_matching_episode_page(self, series_url, season=0, episode=0, episode_title=None, episode_premiered=None, direct_url=''):
+        import time
+        if not episode_title:
             return None
 
         season_numbers = self._available_seasons(series_url, season)
-        direct_path = self._normalise_episode_path(direct_url)
-        date_matches = []
 
         if log_utils:
             logger.info('AniWorld - Episode fallback check: seasons=%s | S%02dE%02d | title=%s | premiered=%s' % (
@@ -348,9 +394,17 @@ class source:
                 episode_premiered
             ))
 
+        direct_path = self._normalise_episode_path(direct_url)
+        title_matches = {}
+        checked = 0
         for season_number in season_numbers:
+            if time.monotonic() >= self._fallback_deadline:
+                self.search_incomplete = True
+                return None
             season_url = '%s/staffel-%d' % (series_url.rstrip('/'), int(season_number))
-            season_html = self._request_page(urljoin(self.base_link, season_url))
+            season_full_url = urljoin(self.base_link, season_url)
+
+            season_html = self._request_page(season_full_url)
             if not season_html:
                 continue
 
@@ -359,6 +413,11 @@ class source:
                 continue
 
             for episode_url in episode_links:
+                if checked >= 24 or time.monotonic() >= self._fallback_deadline:
+                    # An incomplete scan cannot establish a unique alternate episode.
+                    self.search_incomplete = True
+                    return None
+                checked += 1
                 if self._normalise_episode_path(episode_url) == direct_path:
                     continue
 
@@ -369,17 +428,14 @@ class source:
 
                 page_title = self._extract_episode_title(html)
                 if episode_title and self._episode_titles_match(episode_title, page_title):
-                    return full_url, html
+                    title_matches[self._normalise_episode_path(full_url)] = (full_url, html)
 
-                page_date = self._extract_publish_date(html)
-                if episode_premiered and self._dates_match(episode_premiered, page_date):
-                    if episode_title:
-                        date_matches.append((full_url, html))
-                    else:
-                        return full_url, html
-
-        if episode_title and len(date_matches) == 1:
-            return date_matches[0]
+        # "Veröffentlicht am" is the site's upload date, not an air date.
+        # Remap only when a title identifies exactly one other episode.
+        if len(title_matches) == 1:
+            return next(iter(title_matches.values()))
+        if len(title_matches) > 1 and log_utils:
+            logger.info('AniWorld - Ambiguous episode title fallback ignored: %s' % episode_title)
 
         return None
 
@@ -458,6 +514,7 @@ class source:
 
     def _extract_episode_title(self, html):
         patterns = [
+            r'<span\b[^>]*class=["\'][^"\']*\bepisode-title__main\b[^"\']*["\'][^>]*>(.*?)</span>',
             r'<h2[^>]*>\s*S\d+E\d+\s*:\s*(.*?)</h2>',
             r'<title>[^<]*S\d+E\d+\s*:\s*(.*?)\s*\|',
             r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\'][^"\']*S\d+E\d+\s*:\s*([^"\']+)',
@@ -471,6 +528,13 @@ class source:
                 title = html_unescape(title)
                 title = re.sub(r'\s+', ' ', title).strip()
                 if title:
+                    alternate = re.search(r'<span\b[^>]*class=["\'][^"\']*\bepisode-title__alt\b[^"\']*["\'][^>]*>(.*?)</span>', html or '', re.I | re.S)
+                    if alternate:
+                        original = html_unescape(re.sub(r'<[^>]+>', ' ', alternate.group(1)))
+                        original = re.sub(r'\[\s*Episode\s+\d+\s*\]', ' ', original, flags=re.I)
+                        original = re.sub(r'\s+', ' ', original).strip()
+                        if original and original != title:
+                            title += ' (%s)' % original
                     return title
         return ''
 
@@ -642,6 +706,9 @@ class source:
 
     @staticmethod
     def _hoster_from_link(html):
+        provider = source._attr(html, 'data-provider-name')
+        if provider:
+            return '' if provider.lower() in ('provider', 'anbieter') else provider
         patterns = [
             r'<h4[^>]*>\s*([^<]+)\s*</h4>',
             r'title=["\']Hoster\s+([^"\']+)["\']',
@@ -680,7 +747,7 @@ class source:
     def _is_internal_redirect_url(self, url):
         try:
             parsed = urlparse(str(url).split('|', 1)[0])
-            return self._is_aniworld_url(url) and parsed.path.startswith('/redirect/')
+            return self._is_aniworld_url(url) and (parsed.path.startswith('/redirect/') or parsed.path.rstrip('/') == '/r')
         except:
             return False
 
@@ -733,8 +800,60 @@ class source:
                 return target
         return None
 
+    @staticmethod
+    def _episode_numbers(page):
+        # The document title and the episode heading are independent of
+        # episode links elsewhere on the page (next/previous, comments, etc.).
+        title = re.search(r'<title[^>]*>(.*?)</title>', page or '', re.I | re.S)
+        if title:
+            match = re.search(r'\bS(\d+)\s*E(\d+)\b', title.group(1), re.I)
+            if match:
+                return tuple(int(n) for n in match.groups())
+        heading = re.search(r'<h1\b[^>]*>.*?</h1>', page or '', re.I | re.S)
+        if heading:
+            text = html_unescape(re.sub(r'<[^>]+>', ' ', heading.group(0)))
+            match = re.search(r'Staffel\s+(\d+)\s*[^\d]*Episode\s+(\d+)', text, re.I)
+            if match:
+                return tuple(int(n) for n in match.groups())
+        legacy = re.search(r'<h2[^>]*>\s*S(\d+)E(\d+)\s*:', page or '', re.I)
+        return tuple(int(n) for n in legacy.groups()) if legacy else None
+
+    @staticmethod
+    def _stable_source_url(page_url, link_id, hoster, language_id):
+        return page_url.split('#', 1)[0] + '#' + urlencode({
+            'xvault-link': link_id, 'hoster': hoster, 'language': language_id})
+
+    def _refresh_source_url(self, url):
+        parsed = urlparse(url)
+        reference = parse_qs(parsed.fragment)
+        if 'xvault-link' not in reference:
+            return url
+        if (parsed.scheme != 'https' or not self._is_aniworld_url(url)
+                or parsed.query or parsed.netloc.lower() != urlparse(self.base_link).netloc.lower()):
+            return None
+        numbers = re.search(r'^/anime/[^/]+/staffel-(\d+)/episode-(\d+)/?$', parsed.path)
+        if not numbers:
+            return None
+        page_url = url.split('#', 1)[0]
+        page = self._request_page(page_url, fresh=True)
+        if self._episode_numbers(page) != tuple(int(n) for n in numbers.groups()):
+            return None
+        for tag in self._parse_stream_link_buttons(page):
+            if (self._attr(tag, 'data-link-id') == reference['xvault-link'][0]
+                    and self._hoster_from_link(tag).lower() == reference.get('hoster', [''])[0].lower()
+                    and (self._attr(tag, 'data-language-id') or self._attr(tag, 'data-lang-key')) == reference.get('language', [''])[0]):
+                play_url = self._attr(tag, 'data-play-url') or self._attr(tag, 'data-link-target')
+                target = urljoin(self.base_link, play_url)
+                if play_url and self._is_internal_redirect_url(target):
+                    self.episode_referer = page_url
+                    return target
+        return None
+
     def resolve(self, url):
         try:
+            url = self._refresh_source_url(url)
+            if not url:
+                return None
             if log_utils:
                 logger.info('AniWorld - Resolving: %s' % url[:80])
 
@@ -746,12 +865,12 @@ class source:
                 return redirect_url
 
             try:
-                request = cRequestHandler(url, caching=False, ignoreErrors=True)
+                request = cRequestHandler(url, caching=False, ignoreErrors=True, preserve_url=True)
                 request.addHeaderEntry('User-Agent', 'Mozilla/5.0')
                 request.addHeaderEntry('Referer', referer)
-                request.request()
+                response_html = request.request()
                 final_url = request.getRealUrl()
-                if final_url and final_url != url:
+                if final_url and final_url != url and not self._is_aniworld_url(final_url):
                     if log_utils:
                         logger.info('AniWorld - Resolved via cRequestHandler: %s' % final_url[:80])
                     return final_url
@@ -768,12 +887,12 @@ class source:
                     logger.info('AniWorld - Internal redirect unresolved, skipping source')
                 return None
 
-            return url
+            return None if self._is_aniworld_url(url) else url
 
         except Exception as e:
             if log_utils:
                 logger.info('AniWorld - Resolve error: %s' % str(e))
-            return None if self._is_internal_redirect_url(url) else url
+            return None if self._is_aniworld_url(url) else url
 
     @staticmethod
     def _getLogin():

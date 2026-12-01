@@ -122,16 +122,17 @@
     </section>
 
     <section class="panel update-panel">
-      <p class="section-kicker">Nightly 2026.12.01.3</p>
-      <h2>Signature nur beim erkennbaren Start von xVAULT</h2>
+      <p class="section-kicker">Nightly 2026.12.01.4</p>
+      <h2>AniWorld nach dem Seitenupdate wieder unterstützt</h2>
       <ul class="update-list">
-        <li>Signature startet nur nach erkannter Auswahl des xVAULT-Haupteintrags auf Kodis Startseite oder im Add-on-Browser. Die Startfreigabe wird vor dem Menüaufbau erfasst und nur einmal verwendet.</li>
-        <li>Rücksprünge aus Favoriten, Untermenüs, leere Container und erneute Hauptmenü-Aufbauten starten das Video nicht mehr. Die bisherige pauschale Verlassen-Erkennung samt Hintergrund-Thread entfällt.</li>
-        <li>Eine neue erkennbare Startauswahl kann Signature erneut starten. Bei unklarem Aufrufursprung bleibt das Video aus. Die Signature-Einstellung und der Schutz bereits laufender Medien bleiben erhalten.</li>
-        <li>Funktionaler Code identisch zum lokal live geprüften privaten Testbuild 2026.12.01.2. Die öffentliche Nightly 2026.12.01.3 ermöglicht dessen reguläre Aktualisierung.</li>
+        <li>AniWorld V2 unterstützen: neue Such-API /api/search/suggest, Suchtreffer unter shows und Serienpfade /anime/ statt /anime/stream/ verarbeiten. Hoster-Schaltflächen und neue Attribute auslesen.</li>
+        <li>Episoden anhand Staffel/Folge prüfen und übersetzten sowie Originaltitel berücksichtigen. Deutsche Synchronfassung, deutsche Untertitel und englische Untertitel getrennt behandeln; generische Anbieter-Platzhalter nicht als Quellen anzeigen.</li>
+        <li>Stabile Episode-/Hoster-/Sprachreferenzen speichern und die gewählte Quelle beim Auflösen frisch laden. Neue /r-Weiterleitungen unterstützen und unaufgelöste interne Seiten nicht an den Player schicken.</li>
+        <li>Alte Quellen-Caches durch AniWorld-Anbieterrevision invalidieren. Flüchtige /r-Links einzeln aus dem Cache entfernen; stabile Referenzen behalten. Alternative Episodenprüfungen auf acht Sekunden und 24 Episodenseiten begrenzen; bei unklarer Zuordnung keine falsche Folge ausgeben.</li>
+        <li>JDownloader 2 erhält auch bei AniWorld nur den ausgewählten externen Hosterlink statt der gesamten Episodenseite. Paketname und optionaler Zielordner bleiben erhalten.</li>
       </ul>
-      <p>54 gezielte Tests bestanden. Live im lokalen Kodi geprüft: Start über den xVAULT-Eintrag spielt den Clip; Rückkehr aus Favoriten ins geöffnete xVAULT und erzwungener Hauptmenü-Neuaufbau bleiben ohne Wiedergabe. Bei unbekanntem Ursprung bleibt Signature aus. Kein Fire-TV-Test. Der stabile Release bleibt 2026.11.18.1.</p>
-      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.01.3.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.01.3 herunterladen</a>
+      <p>65 gezielte Tests bestanden. Live im lokalen Kodi liefern One Piece, Naruto und Solo Leveling (je S01E01) je 11 Quellen; die deutsche VOE-Quelle wurde jeweils frisch bis zum Hoster aufgelöst. Untertitel bleiben von Synchronfassungen getrennt. Keine vollständigen Wiedergabetests aller Hoster und kein Fire-TV-Test. Der stabile Release bleibt 2026.11.18.1.</p>
+      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.01.4.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.01.4 herunterladen</a>
     </section>
 
     <!-- release-notes:start -->

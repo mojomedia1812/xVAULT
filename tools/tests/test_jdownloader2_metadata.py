@@ -233,6 +233,26 @@ class JD2Tests(unittest.TestCase):
             self.assertEqual(self.requests[-1][2]['urls'], ['https://voe.sx/selected'])
             scraper._request_page.assert_not_called()
 
+    def test_aniworld_v2_uses_exact_selected_reference_for_jd2(self):
+        from tools.tests.test_aniworld_v2 import SOURCE, EPISODE, episode_page
+        scraper = SOURCE()
+        scraper._request_page = Mock(return_value=episode_page())
+        targets = {'fresh-de': 'https://voe.sx/de', 'fresh-desub': 'https://dood.test/d/sub',
+                   'fresh-ensub': 'https://voe.sx/en-sub'}
+        scraper._resolve_http_redirect = lambda url, ref: targets.get(parse_qs(urlsplit(url).query).get('t', [''])[0])
+        module = types.ModuleType('sites.aniworld')
+        module.source = lambda: scraper
+        with patch.dict(sys.modules, {'sites.aniworld': module}):
+            for key, hoster, lang, expected in [('de', 'VOE', '1', 'https://voe.sx/de'),
+                                               ('desub', 'Doodstream', '3', 'https://dood.test/d/sub'),
+                                               ('ensub', 'VOE', '2', 'https://voe.sx/en-sub')]:
+                reference = scraper._stable_source_url(EPISODE, key, hoster, lang)
+                self.route('sendToJD2', dict(provider='aniworld', url=reference), {})
+                self.assertEqual(self.requests[-1][2]['urls'], [expected])
+            count = len(self.requests)
+            self.route('sendToJD2', dict(provider='aniworld', url=EPISODE), {})
+            self.assertEqual(len(self.requests), count)
+
     def test_context_menu_passes_token_and_setting_is_remote_text(self):
         tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf8'))
         menu = next(n for n in ast.walk(tree) if isinstance(n, ast.If)
