@@ -204,6 +204,11 @@ class sources:
     def get(self, params):
         data = json.loads(params['sysmeta'])
         self.mediatype = data.get('mediatype')
+        # Progress/library entries describe an individual episode; providers and
+        # the source cache use tvshow for all series searches, including S00.
+        # Keep the original episode metadata intact for playback and resume.
+        if self.mediatype in ('episode', 'season', 'tv'):
+            self.mediatype = 'tvshow'
         self.aliases = data.get('aliases') if 'aliases' in data else []
 
         title = py2_encode(data.get('title'))

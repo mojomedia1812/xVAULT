@@ -1,3 +1,9 @@
+xVAULT 2026.12.03.2 (Nightly)
+Entwickler: mojomedia1812
+
+- Mein xVAULT: Folgen und Specials mit demselben internen Serientyp wie die reguläre Suche an die Anbieter übergeben. SerienStream überspringt Staffel 00 beim Fortsetzen nicht mehr.
+- Originale Folgenmetadaten, Staffel/Folge, Identitätsdaten und gespeicherte Wiedergabeposition beibehalten; Filme bleiben im Film-Suchpfad. Auch Seriencache und Anbieterpriorisierung erhalten den passenden Kontext.
+
 xVAULT 2026.12.02.1 (Release)
 Entwickler: mojomedia1812
 
