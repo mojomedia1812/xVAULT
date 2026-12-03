@@ -1,5 +1,10 @@
 # Changelog
 
+## [2026.12.03.2] - 2026-12-03 (Nightly)
+
+- Mein xVAULT: Folgen und Specials mit demselben internen Serientyp wie die reguläre Suche an die Anbieter übergeben. SerienStream überspringt Staffel 00 beim Fortsetzen nicht mehr.
+- Originale Folgenmetadaten, Staffel/Folge, Identitätsdaten und gespeicherte Wiedergabeposition beibehalten; Filme bleiben im Film-Suchpfad. Auch Seriencache und Anbieterpriorisierung erhalten den passenden Kontext.
+
 ## [2026.12.02.1] - 2026-12-02 (Release)
 
 - Stabiler Release mit dem freigegebenen Funktionsstand der Nightly 2026.12.01.4 aus Commit 6d96cae. Enthält alle folgenden Korrekturen seit Release 2026.11.18.1; der Nightly-Kanal bleibt unabhängig.
