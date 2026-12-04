@@ -233,7 +233,10 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
     item = xbmcgui.ListItem(label=label, offscreen=True)
     item.setArt({'thumb': (meta or {}).get('poster') or 'DefaultTVShows.png', 'fanart': (meta or {}).get('fanart') or control.addonFanart()})
     item.setInfo('video', {'title': label, 'plot': description or (meta or {}).get('plot', '')})
-    item.setProperty('IsPlayable', 'true' if action in ('personalPlay', 'play') else 'false')
+    # personalPlay first performs source selection, just like a regular search
+    # result. Advertising a playable item makes Kodi wait for a resolved video
+    # even when the action only opens the source directory.
+    item.setProperty('IsPlayable', 'true' if action == 'play' else 'false')
     if meta:
         from resources.lib import playback_state
         context_items = playback_state.merge_context(context_items or [], meta)
