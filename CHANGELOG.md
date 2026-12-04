@@ -1,5 +1,10 @@
 # Changelog
 
+## [2026.12.04.4] - 2026-12-04 (Nightly)
+
+- Stillstandsüberwachung nach Zurückspulen korrigiert: Rückwärtssprünge setzen den Bezugspunkt neu. Auch unterhalb der zuvor erreichten Position gilt weiterlaufende Wiedergabe als Fortschritt und löst keinen falschen 90-Sekunden-Abbruch aus.
+- Die Korrektur gilt für Filme und Folgen unabhängig vom Hoster. Echte Stillstände werden weiterhin nach dem bestehenden Zeitlimit erkannt; Quellenwahl, Wiederaufnahmeposition und Retry-Budget bleiben unverändert.
+
 ## [2026.12.04.3] - 2026-12-04 (Nightly)
 
 - Signature einmal pro Kodi-Sitzung: Beim ersten sichtbaren Öffnen von xVAULT abspielen. Erneutes Öffnen und Menü-Neuaufbauten bleiben ohne Wiederholung; erst nach vollständigem Kodi-Neustart wieder einmalig starten.

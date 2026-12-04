@@ -4,6 +4,8 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 
 ## Aktuelle Version
 
+Nightly `2026.12.04.4`: Die Stillstandsüberwachung setzt nach Rückwärtssprüngen einen neuen Bezugspunkt. Weiterlaufende Wiedergabe unterhalb der zuvor erreichten Position löst damit keinen falschen 90-Sekunden-Abbruch mehr aus; echte Stillstände werden weiterhin erkannt. Dies gilt unabhängig von Film, Folge oder Hoster.
+
 Nightly `2026.12.04.3`: Signature einmal pro Kodi-Sitzung beim ersten sichtbaren xVAULT-Start, erneut erst nach vollständigem Kodi-Neustart. Die skinabhängige Launcher-Erkennung entfällt. Persönliche Einträge für Quellenlisten sind nicht mehr als sofort abspielbare Videos markiert; dies verhindert den vorzeitigen Kodi-Wiedergabefehler aus Mein xVAULT. Quellenauswahl und Wiedergabestand bleiben erhalten. Beide Korrekturen wurden im lokalen Kodi live geprüft.
 
 Nightly `2026.12.03.2`: „Mein xVAULT“ übergibt Folgen und Specials mit demselben internen Serientyp wie die reguläre Suche. SerienStream überspringt Staffel 00 beim Fortsetzen nicht mehr. Folgenmetadaten und gespeicherte Wiedergabeposition bleiben erhalten.
@@ -38,7 +40,7 @@ Nightly `2026.11.16.3`: Sitzungszuordnung für Film-/Serienwiedergaben beim dire
 
 Aktueller Release-Stand: `2026.12.02.1` (`plugin.video.xvault-2026.12.02.1.zip`)
 
-Aktueller Nightly-Stand: `2026.12.04.3` (`plugin.video.xvault-2026.12.04.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.04.4` (`plugin.video.xvault-2026.12.04.4.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 
 Nightly `2026.10.29.2` prüft die Filmidentität zentral anhand der vom Anbieter gelieferten Daten. Widersprüchliche IDs oder Jahre werden ausgeschlossen; unbestätigte Filmquellen bleiben markiert zur manuellen Auswahl, jedoch nicht für Autoplay oder automatische Ersatzversuche. Wenn nur unbestätigte Treffer vorliegen, öffnet sich einmalig die manuelle Auswahl, ohne die gespeicherte Standard-Aktion zu ändern. Movie2k2, Filmpalast, Megakino, Filmo, MoFlix, Movie2k und ID-basierte OHA-/VIXSTREAM-Abfragen liefern zusätzliche Identitätsnachweise. Andere Scraper ohne solche Nachweise bleiben manuell nutzbar. Korrekte Anbietermetadaten garantieren nicht den Inhalt einer falsch belegten Videodatei; dafür blendet „Falscher Film: Quelle 24 Stunden ausblenden“ einen einzelnen Link nur für diesen Film und dieses Gerät aus. OHA (ehemals Huhu) verwendet ungecachte, begrenzte API-Abrufe mit getrennten Fehlergruppen und vorübergehender Pause nach Fehlern. Unter Einstellungen > Radio lässt sich Radio vollständig deaktivieren; gespeicherte Favoriten und Einstellungen bleiben erhalten. Der Release bleibt `2026.10.28.1`.
 

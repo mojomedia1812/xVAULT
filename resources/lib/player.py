@@ -401,7 +401,10 @@ class player(xbmc.Player):
                     self._syncCheckpoint()
                 if self._isPlaybackPaused():
                     last_progress_at = time.time()
-                elif self.currentTime > last_position + 0.25:
+                # A backward seek establishes a new progress baseline. Keeping
+                # the old high-water mark would falsely report a 90s stall
+                # while the user is watching an earlier part of the video.
+                elif abs(self.currentTime - last_position) > 0.25:
                     last_position = self.currentTime
                     last_progress_at = time.time()
                 elif time.time() - last_progress_at >= PLAYBACK_STALL_TIMEOUT:
