@@ -1,4 +1,4 @@
-"""Signature requires a captured launcher request; root rebuilds stay silent."""
+"""Signature plays once per Kodi process, only in the visible xVAULT root."""
 import ast
 import os
 from pathlib import Path
@@ -82,8 +82,12 @@ class SignatureTests(unittest.TestCase):
                 self.assertFalse(self.module.play_on_start(request))
         self.assertEqual(len(self.plays), 1)
 
-    def test_new_deliberate_launch_replays_without_any_exit_monitor(self):
+    def test_close_and_reopen_stays_silent_until_kodi_restarts(self):
         self.assertTrue(self.play_request())
+        self.assertFalse(self.play_request())
+        self.assertEqual(len(self.plays), 1)
+        # Kodi's window properties disappear with its process, not on add-on exit.
+        self.properties.clear()
         self.assertTrue(self.play_request())
         self.assertEqual(len(self.plays), 2)
 
@@ -92,20 +96,45 @@ class SignatureTests(unittest.TestCase):
                        'plugin://plugin.video.xvault/?action=root&sysmeta=data',
                        'plugin://plugin.video.xvault.fake/',
                        'favourites://ActivateWindow(...)', '', 'addons://sources/video/other.addon']:
-            self.assertFalse(self.arm(target=target))
+            request = self.arm(target=target)
+            self.path = target
+            self.assertFalse(self.module.play_on_start(request))
 
     def test_addon_browser_and_home_root_targets(self):
         self.assertTrue(self.arm(target='plugin://plugin.video.xvault/?content_type=video'))
         self.assertTrue(self.arm(target='addons://user/plugin.video.xvault', window='addonbrowser'))
         self.assertTrue(self.arm(folder='', target='plugin://plugin.video.xvault/?action=root', window='home'))
-        self.assertFalse(self.arm(folder='', target='addons://user/plugin.video.xvault', window='home'))
+        self.assertTrue(self.arm(folder='', target='addons://user/plugin.video.xvault', window='home'))
+
+    def test_launcher_labels_are_not_required_for_first_visible_root(self):
+        request = self.arm(folder='', target='', window='videos')
+        self.assertTrue(request)
+        self.path = 'plugin://plugin.video.xvault/?content_type=video'
+        self.assertTrue(self.module.play_on_start(request))
+
+    def test_background_directory_does_not_consume_first_visible_open(self):
+        request = self.arm()
+        self.assertFalse(self.module.play_on_start(request))
+        self.assertNotIn(self.module.SESSION, self.properties)
+        self.assertTrue(self.play_request())
 
     def test_disabled_or_existing_player_is_never_replaced(self):
         self.enabled = 'false'
         self.assertFalse(self.play_request())
+        self.assertNotIn(self.module.SESSION, self.properties)
         self.enabled, self.active = 'true', True
         self.assertFalse(self.play_request())
+        self.assertNotIn(self.module.SESSION, self.properties)
         self.assertEqual(self.plays, [])
+
+    def test_overlapping_requests_still_play_only_once(self):
+        first = self.arm()
+        latest = self.arm()
+        self.path = 'plugin://plugin.video.xvault/'
+        self.assertFalse(self.module.play_on_start(first))
+        self.assertTrue(self.module.play_on_start(latest))
+        self.assertFalse(self.play_request())
+        self.assertEqual(len(self.plays), 1)
 
     def test_background_request_without_authorized_launch_does_not_play(self):
         self.window = 'home'
@@ -121,7 +150,9 @@ class SignatureTests(unittest.TestCase):
         self.assertFalse(self.arm())
         self.properties.clear()
         for window in ('fullscreenvideo', 'visualisation', 'favouritesbrowser'):
-            self.assertFalse(self.arm(window=window))
+            request = self.arm(window=window)
+            self.assertFalse(self.module.play_on_start(request))
+            self.assertNotIn(self.module.SESSION, self.properties)
 
     def test_capture_is_before_root_build_and_play_uses_request(self):
         source = (ROOT / 'default.py').read_text(encoding='utf8')
@@ -136,6 +167,7 @@ class SignatureTests(unittest.TestCase):
         self.module.control.item.side_effect = OSError('fixture')
         self.assertFalse(self.play_request())
         self.assertNotIn(self.module.RUNNING, self.properties)
+        self.assertNotIn(self.module.SESSION, self.properties)
 
 
 if __name__ == '__main__':

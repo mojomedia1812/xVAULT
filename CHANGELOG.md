@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026.12.04.3] - 2026-12-04 (Nightly)
+
+- Signature einmal pro Kodi-Sitzung: Beim ersten sichtbaren Öffnen von xVAULT abspielen. Erneutes Öffnen und Menü-Neuaufbauten bleiben ohne Wiederholung; erst nach vollständigem Kodi-Neustart wieder einmalig starten.
+- Skinabhängige Launcher-Erkennung durch Prüfung des sichtbaren xVAULT-Hauptmenüs ersetzen. Die Signature-Einstellung bleibt erhalten; laufende Videos und Radiosender werden nicht ersetzt.
+- Mein xVAULT: Einträge für Weiterschauen, nächste Folge und Serien-Radar nicht als sofort abspielbare Videos markieren. So erwartet Kodi beim Öffnen einer Quellenliste keinen bereits aufgelösten Stream und zeigt keinen vorzeitigen Wiedergabefehler.
+- Quellenauswahl, Standardaktion, Folgenmetadaten und gespeicherte Wiedergabeposition bleiben erhalten. Tatsächliche Quellen bleiben abspielbar.
+
 ## [2026.12.03.2] - 2026-12-03 (Nightly)
 
 - Mein xVAULT: Folgen und Specials mit demselben internen Serientyp wie die reguläre Suche an die Anbieter übergeben. SerienStream überspringt Staffel 00 beim Fortsetzen nicht mehr.

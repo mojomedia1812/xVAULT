@@ -57,6 +57,20 @@ class PersonalTests(unittest.TestCase):
                                       'extra': {'tmdb_id': '123', 'imdb_id': 'tt123', 'mediatype': 'episode'}})
         self.assertEqual((meta['tmdb_id'], meta['season'], meta['episode']), ('123', 1, 2))
 
+    def test_source_selection_entries_do_not_start_kodi_player(self):
+        item = Mock()
+        self.control.addonFanart = lambda: ''
+        gui = types.SimpleNamespace(ListItem=Mock(return_value=item))
+        plugin = types.SimpleNamespace(addDirectoryItem=Mock())
+        with patch.dict(sys.modules, dict(self.modules, xbmcgui=gui, xbmcplugin=plugin)), patch.object(sys, 'argv', ['plugin://plugin.video.xvault/', '7', '']):
+            for label in ('Weiterschauen', 'Nächste Folge', 'Serien-Radar'):
+                self.module.add(label, 'personalPlay')
+                item.setProperty.assert_called_with('IsPlayable', 'false')
+                self.assertFalse(plugin.addDirectoryItem.call_args.args[3])
+                self.assertIn('action=personalPlay', plugin.addDirectoryItem.call_args.args[1])
+            self.module.add('Direkte Wiedergabe', 'play')
+            item.setProperty.assert_called_with('IsPlayable', 'true')
+
 
 class SleepTests(unittest.TestCase):
     def setUp(self):

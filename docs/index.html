@@ -122,11 +122,15 @@
     </section>
 
     <section class="panel update-panel">
-      <p class="section-kicker">Nightly 2026.12.03.2</p>
-      <h2>Specials aus Mein xVAULT fortsetzen</h2>
-      <p>Die Quellensuche aus Mein xVAULT verwendet jetzt denselben Serientyp wie die reguläre Suche. SerienStream überspringt Specials der Staffel 00 beim Fortsetzen nicht mehr. Folgenmetadaten und gespeicherte Wiedergabeposition bleiben erhalten.</p>
-      <p>Im lokalen Kodi mit Stargate Universe S00E01 über SerienStream, VOE und Deutsch geprüft: Wiedergabe stoppen, gespeicherten Eintrag aus Mein xVAULT öffnen und an der gespeicherten Position fortsetzen. 117 automatische Tests bestanden.</p>
-      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.03.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.03.2 herunterladen</a>
+      <p class="section-kicker">Nightly 2026.12.04.3</p>
+      <h2>Signature und Mein xVAULT korrigiert</h2>
+      <ul class="update-list">
+        <li>Signature spielt beim ersten sichtbaren Öffnen von xVAULT einmal pro Kodi-Sitzung. Erneutes Öffnen und Menü-Neuaufbauten starten den Clip nicht wieder; erst ein vollständiger Kodi-Neustart gibt ihn erneut frei.</li>
+        <li>Die skinabhängige Launcher-Erkennung entfällt. Die Signature-Einstellung unter Schnellstart bleibt erhalten, laufende Videos und Radiosender werden nicht ersetzt.</li>
+        <li>Mein xVAULT markiert Einträge zur Quellenauswahl nicht mehr als sofort abspielbare Videos. Dadurch öffnet die Quellenliste ohne vorzeitige Meldung „Wiedergabe nicht möglich“. Quellen, Folgenmetadaten und gespeicherter Fortschritt bleiben erhalten.</li>
+      </ul>
+      <p>123 automatische Tests bestanden. Lokal im Kodi geprüft: erster Signature-Start, erneutes Öffnen ohne Wiederholung und erneuter Start nach vollständigem Kodi-Neustart. Vorher-/Nachher-Prüfung mit kontrollierter Quellenliste bestätigt, dass der vorzeitige Wiedergabefehler entfällt. Kein Fire-TV-Test für diese Korrekturen. Der stabile Release bleibt 2026.12.02.1.</p>
+      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.04.3.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.04.3 herunterladen</a>
     </section>
 
     <!-- release-notes:start -->

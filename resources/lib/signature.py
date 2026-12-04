@@ -1,4 +1,4 @@
-"""Play Signature only for an identified launch, never for a rebuilt root."""
+"""Play Signature once per Kodi session when xVAULT is first visibly opened."""
 import os
 import time
 import uuid
@@ -26,37 +26,13 @@ def _root_target(path):
 
 
 def capture_start():
-    """Inspect the launcher BEFORE endOfDirectory replaces it with our root.
+    """Reserve a root request without depending on skin-specific launcher labels.
 
-    A root request alone conveys no user intent. Only the focused xVAULT
-    launcher in Kodi's home/add-on browser can authorize the intro. Unknown
-    origins, favourites, widgets fetching directories, and Back are silent.
+    Whether this is a visible opening is checked after Kodi builds the root.
+    The session marker lives only in Kodi's window memory and survives add-on
+    invocations, but disappears when Kodi exits.
     """
-    if control.window.getProperty(RUNNING):
-        return ''
-    if any(control.condVisibility('Window.IsActive(%s)' % window) for window in (
-            'favourites', 'favouritesbrowser', 'fullscreenvideo', 'visualisation')):
-        return ''
-    folder = str(control.infoLabel('Container.FolderPath') or '').lower()
-    if folder.startswith('plugin://'):
-        return ''
-    home = control.condVisibility('Window.IsActive(home)')
-    browser = (control.condVisibility('Window.IsActive(addonbrowser)') or
-               ((control.condVisibility('Window.IsActive(videos)') or
-                 control.condVisibility('Window.IsActive(music)')) and folder.startswith('addons://')))
-    if not home and not browser:
-        return ''
-    targets = [control.infoLabel(label) for label in (
-        'ListItem.FileNameAndPath', 'ListItem.FolderPath')]
-    selected = any(_root_target(path) for path in targets)
-    if browser:
-        # Kodi's add-on browser may expose an addons:// path rather than the
-        # plugin URL. Require the exact add-on, not its title or an image.
-        selected = selected or any(
-            urlsplit(str(path or '')).scheme == 'addons' and
-            urlsplit(str(path or '')).path.rstrip('/').split('/')[-1] == 'plugin.video.xvault'
-            for path in targets)
-    if not selected:
+    if control.window.getProperty(SESSION) or control.window.getProperty(RUNNING):
         return ''
     token = uuid.uuid4().hex
     control.window.setProperty(REQUEST, token)
@@ -77,18 +53,20 @@ def play_on_start(request=''):
     if not request or control.window.getProperty(REQUEST) != request:
         return False
     control.window.clearProperty(REQUEST)
-    if control.window.getProperty(RUNNING):
+    if control.window.getProperty(SESSION) or control.window.getProperty(RUNNING):
         return False
     # Do not start for a background directory query or replace another video/radio.
     if not (control.condVisibility('Window.IsActive(videos)') or control.condVisibility('Window.IsActive(music)')):
         return False
-    control.window.setProperty(SESSION, request)
+    if not _root_target(control.infoLabel('Container.FolderPath')):
+        return False
     if control.getSetting('signature.enabled', 'true') == 'false' or xbmc.Player().isPlaying():
         return False
     path = os.path.join(control.addonPath, 'resources', 'media', 'signature.mp4')
     if not os.path.isfile(path):
         log_utils.log('Signature: lokales Startvideo fehlt', log_utils.LOGWARNING)
         return False
+    control.window.setProperty(SESSION, request)
     control.window.setProperty(RUNNING, 'true')
     try:
         item = control.item(label='xVAULT Signature', path=path, offscreen=True)
@@ -105,6 +83,8 @@ def play_on_start(request=''):
             monitor.waitForAbort(.1)
         return True
     except Exception as exc:
+        if control.window.getProperty(SESSION) == request:
+            control.window.clearProperty(SESSION)
         log_utils.log('Signature: Startvideo konnte nicht abgespielt werden (%s)' % type(exc).__name__, log_utils.LOGWARNING)
         return False
     finally:
