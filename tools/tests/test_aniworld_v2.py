@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import types
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from urllib.parse import urlparse, urljoin, urlencode, parse_qs
 
 from tools.tests.test_serienstream_episodes import load_scraper
@@ -112,6 +112,24 @@ class AniWorldTests(unittest.TestCase):
         scraper._request_page = Mock(return_value=page)
         scraper._find_matching_episode_page = Mock(return_value=None)
         self.assertEqual(scraper.run2('/anime/fixture', 2026, 2, 3), [])
+
+    def test_translated_title_requires_matching_numbers_and_verified_metadata(self):
+        page = episode_page(1, 4).replace('Die Prüfung &amp; der Test', 'First Date')
+        for titles, expected in [(['Das erste Date', 'First Date'], True),
+                                 (['Different episode', 'First Date'], False), ([], False)]:
+            scraper = SOURCE()
+            scraper.episode_title = 'Das erste Date'
+            scraper._request_page = Mock(return_value=page)
+            scraper._find_matching_episode_page = Mock(return_value=None)
+            with patch('resources.lib.episode_identity.episode_titles', return_value=titles):
+                rows = scraper.run2('/anime/fixture', 2026, 1, 4, imdb='tt39304754')
+            self.assertEqual(bool(rows), expected)
+            self.assertEqual(scraper._find_matching_episode_page.called, not expected)
+        scraper = SOURCE()
+        scraper.episode_title = 'Das erste Date'
+        with patch('resources.lib.episode_identity.episode_titles', return_value=['Das erste Date','First Date']) as lookup:
+            self.assertTrue(scraper._should_find_matching_episode(page, 2, 4, 'tt39304754'))
+            lookup.assert_not_called()
 
     def test_alternate_scan_is_bounded_and_upload_date_alone_is_not_identity(self):
         scraper = SOURCE()

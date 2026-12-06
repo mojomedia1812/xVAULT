@@ -3,6 +3,7 @@
 # edit 2026-06-13
 
 import sys, os, threading
+import xbmc
 import xml.etree.ElementTree as ET
 from random import choice
 # from resources.lib.requestHandler import cRequestHandler
@@ -50,6 +51,28 @@ addonPath = translatePath(addonInfo('path'))
 addonProfilePath = translatePath('special://profile/addon_data/%s/' % _ADDON_INFO.get('id', 'plugin.video.xvault'))
 addonVersion = addonInfo('version')
 _settingsLock = threading.Lock()
+_monitor = xbmc.Monitor()
+
+
+def _stopping():
+    from resources.lib import update_maintenance
+    return _monitor.abortRequested() or update_maintenance.requested()
+
+
+def _wait_for_registration():
+    """Kodi may start a service while its add-on registry is being refreshed."""
+    import json
+    for _ in range(50):
+        if _stopping():
+            return False
+        reply = json.loads(xbmc.executeJSONRPC(json.dumps({
+            'jsonrpc': '2.0', 'id': 1, 'method': 'Addons.GetAddonDetails',
+            'params': {'addonid': _ADDON_INFO['id'], 'properties': ['enabled']}})))
+        if reply.get('result', {}).get('addon', {}).get('enabled'):
+            return True
+        if _monitor.waitForAbort(.2):
+            return False
+    return False
 SERIENSTREAM_OLD_DOMAIN = '.'.join(('s', 'to'))
 PROVIDER_DOMAIN_REPLACEMENTS = {
     ('huhu', 'www.oha.to'): 'oha.to',
@@ -177,6 +200,8 @@ def _getPluginData():
     aFileNames = getProviderModuleNames()
     aPluginsData = []
     for fileName in aFileNames:
+        if _stopping():
+            break
         try:
             module_path = path.join(sPluginFolder, fileName + '.py')
             spec = importlib.util.spec_from_file_location('xvault_service_%s' % fileName, module_path)
@@ -190,10 +215,14 @@ def _getPluginData():
 
 
 def check_domains():
+    if _stopping():
+        return
     domains = _getPluginData()
     threads = []
     try:
         for item in domains:
+            if _stopping():
+                break
             _domain = item['domain']
             _provider = item['provider']
             t = threading.Thread(target=_checkdomain, args=(_domain, _provider),
@@ -202,8 +231,10 @@ def check_domains():
             t.start()
     except:
         pass
-    for t in threads:
-        t.join(timeout=10)
+    while any(t.is_alive() for t in threads):
+        if _stopping():
+            return
+        _monitor.waitForAbort(.1)
 
 def RandomUA():
     #Random User Agents aktualisiert 08.06.2025
@@ -224,11 +255,13 @@ def _doh_enabled():
     return True
 
 def _checkdomain_with_doh(domain):
+    if _stopping():
+        return False, domain, None
     try:
         from resources.lib.requestHandler import cRequestHandler
         base_link = 'https://' + domain
         request = cRequestHandler(base_link, caching=False, ignoreErrors=True)
-        content = request.request()
+        content = request.request_bounded(timeout=3, budget=8, cancelled=_stopping)
         status = str(request.getStatus())
         real_domain = urlparse(request.getRealUrl() or base_link).hostname or domain
         error_markers = ('SEITE NICHT ERREICHBAR', 'CLOUDFLARE-SCHUTZ AKTIV', 'URL FEHLER', 'TIMEOUT', 'DDOS GUARD SCHUTZ')
@@ -244,7 +277,7 @@ def _check_moflix_domain(domain, base_link, headers):
     try:
         import requests
         probe_url = base_link.rstrip('/') + '/search/terminator'
-        r = requests.get(probe_url, verify=False, headers=headers, timeout=12)
+        r = requests.get(probe_url, verify=False, headers=headers, timeout=3)
         status = r.status_code
         real_domain = urlparse(r.url or base_link).hostname or domain
         content = r.text or ''
@@ -256,6 +289,8 @@ def _check_moflix_domain(domain, base_link, headers):
     return 'false', domain, None
 
 def _checkdomain(_domain, _provider):
+    if _stopping():
+        return
     try:
         import requests
         requests.packages.urllib3.disable_warnings()  # weil verify = False - ansonst Fehlermeldungen im kodi log
@@ -273,7 +308,7 @@ def _checkdomain(_domain, _provider):
             if _provider == 'moflix':
                 check, domain, status_code = _check_moflix_domain(domain, base_link, headers)
             else:
-                r = requests.head(base_link, verify=False, headers=headers, timeout=8)
+                r = requests.head(base_link, verify=False, headers=headers, timeout=3)
                 status_code = r.status_code
                 if 300 <= status_code <= 400:
                     from urllib.parse import urljoin
@@ -288,26 +323,33 @@ def _checkdomain(_domain, _provider):
         except Exception as exc:
             check = ''
             if isLogger: logger.warning(' -> [service]: Provider domain check failed for %s: %s' % (domain, str(exc)))
-        finally:
-            wrongDomain = 'site-maps.cc', 'www.drei.at', 'notice.cuii.info'
-            doh_enabled = _doh_enabled()
-            if doh_enabled and (check != 'true' or domain in wrongDomain):
-                doh_domain = _domain if domain in wrongDomain else domain
-                doh_check, doh_domain, doh_status = _checkdomain_with_doh(doh_domain)
-                if doh_check and doh_domain not in wrongDomain:
-                    check = 'true'
-                    domain = doh_domain
-                    status_code = 'DoH:%s' % doh_status
-                elif domain not in wrongDomain:
-                    check = ''
-            with _settingsLock:
-                if domain in wrongDomain:
-                    setSetting('provider.' + _provider + '.check', '')
-                    setSetting('provider.' + _provider + '.domain', '')
-                else:
-                    setSetting('provider.' + _provider + '.check', check)
-                    setSetting('provider.' + _provider + '.domain', domain)
-            if isLogger: logger.info(' -> [service]: Provider: %s / Statuscode: %s / Domain: %s, Check: %s' % (_provider, status_code, domain, check))
+        if _stopping():
+            return
+        wrongDomain = 'site-maps.cc', 'www.drei.at', 'notice.cuii.info'
+        doh_enabled = _doh_enabled()
+        if doh_enabled and (check != 'true' or domain in wrongDomain):
+            doh_domain = _domain if domain in wrongDomain else domain
+            doh_check, doh_domain, doh_status = _checkdomain_with_doh(doh_domain)
+            if doh_check and doh_domain not in wrongDomain:
+                check = 'true'
+                domain = doh_domain
+                status_code = 'DoH:%s' % doh_status
+            elif domain not in wrongDomain:
+                check = 'true'
+        # Unknown reachability must not disable a provider. Kodi bool settings
+        # require a real boolean; an empty value causes warnings on every read.
+        if check not in ('true', 'false'):
+            check = 'true'
+        with _settingsLock:
+            if _stopping():
+                return
+            if domain in wrongDomain:
+                setSetting('provider.' + _provider + '.check', 'true')
+                setSetting('provider.' + _provider + '.domain', _domain)
+            else:
+                setSetting('provider.' + _provider + '.check', check)
+                setSetting('provider.' + _provider + '.domain', domain)
+        if isLogger: logger.info(' -> [service]: Provider: %s / Statuscode: %s / Domain: %s, Check: %s' % (_provider, status_code, domain, check))
     except: pass
 
 def ensure_youtube_api_keys():
@@ -361,68 +403,106 @@ def ensure_youtube_api_keys():
 
 
 def run_service():
+	if not _wait_for_registration():
+		return
+	from resources.lib import settings_repair
+	settings_repair.normalize_provider_checks()
+	if _stopping():
+		return
 	try:
 		from resources.lib import settings_repair
 		settings_repair.check_and_offer_repair(interactive=False, source='service-start')
 	except Exception:
 		pass
+	if _stopping():
+		return
 	from resources.lib import dependencies
 	dependencies.ensure_all_dependencies()
+	if _stopping():
+		return
 	try:
 		from resources.lib import first_install
 		first_install.apply_defaults_once()
 	except Exception:
 		pass
+	if _stopping():
+		return
 	try:
 		from resources.lib import telemetry
 		telemetry.app_start()
 		telemetry.start_heartbeat_thread(interval=60)
 	except Exception:
 		pass
+	if _stopping():
+		return
 	try:
 		from resources.lib import playback_settings
 		playback_settings.migrate_mode_setting()
 	except Exception:
 		pass
+	if _stopping():
+		return
 	try:
 		from resources.lib import tmdbhelper_integration
 		tmdbhelper_integration.ensure_player(retries=3, delay=2, log_unchanged=True)
 	except Exception:
 		pass
+	if _stopping():
+		return
 	from resources.lib import updater
+	if _stopping():
+		return
 	try:
 		from resources.lib import personal
 		personal.start_background()
 	except Exception as exc:
 		if isLogger: logger.warning('[service]: Persönlicher Startbereich: %s' % type(exc).__name__)
+	if _stopping():
+		return
 	try:
 		from resources.lib import distribution
 		distribution.checkpoint('service-start', rehash=True)
 		updater.start_background()
 	except Exception as exc:
 		if isLogger: logger.warning('[service]: Update-/Herkunftspruefung: %s' % type(exc).__name__)
+	if _stopping():
+		return
 	if updater.automatic_updates_enabled():
 		from resources.lib import repository
 		repository.ensure_xvault_repository()
+	if _stopping():
+		return
 	try:
 		from resources.lib import radio
 		radio.start_background()
 	except Exception as exc:
 		if isLogger: logger.warning('[service]: Radio-Dublettenerkennung: %s' % type(exc).__name__)
+	if _stopping():
+		return
 	check_domains()
+	if _stopping():
+		return
 	delHtmlCache()
+	if _stopping():
+		return
 	ensure_youtube_api_keys()
+	if _stopping():
+		return
 	try:
 		from resources.lib.sync import binge_sync, storage
 		if storage.is_enabled() and storage.is_logged_in():
 			binge_sync.pull_remote(apply_bookmarks=True, silent=True)
 	except Exception:
 		pass
+	if _stopping():
+		return
 	try:
 		from resources.lib import trakt
 		trakt.sync_watched(silent=True)
 	except Exception:
 		pass
+	if _stopping():
+		return
 	try:
 		from resources.lib.sync import favorites_sync
 		favorites_sync.check_and_push_if_changed(silent=True)

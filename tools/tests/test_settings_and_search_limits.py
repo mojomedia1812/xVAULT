@@ -39,7 +39,7 @@ class SettingsAndSearchTests(unittest.TestCase):
                                         abortRequested=False, sleep=sleep)
         scope = dict(time=types.SimpleNamespace(monotonic=lambda: clock[0]), control=control, random=random, provider_scope=provider_scope,
                      utils=types.SimpleNamespace(getAliases=lambda *a: ([], ''), get_titles_for_search=lambda *a: []),
-                     log_utils=types.SimpleNamespace(log=Mock(), LOGERROR=1), PROVIDER_TIMEOUT_TTL=60)
+                     log_utils=types.SimpleNamespace(log=Mock(), LOGERROR=1, LOGINFO=0), PROVIDER_TIMEOUT_TTL=60)
         exec(compile(ast.Module(body=[method], type_ignores=[]), 'sources.py', 'exec'), scope)
         future = Mock(); future.done.return_value = False
         obj = Mock(sourceDict=[('slow', types.SimpleNamespace(priority=0))], aliases=[])
@@ -51,6 +51,24 @@ class SettingsAndSearchTests(unittest.TestCase):
         self.assertEqual(clock[0], 35)
         obj._cancelFutures.assert_called_once()
         obj._shutdownExecutor.assert_called_once()
+        # A previously cached upload is now blocked: dispatch a new provider search.
+        future.done.return_value = True
+        obj._readSourceCache.return_value = ([{'provider':'slow','url':'old'}], False)
+        obj._filterTemporarilyBlockedHosters.return_value = []
+        scope['movie_identity'] = types.SimpleNamespace(without_rejected=lambda path, rows: rows)
+        import os
+        scope['os'] = os
+        control.dataPath = '.'
+        obj.executor.submit.reset_mock()
+        self.assertEqual(scope['getSources'](obj, 'Test', 2026, 'tt-test', 0, 0, '', '', quiet=True), [])
+        obj.executor.submit.assert_called_once()
+        # Healthy hits still return without starting providers.
+        obj._filterTemporarilyBlockedHosters.return_value = [{'provider':'slow','url':'healthy'}]
+        obj.executor.submit.reset_mock()
+        self.assertEqual(scope['getSources'](obj, 'Test', 2026, 'tt-test', 0, 0, '', '', quiet=True),
+                         [{'provider':'slow','url':'healthy'}])
+        obj.executor.submit.assert_not_called()
+
 
 
 if __name__ == '__main__':

@@ -32,6 +32,10 @@ class EpisodeCacheTests(unittest.TestCase):
             p=scope['sources']();p.sourceCacheProperty='qa.cache';p.mediatype='tvshow';p.aliases=[]
             args=['Daryl Dixon',2023,'tt13062500',2,6,'Daryl Dixon','','Au Revoir Les Enfants','2024-11-03',[]]
             key=p._sourceCacheKey(*args)
+            control.getSetting=lambda k:'voe' if k=='hosts.filter' else ''
+            self.assertNotEqual(key,p._sourceCacheKey(*args))
+            control.getSetting=lambda k:''
+
             args[3]=1
             self.assertNotEqual(key,p._sourceCacheKey(*args))
             stable={'provider':'serienstream','url':'https://serienstream.to/serie/daryl/staffel-2/episode-6#xvault-link=123'}

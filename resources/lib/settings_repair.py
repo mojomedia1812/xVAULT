@@ -8,6 +8,32 @@ ADDON_ID = "plugin.video.xvault"
 SETTINGS_FILE = "settings.xml"
 
 
+def normalize_provider_checks():
+    """Repair legacy empty bool values without resetting unrelated settings."""
+    try:
+        path = settings_path()
+        if not os.path.exists(path):
+            return 0
+        root = ET.parse(path).getroot()
+        import xbmcaddon
+        addon = xbmcaddon.Addon(ADDON_ID)
+        schema = ET.parse(os.path.join(addon.getAddonInfo('path'), 'resources', 'settings.xml'))
+        checks = {s.get('id') for s in schema.iter('setting')
+                  if s.get('type') == 'bool' and s.get('id', '').startswith('provider.')
+                  and s.get('id', '').endswith('.check')}
+        repaired = 0
+        for setting in root.findall('setting'):
+            key = setting.get('id')
+            value = setting.get('value', setting.text or '').strip()
+            if key in checks and value not in ('true', 'false'):
+                # Unknown network status keeps the provider eligible for search.
+                addon.setSetting(key, 'true')
+                repaired += 1
+        return repaired
+    except Exception:
+        return 0
+
+
 def check_and_offer_repair(interactive=True, source="startup"):
     result = inspect_settings()
     if result.get("ok"):

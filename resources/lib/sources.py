@@ -217,6 +217,7 @@ class sources:
         imdb = data.get('imdb_id') if 'imdb_id' in data else data.get('imdbnumber') if 'imdbnumber' in data else None
         if not imdb and 'imdb' in data: imdb = data.get('imdb')
         tmdb = data.get('tmdb_id') if 'tmdb_id' in data else None
+        self.tmdb_id = tmdb
         #if tmdb and not imdb: print 'hallo' #TODO
         season = data.get('season') if 'season' in data else 0
         episode = data.get('episode') if 'episode' in data else 0
@@ -859,12 +860,17 @@ class sources:
         if cached and not force_refresh:
             self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'),
                                                           self._filterTemporarilyBlockedHosters(cached))
-            if stale:
+            if not self.sources:
+                # All cached uploads failed or were rejected. Search again so a
+                # stale single-host result cannot hide newly available alternatives.
+                log_utils.log('Quellen-Cache ohne nutzbare Treffer; neue Suche gestartet', log_utils.LOGINFO)
+            elif stale:
                 log_utils.log('Quellen-Cache verwendet (stale): %s Treffer' % len(self.sources), log_utils.LOGINFO)
                 self._scheduleSourceCacheRefresh(cache_key, title, year, imdb, season, episode, originaltitle, premiered, episode_title, episode_premiered)
             else:
                 log_utils.log('Quellen-Cache verwendet: %s Treffer' % len(self.sources), log_utils.LOGINFO)
-            return self.sources
+            if self.sources:
+                return self.sources
 
         if not quiet:
             control.idle() #ok
@@ -1016,6 +1022,7 @@ class sources:
 
         settings = {}
         for setting in [
+            'hosts.filter',
             'hosts.quality',
             'hosts.language',
             'hosts.language.mode',
@@ -1414,6 +1421,7 @@ class sources:
                     worker = sources()
                     worker.mediatype = getattr(self, 'mediatype', None)
                     worker.aliases = list(getattr(self, 'aliases', []))
+                    worker.tmdb_id = getattr(self, 'tmdb_id', None)
                     worker.getSources(
                         title, year, imdb, season, episode, originaltitle, premiered,
                         episode_title=episode_title,
@@ -1444,6 +1452,7 @@ class sources:
                 call.mediatype = getattr(self, 'mediatype', None)
                 call.episode_title = episode_title
                 call.episode_premiered = episode_premiered
+                call.tmdb_id = getattr(self, 'tmdb_id', None)
             except:
                 pass
             if self._acceptsHostDict(call):

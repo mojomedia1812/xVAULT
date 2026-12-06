@@ -66,7 +66,7 @@ def _titles_match(search_variants, scraped_title):
 
 
 class source:
-    cache_version = 1
+    cache_version = 2
 
     def __init__(self):
         self.priority = 4
@@ -237,7 +237,7 @@ class source:
 
             html = self._request_page(full_url)
 
-            if self._should_find_matching_episode(html, season):
+            if self._should_find_matching_episode(html, season, episode, imdb):
                 mapped_episode = self._find_matching_episode_page(
                     url,
                     season,
@@ -347,7 +347,7 @@ class source:
     def _has_stream_links(self, html):
         return bool(self._parse_stream_link_buttons(html))
 
-    def _should_find_matching_episode(self, html, season):
+    def _should_find_matching_episode(self, html, season, episode=None, imdb=None):
         if int(season or 0) == 0:
             return False
 
@@ -359,15 +359,28 @@ class source:
         if not self._has_stream_links(html):
             return True
 
+        numbers = self._episode_numbers(html)
+        if episode is not None and numbers != (int(season), int(episode)):
+            return True
+
         page_title = self._extract_episode_title(html)
         if episode_title and page_title:
             if not self._episode_titles_match(episode_title, page_title):
+                if (episode is not None and numbers == (int(season), int(episode))
+                        and self._translated_episode_title_matches(episode_title, page_title, season, episode, imdb)):
+                    return False
                 if log_utils:
                     logger.info('AniWorld - Direct episode title mismatch: request=%s | page=%s' % (episode_title, page_title))
                 return True
             return False
 
         return False
+
+    def _translated_episode_title_matches(self, requested, candidate, season, episode, imdb):
+        from resources.lib.episode_identity import episode_titles
+        titles = episode_titles(getattr(self, 'tmdb_id', None), season, episode, imdb)
+        return (any(self._episode_titles_match(requested, title) for title in titles)
+                and any(self._episode_titles_match(candidate, title) for title in titles))
 
     def _find_matching_episode_page(self, series_url, season=0, episode=0, episode_title=None, episode_premiered=None, direct_url=''):
         import time

@@ -1,5 +1,14 @@
 # Changelog
 
+## [2026.12.06.2] - 2026-12-06 (Nightly)
+
+- AniWorld: Unterschiedliche deutsche und englische Folgentitel über bestätigte TMDb-Übersetzungen derselben Folge abgleichen. Staffel und Folgennummer bleiben geprüft; die zusätzliche Metadatenabfrage erfolgt nur bei Titelwidersprüchen, mit begrenztem Anfragebudget und Cache.
+- Quellen-Cache: Wenn sämtliche gespeicherten Treffer gesperrt oder als falsch markiert sind, erneut nach Quellen suchen statt eine leere Cacheliste zurückzugeben. Nutzbare Cachetreffer bleiben ohne neue Suche verfügbar.
+- Änderungen an der Hoster-Sperrliste beim Cache-Schlüssel berücksichtigen. Bewusst gesperrte Hoster bleiben ausgeschlossen; gelöschte Dateien beim Hoster werden nicht als repariert ausgegeben.
+- Providerprüfungen: Leere Ja/Nein-Werte automatisch und gezielt reparieren. Vorübergehend unbekannte Erreichbarkeit als gültigen booleschen Wert speichern, ohne den Anbieter allein deshalb von der Suche auszuschließen.
+- Hintergrunddienst: Vor der Initialisierung auf Kodis Add-on-Registrierung warten. Bei Abbruch oder Update-Wartung keine weiteren Providerimporte, Netzwerkanfragen oder Einstellungen mehr starten; Domainprüfungen und Ausweichanfragen begrenzen.
+- Update und Rollback: Den alten Wartungsauftrag vor dem Start des neuen beziehungsweise wiederhergestellten Dienstes löschen, damit dieser nicht sofort erneut beendet wird.
+
 ## [2026.12.04.4] - 2026-12-04 (Nightly)
 
 - Stillstandsüberwachung nach Zurückspulen korrigiert: Rückwärtssprünge setzen den Bezugspunkt neu. Auch unterhalb der zuvor erreichten Position gilt weiterlaufende Wiedergabe als Fortschritt und löst keinen falschen 90-Sekunden-Abbruch aus.

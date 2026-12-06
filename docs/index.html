@@ -122,14 +122,16 @@
     </section>
 
     <section class="panel update-panel">
-      <p class="section-kicker">Nightly 2026.12.04.4</p>
-      <h2>Zurückspulen ohne falschen Abbruch</h2>
+      <p class="section-kicker">Nightly 2026.12.06.2</p>
+      <h2>Quellen, Cache und Update-Dienst repariert</h2>
       <ul class="update-list">
-        <li>Rückwärtssprünge setzen den Bezugspunkt der Stillstandsüberwachung neu. Auch unterhalb der zuvor erreichten Position gilt weiterlaufende Wiedergabe als Fortschritt.</li>
-        <li>Der falsche Abbruch nach 90 Sekunden entfällt. Echte Stillstände werden weiterhin erkannt; Quellenwahl, Wiederaufnahmeposition und Retry-Budget bleiben unverändert.</li>
+        <li>AniWorld bestätigt unterschiedliche deutsche und englische Folgentitel über TMDb-Übersetzungen derselben Folge. Staffel und Folgennummer bleiben geprüft; die zusätzliche Abfrage ist begrenzt und zwischengespeichert.</li>
+        <li>Bleibt nach dem Ausfiltern defekter oder abgelehnter Cachetreffer nichts übrig, startet eine neue Quellensuche. Änderungen der Hoster-Sperrliste werden im Cache berücksichtigt; bewusst gesetzte Sperren bleiben wirksam.</li>
+        <li>Leere Ja/Nein-Werte der Anbieterprüfung werden repariert. Eine vorübergehend unbekannte Erreichbarkeit sperrt den Anbieter nicht allein deshalb.</li>
+        <li>Der Hintergrunddienst wartet auf die Add-on-Registrierung und berücksichtigt Abbruch und Update-Wartung. Vor Dienstneustart und Rollback wird der alte Wartungsauftrag gelöscht.</li>
       </ul>
-      <p>127 automatische Tests bestanden. Live im lokalen Kodi mit isoliertem Testprofil geprüft: von etwa 16:43 auf 05:00 zurückgespult und anschließend mehr als 100 Sekunden ohne Abbruch oder Wiederaufnahmeversuch weitergespielt. Das normale 90-Sekunden-Zeitlimit blieb aktiv. Der stabile Release bleibt 2026.12.02.1.</p>
-      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.04.4.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.04.4 herunterladen</a>
+      <p>151 automatische Tests bestanden. Live im lokalen Windows-Kodi mit isoliertem Profil geprüft: bestätigte Folgentitel, sieben AniWorld-Quellen mit genauer VOE-Auflösung, Quellen-Cache, Einstellungsreparatur und Dienstabbruch. Das signierte Paket wurde über den echten Update-Helfer installiert; Originalstatus und neu gestarteter Dienst sind bestätigt. Kein vollständiger Wiedergabetest aller Hoster und kein Fire-TV-/webOS-Test. Gelöschte Hosterdateien bleiben ein separates Problem. Der stabile Release bleibt 2026.12.02.1.</p>
+      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.06.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.06.2 herunterladen</a>
     </section>
 
     <!-- release-notes:start -->

@@ -108,6 +108,9 @@ def main(job_file):
             xbmc.sleep(500)
         else:
             raise RuntimeError('Kodi meldet nicht die installierte Zielversion')
+        # A newly started service must not inherit the previous service's stop request.
+        win.clearProperty(maintenance.REQUEST)
+        win.clearProperty(maintenance.STOPPED)
         rpc('Addons.SetAddonEnabled', {'addonid': 'plugin.video.xvault', 'enabled': True})
         disabled = False
         result.update(state='installed', build_id=job['build_id'], backup=job['backup'])
@@ -122,6 +125,8 @@ def main(job_file):
             os.replace(job['backup'], target)
             xbmc.executebuiltin('UpdateLocalAddons')
         if disabled:
+            maintenance.window().clearProperty(maintenance.REQUEST)
+            maintenance.window().clearProperty(maintenance.STOPPED)
             rpc('Addons.SetAddonEnabled', {'addonid': 'plugin.video.xvault', 'enabled': True})
     finally:
         if maintenance_token:
