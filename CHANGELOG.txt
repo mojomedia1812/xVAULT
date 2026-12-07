@@ -1,3 +1,15 @@
+xVAULT 2026.12.07.1 (Release)
+Entwickler: mojomedia1812
+
+- Stabiler Release mit dem freigegebenen Funktionsstand der Nightly 2026.12.06.2. Der funktionale Programmcode bleibt unverändert; alle folgenden Korrekturen seit Release 2026.12.02.1 sind enthalten.
+- Mein xVAULT: Folgen und Specials mit demselben Serienkontext wie die reguläre Suche fortsetzen. Persönliche Einträge für Quellenlisten nicht vorzeitig als sofort abspielbare Videos markieren; gespeicherte Positionen und Quellenwahl bleiben erhalten.
+- Signature einmal pro Kodi-Sitzung beim ersten sichtbaren xVAULT-Start abspielen. Erneutes Öffnen oder Menü-Neuaufbauten starten den Clip nicht nochmals; erst ein vollständiger Kodi-Neustart gibt ihn wieder frei.
+- Falschen Abbruch nach dem Zurückspulen beheben: Rückwärtssprünge setzen den Bezugspunkt der Stillstandsüberwachung neu. Auch unterhalb der zuvor erreichten Position gilt weiterlaufende Wiedergabe als Fortschritt; echte Stillstände bleiben erkennbar.
+- AniWorld: Unterschiedliche deutsche und englische Folgentitel über bestätigte TMDb-Übersetzungen derselben Folge abgleichen. Staffel und Folgennummer bleiben geprüft; zusätzliche Abfragen erfolgen nur bei Titelwidersprüchen, mit Anfragebudget und Cache.
+- Quellen-Cache: Bei vollständig ausgefilterten gespeicherten Treffern eine neue Suche starten. Änderungen an der Hoster-Sperrliste beim Cache-Schlüssel berücksichtigen; bewusst gesetzte Sperren bleiben wirksam.
+- Anbieterprüfung und Hintergrunddienst: Leere Ja/Nein-Werte reparieren, vorübergehend unbekannte Erreichbarkeit ohne dauerhafte Suchsperre behandeln und auf Kodis Add-on-Registrierung warten. Bei Abbruch oder Update-Wartung keine weiteren Providerimporte, Anfragen oder Einstellungsänderungen starten.
+- Update und Rollback: Den alten Wartungsauftrag vor dem Neustart des neuen beziehungsweise wiederhergestellten Dienstes löschen. Der unabhängige Nightly-Kanal bleibt bei 2026.12.06.2.
+
 xVAULT 2026.12.06.2 (Nightly)
 Entwickler: mojomedia1812
 

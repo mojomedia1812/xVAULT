@@ -4,6 +4,8 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 
 ## Aktuelle Version
 
+Release `2026.12.07.1` übernimmt den freigegebenen Funktionsstand der Nightly `2026.12.06.2`: Fortsetzen aus Mein xVAULT, Signature einmal je Kodi-Sitzung, korrigierte Stillstandsüberwachung nach dem Zurückspulen, AniWorld-Folgentitel sowie Quellen-Cache, Anbieterprüfungen und Dienst-/Update-Neustart. Der funktionale Code bleibt unverändert; der Nightly-Kanal bleibt bei `2026.12.06.2`.
+
 Nightly `2026.12.06.2`: AniWorld bestätigt übersetzte Folgentitel über TMDb bei identischer Staffel/Folge. Eine vollständig ausgefilterte Quellenliste löst eine neue Suche aus; Änderungen der Hoster-Sperrliste werden im Cache berücksichtigt. Ungültige Provider-Prüfwerte werden repariert; Hintergrunddienst und Update-Neustart beachten den Wartungszustand.
 
 Nightly `2026.12.04.4`: Die Stillstandsüberwachung setzt nach Rückwärtssprüngen einen neuen Bezugspunkt. Weiterlaufende Wiedergabe unterhalb der zuvor erreichten Position löst damit keinen falschen 90-Sekunden-Abbruch mehr aus; echte Stillstände werden weiterhin erkannt. Dies gilt unabhängig von Film, Folge oder Hoster.
@@ -40,7 +42,7 @@ Nightly `2026.11.16.5` korrigiert den allgemeinen Film-/Serienstartfehler aus `2
 
 Nightly `2026.11.16.3`: Sitzungszuordnung für Film-/Serienwiedergaben beim direkten Wechsel zwischen laufenden Videos. Ein abgelöster Player darf die neue Wiedergabe nicht steuern. Untersuchung und lokale Testnachweise: [Wiedergabewechsel](tools/diagnostics/PLAYBACK_OWNERSHIP_2026-11-16.md).
 
-Aktueller Release-Stand: `2026.12.02.1` (`plugin.video.xvault-2026.12.02.1.zip`)
+Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 
 Aktueller Nightly-Stand: `2026.12.06.2` (`plugin.video.xvault-2026.12.06.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 
