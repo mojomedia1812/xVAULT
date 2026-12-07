@@ -24,6 +24,13 @@
   den versions- und kanalgebundenen fachlichen Dokumentationsprüfvermerk.
 - Die Kodi-Dateilistings und Repository-Metadaten gehören zur Updatefunktion.
   Nach Änderungen Downloadseite, Handbuch, ZIPs, Feeds und Prüfsummen prüfen.
+- Jede künftig beauftragte Release- oder Nightly-Veröffentlichung umfasst auch
+  den DEB-Ressourcenupdate-Eintrag, sofern der Nutzer ihn nicht ausdrücklich
+  ausnimmt. Den Ablauf „DEB-Veröffentlichung und Abschlussprüfung“ in
+  `CONTRIBUTING.md` vollständig ausführen: bisherige Einträge im internen Browser
+  lesen, Stil übernehmen, über „Ressource aktualisieren“ veröffentlichen und
+  den gespeicherten Beitrag erneut aufrufen. Ohne geprüften DEB-Direktlink ist
+  die Gesamtveröffentlichung nicht vollständig; Hindernisse konkret melden.
 - Statistikseite unverändert lassen. Entfernte öffentliche Hinweise nicht
   wieder einführen. Geheimnisse bleiben außerhalb von Git und Add-on-Paketen.
 - Keine Veröffentlichung ohne entsprechenden Nutzerauftrag. Eine reine
