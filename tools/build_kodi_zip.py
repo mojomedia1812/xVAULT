@@ -5,6 +5,8 @@ import re
 import xml.etree.ElementTree as ET
 import shutil
 import time
+import os
+import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
@@ -32,8 +34,6 @@ ADDON_INDEX_OUTPUT = ADDON_INDEX_DIR / ZIP_NAME
 REPOSITORY_INDEX_OUTPUT = REPOSITORY_INDEX_DIR / REPOSITORY_ZIP_NAME
 ADDONS_XML = PROJECT_DIR / "docs" / "addons.xml"
 CHANGELOG = PROJECT_DIR / "CHANGELOG.txt"
-RELEASE_NOTES_LIMIT = 5
-DOWNLOAD_ARCHIVE_KEEP = 2
 UMAMI_TRACKING = """  <script
     defer
     src="https://cloud.umami.is/script.js"
@@ -69,6 +69,7 @@ EXCLUDED_FILES = {
     ".gitignore",
     "DEPENDENCIES.md",
     "README.md",
+    "AGENTS.md",
 }
 EXCLUDED_RELATIVE = {
     Path("resources/media/_movies-search.png"),
@@ -116,14 +117,22 @@ def build(output):
              if relative.as_posix() != INTEGRITY_FILE}
     envelope = make_integrity(files, VERSION)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
-        # Fixed timestamps make identical source releases byte-reproducible.
-        from zipfile import ZipInfo
-        for name, data in sorted(dict(files, **{INTEGRITY_FILE: canonical(envelope)}).items()):
-            info = ZipInfo(ADDON_ID + '/' + name, (2020, 1, 1, 0, 0, 0))
-            info.compress_type = ZIP_DEFLATED
-            info.external_attr = 0o100644 << 16
-            archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+    with tempfile.TemporaryDirectory(prefix='xvault-build-', dir=output.parent) as staging:
+        candidate = Path(staging) / output.name
+        with ZipFile(candidate, "w", ZIP_DEFLATED, compresslevel=9) as archive:
+            # Fixed timestamps make identical source releases byte-reproducible.
+            from zipfile import ZipInfo
+            for name, data in sorted(dict(files, **{INTEGRITY_FILE: canonical(envelope)}).items()):
+                info = ZipInfo(ADDON_ID + '/' + name, (2020, 1, 1, 0, 0, 0))
+                info.compress_type = ZIP_DEFLATED
+                info.external_attr = 0o100644 << 16
+                archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+        if output.exists():
+            if _same_file_content(candidate, output):
+                return envelope
+            if os.environ.get('XVAULT_ALLOW_DRAFT_REBUILD') != '1':
+                raise RuntimeError('Bestehendes Paket würde verändert: '+output.name+'. Neue Version verwenden.')
+        os.replace(candidate, output)
     return envelope
 
 
@@ -144,11 +153,16 @@ def validate(output):
 
 def build_repository_zip(output):
     output.parent.mkdir(parents=True, exist_ok=True)
+    expected = {f"{REPOSITORY_ID}/addon.xml": _repository_addon_xml().encode('utf-8'),
+                f"{REPOSITORY_ID}/icon.png": (PROJECT_DIR / 'resources/icon.png').read_bytes()}
     if output.exists():
-        output.unlink()
+        with ZipFile(output) as archive:
+            if set(archive.namelist()) == set(expected) and all(archive.read(k)==v for k,v in expected.items()):
+                return  # Keep the original timestamps and byte-identical public ZIP.
+        raise RuntimeError('Repository-Paket würde verändert: Repository-Version zuerst erhöhen.')
     with ZipFile(output, "w", ZIP_DEFLATED, compresslevel=9) as archive:
-        archive.writestr(f"{REPOSITORY_ID}/addon.xml", _repository_addon_xml())
-        archive.write(PROJECT_DIR / "resources" / "icon.png", f"{REPOSITORY_ID}/icon.png")
+        for name,data in expected.items():
+            archive.writestr(name,data)
 
 
 def validate_repository_zip(output):
@@ -268,19 +282,8 @@ def sync_browsable_repository_layout():
 
 
 def _prune_browsable_archives():
-    retained_addon_names = _retained_addon_archive_names()
-    keep = {
-        ADDON_INDEX_DIR: retained_addon_names,
-        PROJECT_DIR / "docs" / "zips" / ADDON_ID: set(),
-        REPOSITORY_INDEX_DIR: {REPOSITORY_ZIP_NAME},
-        PROJECT_DIR / "docs" / "zips" / REPOSITORY_ID: {REPOSITORY_ZIP_NAME},
-    }
-    for directory, keep_names in keep.items():
-        if not directory.exists():
-            continue
-        for archive in directory.glob("*.zip"):
-            if archive.name not in keep_names:
-                archive.unlink()
+    # Published ZIP URLs are historical records; automatic builds never delete them.
+    return
 
 
 def _retained_addon_archive_names():
@@ -344,61 +347,22 @@ def update_kodi_repository_metadata():
 
 
 def update_download_page(output):
-    prune_download_archives()
+    from tools.release_documentation import prepare, check
+    prepare(PROJECT_DIR, VERSION, package=output)
     sync_browsable_repository_layout()
-    page = PROJECT_DIR / "docs" / "index.html"
-    digest = hashlib.sha256(output.read_bytes()).hexdigest().upper()
-    size = _format_size(output.stat().st_size)
-    html_content = page.read_text(encoding="utf-8")
-    html_content = re.sub(
-        r"(<span>Aktuelle Version</span>\s*<strong>).*?(</strong>)",
-        rf"\g<1>{VERSION}\2",
-        html_content,
-        flags=re.S,
-    )
-    html_content = re.sub(
-        r'href="downloads/plugin\.video\.xvault(?:alpha)?-[^"]+\.zip"',
-        f'href="downloads/{ZIP_NAME}"',
-        html_content,
-    )
-    html_content = re.sub(
-        r'href="(?:zips/repository\.xvault/)?repository\.xvault(?:-[^"]+)?\.zip"',
-        f'href="{REPOSITORY_DIRECT_ZIP_NAME}"',
-        html_content,
-    )
-    html_content = re.sub(r"(ZIP-Datei · ).*?(</p>)", rf"\g<1>{size}\2", html_content)
-    html_content = re.sub(r"<code>[A-F0-9]{64}</code>", f"<code>{digest}</code>", html_content)
+    page = PROJECT_DIR / 'docs' / 'index.html'
+    html_content = page.read_text(encoding='utf-8')
     html_content = _update_archive_links(html_content)
-    html_content = _update_release_notes(html_content)
-    html_content = html_content.replace(LEGACY_SITE_URL, SITE_URL)
-    html_content = re.sub(r"(<span>Version ).*?(</span>)", rf"\g<1>{VERSION}\2", html_content)
     html_content = _inject_kodi_listing(html_content)
     html_content = _ensure_umami_tracking(html_content)
-    page.write_text(html_content, encoding="utf-8", newline="\n")
-    _update_manual_download_links()
+    page.write_text(html_content, encoding='utf-8', newline='\n')
+    check(PROJECT_DIR, require_review=True)
 
 
 def _update_manual_download_links():
-    manual = PROJECT_DIR / "docs" / "handbuch" / "index.html"
-    if not manual.exists():
-        return
-    html_content = manual.read_text(encoding="utf-8")
-    html_content = re.sub(
-        r'href="\.\./downloads/plugin\.video\.xvault(?:alpha)?-[^"]+\.zip"',
-        f'href="../downloads/{ZIP_NAME}"',
-        html_content,
-    )
-    html_content = re.sub(
-        r"plugin\.video\.xvault(?:alpha)?-[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+\.zip",
-        ZIP_NAME,
-        html_content,
-    )
-    html_content = re.sub(
-        r"Handbuch zu xVAULT\s+[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+",
-        "Handbuch zu xVAULT %s" % VERSION,
-        html_content,
-    )
-    manual.write_text(html_content, encoding="utf-8", newline="\n")
+    # Compatibility entry point: only explicitly managed current-version fields.
+    from tools.release_documentation import prepare
+    prepare(PROJECT_DIR, VERSION)
 
 
 def _ensure_umami_tracking(html_content):
@@ -409,32 +373,29 @@ def _ensure_umami_tracking(html_content):
 
 def _update_archive_links(html):
     marker = r"(<!-- previous-downloads:start -->)(.*?)(<!-- previous-downloads:end -->)"
-    archive = _archive_downloads_html()
-    return re.sub(marker, rf"\1\n{archive}\n        \3", html, flags=re.S)
+    def merge(match):
+        # Existing descriptions and links survive even if an old ZIP is offline.
+        entries = {}
+        for content in (match.group(2), _archive_downloads_html()):
+            for item in re.findall(r'<li>.*?</li>', content, re.S):
+                version = re.search(r'plugin\.video\.xvault-([0-9.]+)\.zip', item)
+                if version:
+                    entries.setdefault(version[1], item)
+        if not entries:
+            return match.group(0)
+        archive = '\n'.join('        '+entries[v] for v in sorted(entries,key=_version_key,reverse=True))
+        return match.group(1)+'\n'+archive+'\n        '+match.group(3)
+    return re.sub(marker, merge, html, flags=re.S)
 
 
 def _update_release_notes(html_content):
-    notes = _release_notes_html()
-    marked = r"(<!-- release-notes:start -->)(.*?)(<!-- release-notes:end -->)"
-    if re.search(marked, html_content, flags=re.S):
-        return re.sub(
-            marked,
-            lambda match: "%s\n%s\n    %s" % (match.group(1), notes, match.group(3)),
-            html_content,
-            flags=re.S,
-        )
-    legacy = (
-        r"\s*<section class=\"panel update-panel\">.*?</section>"
-        r"(?:\s*<section class=\"panel update-panel\">.*?</section>)*"
-        r"(?=\s*<section class=\"panel tribute-panel\">)"
-    )
-    replacement = "\n    <!-- release-notes:start -->\n%s\n    <!-- release-notes:end -->" % notes
-    return re.sub(legacy, replacement, html_content, count=1, flags=re.S)
+    from tools.release_documentation import update_history, notes
+    return update_history(html_content, VERSION, notes(PROJECT_DIR, VERSION))
 
 
 def _release_notes_html():
     releases = [release for release in _read_changelog_releases()
-                if release[0].endswith('.1')][:RELEASE_NOTES_LIMIT]
+                if release[0].endswith('.1')]
     if not releases:
         return (
             '    <section class="panel update-panel">\n'
@@ -445,7 +406,7 @@ def _release_notes_html():
         ) % html.escape(VERSION)
     blocks = []
     for index, (version, bullets) in enumerate(releases):
-        visible_bullets = bullets if index == 0 else bullets[:4]
+        visible_bullets = bullets
         items = "\n".join("        <li>%s</li>" % html.escape(bullet.replace(
             'KodiBox-, Versions- und Supportstatus sichtbar.',
             'Versions- und Supportstatus sichtbar.')) for bullet in visible_bullets)
@@ -477,7 +438,7 @@ def _read_changelog_releases():
         if match:
             if current_version and current_bullets:
                 releases.append((current_version, current_bullets))
-            current_version = match.group(1).strip()
+            current_version = re.sub(r'\s*\((?:Release|Nightly)\)\s*$', '', match.group(1)).strip()
             current_bullets = []
             continue
         if line.startswith("- "):
@@ -516,38 +477,8 @@ def _archive_downloads_html():
     return "\n".join(lines)
 
 def prune_download_archives():
-    downloads = PROJECT_DIR / "docs" / "downloads"
-    versions = []
-    for path in downloads.glob(f"{ADDON_ID}-*.zip"):
-        match = re.match(rf"{re.escape(ADDON_ID)}-(.+)\.zip$", path.name)
-        if not match:
-            continue
-        versions.append((match.group(1), path))
-
-    versions.sort(key=lambda item: _version_key(item[0]), reverse=True)
-    keep = set()
-    previous = {'release': 0, 'nightly': 0}
-    protected = {VERSION}
-    import json
-    from resources.lib.release_security import verify_envelope
-    for channel in previous:
-        feed = PROJECT_DIR / 'docs' / 'updates' / (channel + '.json')
-        if feed.exists():
-            release = verify_envelope(json.loads(feed.read_text(encoding='utf-8'))).get('release')
-            if release:
-                protected.add(release['version'])
-    for version, path in versions:
-        channel = 'release' if version.endswith('.1') else 'nightly'
-        if version in protected:
-            keep.add(path)
-            continue
-        if previous[channel] < DOWNLOAD_ARCHIVE_KEEP:
-            keep.add(path)
-            previous[channel] += 1
-
-    for version, path in versions:
-        if path not in keep:
-            path.unlink()
+    # Keep every published package referenced by documentation or old installations.
+    return
 
 
 def _version_key(version):
@@ -708,9 +639,11 @@ def _xml_body(content):
     return re.sub(r"^\s*<\?xml[^>]*>\s*", "", content, flags=re.S).strip()
 
 
-if __name__ == "__main__":
-    import sys
-    sys.path.insert(0, str(PROJECT_DIR))
+def main():
+    if VERSION.endswith('.1'):
+        from tools.release_documentation import prepare, check
+        prepare(PROJECT_DIR, VERSION)
+        check(PROJECT_DIR, require_review=True)
     for destination in OUTPUTS:
         integrity = build(destination)
         validate(destination)
@@ -727,3 +660,9 @@ if __name__ == "__main__":
     else:
         prune_download_archives()
         sync_browsable_repository_layout()
+
+
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(PROJECT_DIR))
+    main()

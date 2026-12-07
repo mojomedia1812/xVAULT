@@ -1,0 +1,197 @@
+"""Exercise future stable releases against copies of the real documentation."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from tools import release_documentation as docs
+from tools import build_kodi_zip as build
+
+
+class ReleaseDocumentationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        for name in (*docs.DOCS, docs.INVENTORY, 'resources/settings.xml',
+                     'docs/updates/release.json', 'docs/updates/nightly.json',
+                     'CHANGELOG.md', 'CHANGELOG.txt'):
+            target=self.root/name;target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes((docs.ROOT/name).read_bytes())
+        for name in ('default.py','service.py'):
+            (self.root/name).write_text('# test fixture\n')
+        self.original={name:docs.read(self.root,name) for name in docs.DOCS}
+        self.nightly=(self.root/'docs/updates/nightly.json').read_bytes()
+        self.select_version('2026.12.08.1')
+
+    def select_version(self,version):
+        self.version=version
+        (self.root/'addon.xml').write_text('<addon id="plugin.video.xvault" version="'+version+'"/>')
+        changelog=self.root/'CHANGELOG.txt'
+        changelog.write_text('xVAULT %s (Release)\n\n- Neue Funktion mit geprüfter Anleitung.\n- Zweite Änderung vollständig erhalten.\n\n%s' % (version,changelog.read_text(encoding='utf-8')),encoding='utf-8')
+
+    def prepare(self):
+        return docs.prepare(self.root)
+
+    def approve(self):
+        docs.review(self.root,note='Menüs, Einstellungen, Plattformgrenzen und übernommene Nightly-Funktionen gegen den Kandidaten geprüft.')
+
+    def test_existing_tree_consistent_without_fake_stable_review(self):
+        self.select_version('2026.12.07.2')
+        self.assertEqual(docs.check(self.root)['stable'],'2026.12.07.1')
+        with self.assertRaises(docs.DocumentationError):docs.review(self.root,note='x')
+
+    def test_prepare_preserves_all_histories_and_nightly_links(self):
+        self.prepare()
+        current={name:docs.read(self.root,name) for name in docs.DOCS}
+        docs.assert_history(self.root,current)
+        old_history=docs.histories(self.original);new_history=docs.histories(current)
+        self.assertTrue(set(old_history)<=set(new_history))
+        self.assertEqual(len(new_history),len(old_history)+3)
+        self.assertEqual((self.root/'docs/updates/nightly.json').read_bytes(),self.nightly)
+        for name in ('README.md','docs/index.html'):
+            self.assertIn('plugin.video.xvault-2026.12.07.2.zip',current[name])
+        self.assertIn('2026.10.28.1',current['README.md'])
+        self.assertIn('Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit',current['docs/handbuch/index.html'])
+        # The old scope remains only as an explicitly historical original.
+        scope=docs.marked(current['docs/handbuch/index.html'],'stable-manual-scope')[1]
+        self.assertNotIn('stehen derzeit in der Nightly',scope)
+        self.assertEqual(docs.check(self.root)['stable'],self.version)
+
+    def test_prepare_is_idempotent(self):
+        self.prepare();first={name:(self.root/name).read_bytes() for name in docs.DOCS}
+        self.prepare();self.assertEqual(first,{name:(self.root/name).read_bytes() for name in docs.DOCS})
+
+    def test_release_older_than_nightly_keeps_numerical_order(self):
+        self.select_version('2026.12.07.1');self.prepare()
+        versions=[m[1].replace('-','.') for m in docs._cards(docs.read(self.root,'docs/index.html'))]
+        self.assertEqual(versions[:2],['2026.12.07.2','2026.12.07.1'])
+        self.assertIn('151 automatische Tests bestanden',docs.read(self.root,'docs/index.html'))
+
+    def test_month_and_year_rollover_adds_sections_without_loss(self):
+        for version in ('2026.12.08.1','2027.01.01.1'):
+            self.select_version(version);self.prepare();self.approve()
+        readme=docs.read(self.root,'README.md')
+        self.assertIn('### Januar 2027',readme)
+        self.assertLess(readme.index('#### Release 2027.01.01.1'),readme.index('#### Release 2026.12.08.1'))
+        docs.check(self.root,require_review=True)
+
+    def test_new_same_day_release_does_not_replace_nightly_card(self):
+        self.select_version('2026.12.07.1');self.prepare()
+        self.assertEqual(len(docs._cards(docs.read(self.root,'docs/index.html'))),6)
+        self.assertEqual(docs.notes(self.root,'2026.12.07.2')[0][:7],'GER-SUB')
+
+    def test_missing_review_blocks_before_package_signing(self):
+        self.prepare()
+        with self.assertRaisesRegex(docs.DocumentationError,'prüfung fehlt/veraltet'):
+            docs.check(self.root,require_review=True)
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'VERSION',self.version),\
+             patch.object(build,'build') as sign,patch('tools.release_packaging.write_catalog') as catalog:
+            with self.assertRaises(docs.DocumentationError):build.main()
+            sign.assert_not_called();catalog.assert_not_called()
+
+    def test_review_binds_source_changelog_and_all_three_documents(self):
+        self.prepare();self.approve();docs.check(self.root,require_review=True)
+        for name in ('default.py','resources/settings.xml','CHANGELOG.md',*docs.DOCS):
+            old=(self.root/name).read_bytes()
+            with self.subTest(name=name):
+                with (self.root/name).open('ab') as stream:stream.write(b'\nchanged\n')
+                with self.assertRaises(docs.DocumentationError):docs.check(self.root,require_review=True)
+                (self.root/name).write_bytes(old)
+
+    def test_each_history_layer_rejects_deletion_even_before_review(self):
+        for name in docs.DOCS:
+            text=docs.read(self.root,name)
+            if name=='README.md':changed=text.replace('Nightly `2026.12.07.2`:','Removed `2026.12.07.2`:',1)
+            elif name=='docs/index.html':changed=text.replace('151 automatische Tests bestanden.','Historischer Nachweis gelöscht.',1)
+            else:changed=text.replace('Kodis native Enum-Speicherung','Historischer Text gelöscht',1)
+            docs.write(self.root,name,changed)
+            with self.subTest(name=name),self.assertRaises(docs.DocumentationError):self.prepare()
+            docs.write(self.root,name,text)
+
+    def test_review_cannot_reset_history_inventory(self):
+        self.prepare();self.approve()
+        text=docs.read(self.root,'docs/index.html')
+        docs.write(self.root,'docs/index.html',text.replace('Zusaetzlichen Attestierungshinweis','Gelöschter Hinweis'))
+        with self.assertRaises(docs.DocumentationError):self.approve()
+
+    def test_missing_marker_or_chapter_blocks_without_partial_writes(self):
+        for name,old,new in [('README.md','stable-current:start','missing:start'),
+            ('docs/index.html','id="versionen"','id="missing"')]:
+            original=docs.read(self.root,name);docs.write(self.root,name,original.replace(old,new,1))
+            before={p:(self.root/p).read_bytes() for p in docs.DOCS}
+            with self.assertRaises(docs.DocumentationError):self.prepare()
+            self.assertEqual(before,{p:(self.root/p).read_bytes() for p in docs.DOCS})
+            docs.write(self.root,name,original)
+
+    def test_archive_merge_preserves_custom_old_entry_and_packages(self):
+        downloads=self.root/'docs/downloads';downloads.mkdir()
+        for version in ('2026.01.01.1','2026.12.07.1','2026.12.07.2',self.version):
+            (downloads/('plugin.video.xvault-'+version+'.zip')).write_bytes(b'old package')
+        before={p.name:p.read_bytes() for p in downloads.iterdir()}
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'VERSION',self.version):
+            build.prune_download_archives()
+            custom='<li><a href="downloads/plugin.video.xvault-2025.01.01.1.zip">Historischer Sondertext</a></li>'
+            value=build._update_archive_links('<!-- previous-downloads:start -->'+custom+'<!-- previous-downloads:end -->')
+        self.assertIn(custom,value)
+        self.assertIn('2026.01.01.1.zip',value)
+        self.assertEqual(before,{p.name:p.read_bytes() for p in downloads.iterdir()})
+
+    def test_full_page_build_update_keeps_review_valid_and_nightly_untouched(self):
+        self.prepare();self.approve()
+        package=self.root/'docs/downloads'/('plugin.video.xvault-'+self.version+'.zip')
+        package.parent.mkdir();package.write_bytes(b'new stable signed-package fixture')
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'VERSION',self.version),\
+             patch.object(build,'sync_browsable_repository_layout'):
+            build.update_download_page(package)
+        docs.check(self.root,require_review=True)
+        page=docs.read(self.root,'docs/index.html')
+        self.assertIn(hashlib.sha256(package.read_bytes()).hexdigest().upper(),page)
+        self.assertIn('plugin.video.xvault-2026.12.07.2.zip',page)
+        self.assertEqual((self.root/'docs/updates/nightly.json').read_bytes(),self.nightly)
+
+    def test_legacy_changelog_parser_recognizes_release_channel_suffix(self):
+        with patch.object(build,'CHANGELOG',self.root/'CHANGELOG.txt'):
+            self.assertEqual(build._read_changelog_releases()[0][0],self.version)
+
+    def test_nightly_preparation_is_rejected_without_writes(self):
+        self.select_version('2026.12.09.2')
+        with self.assertRaises(docs.DocumentationError):self.prepare()
+        self.assertEqual(self.original,{name:docs.read(self.root,name) for name in docs.DOCS})
+
+    def test_existing_repository_zip_is_kept_or_rejected_without_overwrite(self):
+        resources=self.root/'resources';(resources/'icon.png').write_bytes(b'icon')
+        path=self.root/'repository.zip'
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'_repository_addon_xml',return_value='<addon/>'):
+            build.build_repository_zip(path);before=path.read_bytes()
+            build.build_repository_zip(path);self.assertEqual(path.read_bytes(),before)
+            (resources/'icon.png').write_bytes(b'changed')
+            with self.assertRaises(RuntimeError):build.build_repository_zip(path)
+            self.assertEqual(path.read_bytes(),before)
+
+    def test_addon_rebuild_cannot_destroy_a_published_package(self):
+        fixture=self.root/'default.py';output=self.root/'historical.zip'
+        with patch.object(build,'addon_files',return_value=[(fixture,Path('default.py'))]),\
+             patch('tools.release_packaging.make_integrity',return_value={'fixture':True}),\
+             patch.dict('os.environ',{'XVAULT_ALLOW_DRAFT_REBUILD':'0'}):
+            build.build(output);before=output.read_bytes()
+            build.build(output);self.assertEqual(output.read_bytes(),before)
+            fixture.write_text('changed')
+            with self.assertRaises(RuntimeError):build.build(output)
+            self.assertEqual(output.read_bytes(),before)
+
+    def test_project_instructions_are_not_addon_payload(self):
+        self.assertIn('AGENTS.md',build.EXCLUDED_FILES)
+
+    def test_missing_settings_category_requires_documentation_update(self):
+        self.prepare()
+        path=self.root/'resources/settings.xml'
+        text=path.read_text(encoding='utf-8').replace('</settings>','<category label="Neue Funktion"/></settings>')
+        path.write_text(text,encoding='utf-8')
+        with self.assertRaisesRegex(docs.DocumentationError,'Einstellungskategorien'):docs.check(self.root)
+
+
+if __name__=='__main__':unittest.main()
