@@ -122,16 +122,17 @@
     </section>
 
     <section class="panel update-panel">
-      <p class="section-kicker">Nightly 2026.12.06.2</p>
-      <h2>Quellen, Cache und Update-Dienst repariert</h2>
+      <p class="section-kicker">Nightly 2026.12.07.2</p>
+      <h2>GER-SUB und ENG-SUB gezielt auswählen</h2>
       <ul class="update-list">
-        <li>AniWorld bestätigt unterschiedliche deutsche und englische Folgentitel über TMDb-Übersetzungen derselben Folge. Staffel und Folgennummer bleiben geprüft; die zusätzliche Abfrage ist begrenzt und zwischengespeichert.</li>
-        <li>Bleibt nach dem Ausfiltern defekter oder abgelehnter Cachetreffer nichts übrig, startet eine neue Quellensuche. Änderungen der Hoster-Sperrliste werden im Cache berücksichtigt; bewusst gesetzte Sperren bleiben wirksam.</li>
-        <li>Leere Ja/Nein-Werte der Anbieterprüfung werden repariert. Eine vorübergehend unbekannte Erreichbarkeit sperrt den Anbieter nicht allein deshalb.</li>
-        <li>Der Hintergrunddienst wartet auf die Add-on-Registrierung und berücksichtigt Abbruch und Update-Wartung. Vor Dienstneustart und Rollback wird der alte Wartungsauftrag gelöscht.</li>
+        <li>AniWorld erhält deutsche und englische Untertitelvarianten gleichzeitig, auch beim selben Hoster. Die Dublettenprüfung berücksichtigt genaue Link-ID und Untertitelsprache.</li>
+        <li>Neue Sprachauswahl: Deutsch untertitelt (GER-SUB) und Englisch untertitelt (ENG-SUB). Bestehende Audio-Sprachwerte bleiben erhalten; Ton und Untertitel werden getrennt geführt.</li>
+        <li>Passende Untertitelquellen bevorzugen oder ausschließlich anzeigen. Autoplay startet bei GER-SUB/ENG-SUB nur bestätigte passende Varianten. Fehlen diese, erscheint eine klare Meldung ohne automatischen Sprachwechsel.</li>
+        <li>Alte zusammengefasste Quellenlisten einmal neu suchen. Beide Varianten bleiben danach im RAM- und Dateicache getrennt erhalten; die Sprachauswahl gehört zum Cache-Schlüssel.</li>
+        <li>Quellenbeschriftungen und Handbuch ergänzt. Der stabile Release bleibt 2026.12.07.1.</li>
       </ul>
-      <p>151 automatische Tests bestanden. Live im lokalen Windows-Kodi mit isoliertem Profil geprüft: bestätigte Folgentitel, sieben AniWorld-Quellen mit genauer VOE-Auflösung, Quellen-Cache, Einstellungsreparatur und Dienstabbruch. Das signierte Paket wurde über den echten Update-Helfer installiert; Originalstatus und neu gestarteter Dienst sind bestätigt. Kein vollständiger Wiedergabetest aller Hoster und kein Fire-TV-/webOS-Test. Gelöschte Hosterdateien bleiben ein separates Problem. Dieser Funktionsstand ist jetzt auch als Release 2026.12.07.1 verfügbar.</p>
-      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.06.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.06.2 herunterladen</a>
+      <p>182 automatische Tests bestanden. Live im lokalen Kodi geprüft: vier GER-SUB- und drei ENG-SUB-Quellen, RAM- und Dateicache ohne neue Suche sowie echtes VOE-Autoplay mit jeweils passender Untertitelvariante für rund zwölf Sekunden. Fehlende passende Untertitel starten keine andere Variante. Kein vollständiger Wiedergabetest aller Hoster und kein neuer Fire-TV-Test.</p>
+      <a class="secondary-download" href="downloads/plugin.video.xvault-2026.12.07.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly 2026.12.07.2 herunterladen</a>
     </section>
 
     <!-- release-notes:start -->

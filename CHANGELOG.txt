@@ -1,3 +1,13 @@
+xVAULT 2026.12.07.2 (Nightly)
+Entwickler: mojomedia1812
+
+- GER-SUB und ENG-SUB gleichzeitig erhalten: Die Dublettenprüfung berücksichtigt die genaue Link- und Sprach-ID der Episodenreferenz sowie die Untertitelsprache. Verschiedene Varianten oder Uploads desselben Hosters werden nicht mehr versehentlich zusammengefasst.
+- Die bestehende Sprachauswahl um Deutsch untertitelt (GER-SUB) und Englisch untertitelt (ENG-SUB) ergänzen. Die bisherigen Werte für Alle, Deutsch, Englisch und Mehrsprachig bleiben unverändert. Tonspur und Untertitelsprache werden getrennt geführt.
+- Nur passende Sprache anzeigen filtert auf die bestätigte gewählte Untertitelvariante; Sprache bevorzugen sortiert sie vor. Autoplay verwendet bei GER-SUB/ENG-SUB unabhängig vom Listenmodus ausschließlich bestätigte passende Untertitelquellen.
+- Bei fehlenden passenden Untertitelquellen keine andere Variante automatisch starten, sondern eine verständliche Meldung anzeigen. Die Option für unbekannte Sprachen hebt eine gewählte GER-SUB-/ENG-SUB-Vorgabe nicht auf.
+- Cache- und AniWorld-Anbieterrevision anheben: Alte zusammengefasste Listen werden einmal neu gesucht. GER-SUB und ENG-SUB bleiben anschließend im RAM- und Dateicache getrennt; die gewählte Variante gehört zum Cache-Schlüssel.
+- Quellenlabels bereinigen und Handbuch ergänzen. Bestehende Audio-Sprachfilter, Hoster-Sperren, genaue Quellenauflösung und der stabile Release 2026.12.07.1 bleiben erhalten.
+
 xVAULT 2026.12.07.1 (Release)
 Entwickler: mojomedia1812
 

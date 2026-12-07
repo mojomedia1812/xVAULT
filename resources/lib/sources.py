@@ -294,7 +294,8 @@ class sources:
                     except: autoplay_meta = meta
                     if self.sourcesAutoplay(items, title, autoplay_meta):
                         return
-                    self.last_source_error = 'autoplay_failed'
+                    if self.last_source_error != 'subtitle_unavailable':
+                        self.last_source_error = 'autoplay_failed'
                     url = None
 
             if url == None: return self.errorForSources(getattr(self, 'last_source_error', 'no_sources'))
@@ -636,6 +637,7 @@ class sources:
                 'source': item.get('source'),
                 'url': item.get('url'),
                 'language': item.get('language'),
+                'subtitle_language': item.get('subtitle_language'),
                 'quality': item.get('quality'),
             }, sort_keys=True)
         except:
@@ -1036,7 +1038,7 @@ class sources:
             settings[setting] = control.getSetting(setting)
 
         key = {
-            'version': 10,
+            'version': 11,
             'addon': control.addonVersion,
             'mediatype': getattr(self, 'mediatype', None),
             'title': py2_decode(title),
@@ -1646,7 +1648,7 @@ class sources:
             return False
         text = str(value).lower()
         text = re.sub(r'[^a-z0-9]+', ' ', text)
-        if not re.search(r'\b(sub|subtitle|subbed|untertitel)\b', text):
+        if not re.search(r'\b(subs?|subtitles?|subbed|untertitelt?)\b', text):
             return False
         has_language = re.search(r'\b(de|deu|ger|german|deutsch|en|eng|english|englisch)\b', text)
         has_audio_hint = re.search(r'\b(dub|dubbed|tonspur|audio|dl|dual|multi)\b', text)
@@ -1664,11 +1666,12 @@ class sources:
 
         for item in self.sources:
             item['_xvault_language'] = self._normalizeStreamLanguage(item)
+            item['subtitle_language'] = self._normalizeSubtitleLanguage(item)
 
         if language_setting == '0':
             return
 
-        target = {'1': 'de', '2': 'en', '3': 'multi'}.get(language_setting)
+        target = {'1': 'de', '2': 'en', '3': 'multi', '4': 'de_sub', '5': 'en_sub'}.get(language_setting)
         if target == None:
             return
 
@@ -1677,6 +1680,8 @@ class sources:
         allow_multi = control.getSetting('hosts.language.multi') == 'true'
 
         def matches(item):
+            if target in ('de_sub', 'en_sub'):
+                return item.get('subtitle_language') == target[:2]
             language = item.get('_xvault_language', 'unknown')
             if language == target:
                 return True
@@ -1691,6 +1696,8 @@ class sources:
             return
 
         def language_rank(item):
+            if target in ('de_sub', 'en_sub'):
+                return 0 if matches(item) else 3
             language = item.get('_xvault_language', 'unknown')
             if language == target:
                 return 0
@@ -1707,22 +1714,46 @@ class sources:
         if language == None:
             language = self._normalizeStreamLanguage(item)
             item['_xvault_language'] = language
-        return {
+        audio = {
             'de': 'DE',
             'en': 'EN',
             'multi': 'MULTI',
             'unknown': '?'
         }.get(language, '?')
+        subtitle = {'de': 'GER-SUB', 'en': 'ENG-SUB'}.get(self._normalizeSubtitleLanguage(item))
+        return ('%s / %s' % (audio, subtitle) if audio != '?' else subtitle) if subtitle else audio
+
+    def _normalizeSubtitleLanguage(self, item):
+        """Subtitle language is independent of audio, including legacy SUB labels."""
+        if 'subtitle_language' in item and item['subtitle_language'] is not None:
+            value = item['subtitle_language']
+            return self._languageFromCodes(self._languageCodesFromText(value)) if value else ''
+        text = str(item.get('info') or '').lower()
+        code = r'(?:de|deu|ger|german|deutsch|en|eng|english|englisch)'
+        sub = r'(?:subs?|subbed|subtitles?|untertitelt?)'
+        labels = re.findall(r'\b(' + code + r')[\s._-]*' + sub + r'\b', text)
+        labels += re.findall(r'\b' + sub + r'[\s:._-]+(' + code + r')\b', text)
+        return self._languageFromCodes(self._languageCodesFromText(' '.join(labels))) if labels else ''
+
+    def _autoplayLanguageCandidates(self, items):
+        target = {'4': 'de', '5': 'en'}.get(control.getSetting('hosts.language'))
+        if target is None:
+            return items
+        matching = [item for item in items if self._normalizeSubtitleLanguage(item) == target]
+        if not matching:
+            self.last_source_error = 'subtitle_unavailable'
+        return matching
 
     def _sourceDedupeKey(self, item):
         try:
             provider = self._streamDisplayText(item.get('provider_display') or item.get('provider') or '').lower()
             source = self._streamDisplayText(item.get('source') or '').lower()
             language = self._normalizeStreamLanguage(item)
+            subtitles = self._normalizeSubtitleLanguage(item)
             url = self._canonicalSourceUrl(item.get('url'))
             if not url:
                 return ''
-            return '|'.join([provider, source, language, url])
+            return '|'.join([provider, source, language, subtitles, url])
         except:
             return ''
 
@@ -1745,11 +1776,18 @@ class sources:
                     continue
                 query_items.append((key_l, val))
             query = urlencode(sorted(query_items))
-            return '%s://%s%s%s' % (
+            # xVAULT references encode the exact link, hoster and language in
+            # the fragment. Dropping it merges different uploads/SUB variants.
+            reference = parse_qsl(parsed.fragment, keep_blank_values=True)
+            reference = [(key.lower(), val) for key, val in reference
+                         if key.lower() in ('xvault-link', 'hoster', 'language')]
+            fragment = urlencode(sorted(reference)) if any(key == 'xvault-link' for key, _ in reference) else ''
+            return '%s://%s%s%s%s' % (
                 parsed.scheme.lower(),
                 host,
                 path or '/',
-                ('?' + query) if query else ''
+                ('?' + query) if query else '',
+                ('#' + fragment) if fragment else ''
             )
         except:
             return str(value or '').split('|', 1)[0].strip().lower()
@@ -1847,6 +1885,8 @@ class sources:
             try: f = (' | '.join(['[I]%s [/I]' % info.strip() for info in self.sources[i]['info'].split('|')]))
             except: f = ''
             if l:
+                if self._streamDisplayText(self.sources[i].get('info', '')).upper() in l.split(' / '):
+                    f = ''
                 f = ('[B]%s[/B] | %s' % (l, f)) if f else '[B]%s[/B]' % l
 
             label = '%02d | [B]%s[/B] | ' % (int(i + 1), p)
@@ -2421,6 +2461,7 @@ class sources:
 
 
     def sourcesAutoplay(self, items, title, meta):
+        items = self._autoplayLanguageCandidates(items)
         if not items:
             return False
 
@@ -2625,7 +2666,11 @@ class sources:
 
     def errorForSources(self, error_group='no_sources'):
         self._telemetryEvent('source_collection_failed', 'sources', self._sourceTelemetryPayload(0, error_group))
-        control.infoDialog("Keine Streams verfügbar oder ausgewählt", sound=False, icon='INFO')
+        subtitle = {'4': 'deutschen', '5': 'englischen'}.get(control.getSetting('hosts.language'))
+        if subtitle and error_group in ('no_sources', 'subtitle_unavailable'):
+            control.infoDialog('Keine Quelle mit %s Untertiteln verfügbar.' % subtitle, sound=False, icon='INFO')
+        else:
+            control.infoDialog("Keine Streams verfügbar oder ausgewählt", sound=False, icon='INFO')
 
     def getTitle(self, title):
         title = utils.normalize(title)

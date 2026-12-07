@@ -528,6 +528,7 @@
       <p>Wenn eine konkrete Hoster-Auflösung hängt oder fehlschlägt, merkt xVAULT sich nur diese Provider-/Hoster-Kombination für kurze Zeit. Dadurch kann dieselbe Quelle beim nächsten Quellenwechsel übersprungen werden, während andere Anbieter und andere Hoster weiterhin normal nutzbar bleiben.</p>
       <p>Quellen mit identischem Anbieter, Hoster, Sprache und Ziel werden nach der Sortierung zusammengeführt. Tracking-Parameter in URLs werden dabei ignoriert, echte unterschiedliche Streamziele bleiben aber erhalten. Die manuelle Hoster-Ausschlussliste wird anschließend auf Hostername, Anbietername und Zielhost angewendet.</p>
       <h3>Bevorzugte Streamsprache</h3>
+      <p>Die zusätzlichen GER-SUB-/ENG-SUB-Optionen stehen ab Nightly <strong>2026.12.07.2</strong> zur Verfügung.</p>
       <table class="manual-table">
         <thead>
           <tr><th>Option</th><th>Wirkung</th></tr>
@@ -536,10 +537,13 @@
           <tr><td>Deutsch</td><td>Deutschsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td></tr>
           <tr><td>Englisch</td><td>Englischsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td></tr>
           <tr><td>Mehrsprachig</td><td>Mehrsprachige Quellen werden bevorzugt. Autoplay darf verwendet werden, weil die Auswahl eindeutig genug bleibt.</td></tr>
+          <tr><td>Deutsch untertitelt (GER-SUB)</td><td>Quellen mit bestätigten deutschen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte GER-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf ENG-SUB oder unbekannte Varianten.</td></tr>
+          <tr><td>Englisch untertitelt (ENG-SUB)</td><td>Quellen mit bestätigten englischen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte ENG-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf GER-SUB oder unbekannte Varianten.</td></tr>
           <tr><td>Alle</td><td>Alle erkannten Sprachvarianten bleiben sichtbar. xVAULT stellt die Standard-Aktion automatisch auf Dialog oder Verzeichnis um, damit keine Sprache unbeabsichtigt per Autoplay gestartet wird.</td></tr>
         </tbody>
       </table>
       <h3>Qualität, Sortierung und Limits</h3>
+      <p>Tonspur und Untertitelsprache sind getrennte Angaben. GER-SUB bedeutet nicht deutsche Tonspur. Die Option für unbekannte Sprachen lockert eine gewählte GER-SUB-/ENG-SUB-Vorgabe nicht. Die Liste kann im Bevorzugen-Modus weitere Varianten enthalten; Autoplay bleibt bei der bestätigten gewählten Untertitelsprache. Verschiedene Sprach- und Link-IDs derselben Folge bleiben als eigene Quellen erhalten. Nach dieser Korrektur werden alte Quellenlisten einmal neu aufgebaut.</p>
       <p>In den Einstellungen unter <strong>Suche &amp; Quellen</strong> kann xVAULT Quellen sortieren, nach Qualität filtern und die Anzahl der angezeigten Hoster begrenzen. Das hilft, lange Listen übersichtlich zu halten und schlechte Quellen auszusortieren.</p>
       <p>Die Hoster-Ausschlussliste ist für Quellen gedacht, die auf einem bestimmten System wiederholt Probleme machen. Die Begrenzung der Hosteranzahl reduziert lange Listen und kann auf schwächeren Geräten Zeit sparen. Bei zu strenger Begrenzung kann es aber passieren, dass eine brauchbare Quelle nicht mehr sichtbar ist.</p>
       <h3>Resolver</h3>
@@ -817,7 +821,7 @@
           <li><strong>Höchste Qualität:</strong> Setzt die bevorzugte Obergrenze für die Quellenliste.</li>
           <li><strong>Trefferliste begrenzen:</strong> Reduziert die maximale Anzahl angezeigter Quellen.</li>
           <li><strong>Hoster ausschließen:</strong> Blendet problematische Hoster über eine Komma-Liste aus.</li>
-          <li><strong>Streamsprache:</strong> Alle, Deutsch, Englisch oder Mehrsprachig.</li>
+          <li><strong>Streamsprache / Untertitel:</strong> Alle, Deutsch, Englisch, Mehrsprachig, Deutsch untertitelt (GER-SUB) oder Englisch untertitelt (ENG-SUB).</li>
           <li><strong>Sprachfilter-Modus:</strong> Bevorzugt passende Sprache nur in der Sortierung oder blendet unpassende Sprachen aus.</li>
           <li><strong>Unbekannte Sprache:</strong> Legt fest, wie Quellen ohne klare Sprachangabe behandelt werden.</li>
           <li><strong>Mehrsprachige Streams erlauben:</strong> Lässt mehrsprachige Quellen bei Deutsch oder Englisch als passende Kandidaten zu.</li>

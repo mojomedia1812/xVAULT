@@ -92,6 +92,7 @@ class AniWorldTests(unittest.TestCase):
                          [('VOE', 'de', 'Deutsch'), ('Doodstream', 'unknown', 'Ger-Sub'),
                           ('VOE', 'unknown', 'Eng-Sub')])
         self.assertTrue(all(r['url'].startswith(EPISODE + '#xvault-link=') for r in rows))
+        self.assertEqual([r['subtitle_language'] for r in rows], ['', 'de', 'en'])
         self.assertEqual(scraper._extract_episode_title(episode_page()), 'Die Prüfung & der Test')
         self.assertEqual(scraper._request_page.call_args.args[0], EPISODE)
         self.assertEqual(scraper._episode_numbers(episode_page()), (2, 3))

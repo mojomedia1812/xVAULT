@@ -54,7 +54,7 @@
         <setting id="hosts.limit.num" type="slider" label="Maximale Trefferanzahl" default="15" range="5,50" option="int" visible="eq(-1,true)" />
         <setting id="hosts.filter" type="text" label="Hoster ausschließen (Komma-Liste)" default="" />
         <setting type="lsep" label="Sprache" />
-        <setting id="hosts.language" type="enum" label="Bevorzugte Stream-Sprache" values="Alle|Deutsch|Englisch|Mehrsprachig" default="0" />
+        <setting id="hosts.language" type="enum" label="Bevorzugte Stream-Sprache / Untertitel" values="Alle|Deutsch|Englisch|Mehrsprachig|Deutsch untertitelt (GER-SUB)|Englisch untertitelt (ENG-SUB)" default="0" />
         <setting id="hosts.language.mode" type="enum" label="Sprachfilter" values="Sprache bevorzugen|Nur passende Sprache anzeigen" default="0" />
         <setting id="hosts.language.unknown" type="bool" label="Streams mit unbekannter Sprache anzeigen" default="true" />
         <setting id="hosts.language.multi" type="bool" label="Mehrsprachige Streams bei Deutsch/Englisch erlauben" default="true" />

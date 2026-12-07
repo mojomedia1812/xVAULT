@@ -66,7 +66,7 @@ def _titles_match(search_variants, scraped_title):
 
 
 class source:
-    cache_version = 2
+    cache_version = 3
 
     def __init__(self):
         self.priority = 4
@@ -294,6 +294,7 @@ class source:
                         'source': provider_name,
                         'quality': 'SD',
                         'language': language,
+                        'subtitle_language': {'2': 'en', '3': 'de'}.get(language_id, ''),
                         'url': redirect_url,
                         'info': language_info,
                         'direct': False,
