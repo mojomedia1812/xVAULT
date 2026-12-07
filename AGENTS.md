@@ -31,6 +31,13 @@
   lesen, Stil übernehmen, über „Ressource aktualisieren“ veröffentlichen und
   den gespeicherten Beitrag erneut aufrufen. Ohne geprüften DEB-Direktlink ist
   die Gesamtveröffentlichung nicht vollständig; Hindernisse konkret melden.
+- Den Abschluss mit `tools/check_publication.py` nachweisen. Der normale Lauf
+  verlangt den aktuellen Dokumentationsprüfvermerk, einen sauberen Git-Stand,
+  öffentliche Dokumente, signierte Pakete und Feeds sowie den im internen Browser
+  geprüften DEB-Direktlink mit konkretem Prüfvermerk. `--public-only` ist nur eine
+  Diagnose und meldet ausdrücklich keinen vollständigen Veröffentlichungsabschluss.
+  Bei Release-Promotion den geprüften Release-Worktree und den tatsächlich auf
+  GitHub veröffentlichten Main-Commit über `--published-commit` getrennt angeben.
 - Statistikseite unverändert lassen. Entfernte öffentliche Hinweise nicht
   wieder einführen. Geheimnisse bleiben außerhalb von Git und Add-on-Paketen.
 - Keine Veröffentlichung ohne entsprechenden Nutzerauftrag. Eine reine

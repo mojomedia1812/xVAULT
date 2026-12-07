@@ -81,7 +81,7 @@ Links und Pakete werden weder ersetzt noch gekürzt oder automatisch gelöscht.
    bindet sich an Version, Quellen, Changelogs und Dokumentationsinhalt; spätere
    Änderungen erfordern eine erneute fachliche Prüfung.
 5. `python -B tools/release_documentation.py check --require-review` und
-   `python -B -m unittest tools.tests.test_release_documentation` ausführen.
+   `python -B -m unittest tools.tests.test_release_documentation tools.tests.test_release_updates tools.tests.test_native_delivery tools.tests.test_publication_check` ausführen.
    Anschließend den etablierten signierten Build mit
    `python -B tools/build_kodi_zip.py` starten. Jeder Release- und Nightly-Build prüft die
    Dokumentation vor dem Signieren und nach dem Aktualisieren der Paketdaten.
@@ -99,6 +99,10 @@ Links und Pakete werden weder ersetzt noch gekürzt oder automatisch gelöscht.
    verpflichtenden DEB-Eintrag nach dem folgenden Ablauf veröffentlichen und
    verifizieren. Dies gehört sowohl zu Release- als auch zu Nightly-Aufträgen,
    sofern der Nutzer DEB nicht ausdrücklich ausnimmt.
+8. Den Abschlussnachweis mit `tools/check_publication.py` gemäß dem folgenden
+   Abschnitt erzeugen. Erst danach die Gesamtveröffentlichung als abgeschlossen
+   melden. Bei einer Wiederaufnahme bereits erledigte Schritte anhand des
+   versionsgenauen Nachweises und der öffentlichen Ziele erneut prüfen.
 
 Automatisch gepflegte Felder sind durch Dokumentationsmarker begrenzt. Marker
 nicht auf historische Inhalte erweitern. `tools/release_docs_history.json` ist
@@ -120,7 +124,10 @@ keine neue Ressourcenveröffentlichung aus.
    passenden Release- beziehungsweise Nightly-Einträge lesen und deren Sprache,
    Überschriften, Formatierung, Ton und Linkdarstellung übernehmen. Vorlagen
    nicht ungeprüft kopieren: Versionsnummern und Inhalt müssen zum neuen Paket
-   passen. Bestehende Anmeldung oder bereits autorisierte Zugangsdaten nutzen;
+   passen. Die bisherige Grundstruktur verwendet „Änderungen im Überblick“,
+   „Prüfung“ und „Download und Update“, bei Releases bei Bedarf zusätzlich
+   „Release und Nightly“. An den tatsächlich zuletzt verwendeten Einträgen
+   ausrichten. Bestehende Anmeldung oder bereits autorisierte Zugangsdaten nutzen;
    Zugangsdaten weder ausgeben noch in Dateien oder Repository speichern.
 2. Vor dem Absenden prüfen, ob diese Version und dieser Kanal bereits einen
    Eintrag haben oder ein anderer Veröffentlichungsauftrag daran arbeitet.
@@ -139,9 +146,11 @@ keine neue Ressourcenveröffentlichung aus.
 4. Die offiziellen Adressen unter <https://xvault.repowork.de/> verlinken:
    Downloadseite und passenden versionsgenauen Paketdownload, bei Bedarf auch
    Handbuch und Prüfsumme. Verweise aus dem vorherigen Beitrag nicht ungeprüft
-   übernehmen. Ressourcen-Versions- und Downloadfelder passend zum Kanal und
-   entsprechend dem etablierten Vorgehen pflegen; eine Nightly darf nicht
-   versehentlich als stabiler Release ausgegeben werden.
+   übernehmen. Bei einem Release die Ressourcen-Version und den regulären
+   Ressourcendownload auf den neuen stabilen Release setzen. Bei einer Nightly
+   nur den eigenen Updatebeitrag mit Nightly-Download veröffentlichen;
+   Ressourcen-Version und regulärer Ressourcendownload bleiben beim stabilen
+   Release. Eine Nightly darf nicht als stabiler Release ausgegeben werden.
 5. Nach dem Absenden den **gespeicherten Beitrag über seinen Direktlink neu
    öffnen**. Kontrollieren, dass er in der Ressourcen-Updateübersicht erscheint,
    Titel, Version, Kanal, Text und Formatierung richtig gespeichert sind und die
@@ -156,3 +165,72 @@ keine neue Ressourcenveröffentlichung aus.
    Speicherfehler den konkreten Fehler und die bereits erledigten Schritte
    melden. Die Gesamtveröffentlichung bleibt bis zur erfolgreichen DEB-Prüfung
    unvollständig; keinen Erfolg behaupten und keine Doppelveröffentlichung starten.
+
+## Technischer Abschlussnachweis für beide Kanäle
+
+Vor Build und Veröffentlichung prüfen, dass kein paralleler oder geplanter
+Auftrag dieselbe Version veröffentlicht und noch kein anderes Paket unter
+dieser Versionsnummer existiert. Vorhandene veröffentlichte Paketbytes niemals
+ersetzen. Ein bereits vorhandener DEB-Beitrag wird erneut geprüft, statt ihn
+nochmals anzulegen.
+
+Nach Build und Diff-Prüfung sämtliche freigegebenen Änderungen einschließlich
+Dokumentationsprüfvermerk und Historieninventar unter dem Projektkonto committen
+und über den etablierten Veröffentlichungsweg bereitstellen. Auf den erfolgreichen
+GitHub-Pages-Deploy des richtigen Main-Commits warten; ein erfolgreicher Push oder
+Build allein reicht nicht. Anschließend die öffentlichen Seiten auch im Browser
+auf lesbare Darstellung, Navigation und nutzbare Downloads prüfen. Danach den
+DEB-Schritt abschließen und den Nachweis erzeugen:
+
+```powershell
+python -B tools/check_publication.py --deb-url "GESPEICHERTER_DEB_DIREKTLINK" --deb-reviewed --deb-note "Konkrete Prüfung des erneut geöffneten Beitrags, der Übersicht, Version, Kanal, Formatierung und offiziellen Downloadlinks"
+```
+
+`--deb-reviewed` bestätigt eine tatsächlich ausgeführte Prüfung im internen
+Browser. Das Werkzeug meldet sich nicht bei DEB an und kann die fachliche
+Beitragsprüfung nicht selbst ersetzen. Der Direktlink muss zum gespeicherten
+xVAULT-Ressourcenupdate gehören, etwa `.../updates#resource-update-123456`.
+Die Updateübersicht allein genügt nicht.
+
+Das Werkzeug prüft lesend den veröffentlichten Main-Commit und den erfolgreichen
+GitHub-Pages-Deploy genau dieses Commits sowie dessen README,
+Page und Handbuch gegen den lokalen geprüften Stand. Für beide Kanäle prüft es
+Feed-Signaturen, Versionen, Downloadadressen, ZIP-Bytes und -Größe, SHA-256,
+signierte Integritätskataloge, Paketdateimenge und alle Dateihashes. Außerdem
+prüft es die Page-Prüfsumme, Root- und Kanal-Repository-XML samt MD5 sowie das
+Repository-ZIP. Veraltete Deployments, falsche Kanalversionen oder ein fehlender
+Dokumentations-/DEB-Prüfvermerk verhindern den vollständigen Abschlussnachweis.
+Nur Text-Zeilenenden werden beim Vergleich normalisiert; Paketbytes und die
+Hashwerte selbst müssen exakt stimmen.
+
+Für eine Release-Promotion im geprüften Release-Worktree arbeiten. Dieser darf
+von Main abweichen, weil Main weiterhin die unabhängige Nightly-Quellversion
+enthält. Den überprüften, tatsächlich veröffentlichten Main-Commit explizit
+angeben; die öffentlichen Dokumente und Artefakte müssen trotzdem dem geprüften
+Worktree entsprechen:
+
+```powershell
+python -B tools/check_publication.py --root "PFAD_ZUM_GEPRUEFTEN_RELEASE_WORKTREE" --published-commit "VEROEFFENTLICHTER_MAIN_COMMIT_SHA" --deb-url "GESPEICHERTER_DEB_DIREKTLINK" --deb-reviewed --deb-note "Konkrete DEB-Abschlussprüfung"
+```
+
+Für eine reine Diagnose bestehender öffentlicher Dateien ohne erneute
+Veröffentlichung:
+
+```powershell
+python -B tools/check_publication.py --public-only --version YYYY.MM.DD.N
+```
+
+Dieser Diagnoselauf meldet immer `complete: false`; er ersetzt weder die
+fachliche Dokumentationsprüfung noch den DEB-Abschluss. Bei ausdrücklich vom
+Nutzer ausgenommenem DEB-Schritt den Diagnosenachweis zusammen mit dieser
+Ausnahme dokumentieren und den ausgelassenen Schritt im Abschlussbericht nennen.
+
+Erfolgreiche Prüfungen schreiben einen versionsgenauen JSON-Nachweis unter
+`tools/diagnostics/private/YYYY-MM-DD/`, mit geprüftem Veröffentlichungs- und
+Worktree-Commit, Kanal, Zeitpunkt, öffentlichen Adressen und Hashes sowie dem
+gesondert gekennzeichneten DEB-Browserprüfvermerk. Bei Fehlern gibt es keinen
+neuen erfolgreichen Abschlussnachweis; vorhandene ältere Nachweise gelten
+nur für ihren aufgezeichneten Commit und Prüfzeitpunkt. Geheimnisse gehören
+weder in den Vermerk noch in die Ausgaben. Ein reiner Workflow- oder
+Dokumentationsauftrag erzeugt weiterhin keine neue Add-on-Version und keinen
+DEB-Beitrag.

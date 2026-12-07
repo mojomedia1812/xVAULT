@@ -69,6 +69,32 @@ class ReleaseDocumentationTests(DocumentationFixture):
         self.prepare();first={name:(self.root/name).read_bytes() for name in docs.DOCS}
         self.prepare();self.assertEqual(first,{name:(self.root/name).read_bytes() for name in docs.DOCS})
 
+    def test_uninventoried_current_notes_cannot_be_omitted_from_review(self):
+        for version in ('2026.12.08.1','2026.12.08.2'):
+            self.select_version(version);self.prepare()
+            before={p:docs.read(self.root,p) for p in docs.DOCS}
+            for name in ('README.md','docs/index.html'):
+                text=before[name]
+                if name.endswith('.md'):
+                    text=re.sub(r'^#### (?:Release|Nightly) '+re.escape(version)+r'\n.*?(?=^#{1,4} |\Z)','',text,flags=re.M|re.S)
+                else:
+                    card=next(m for m in docs._cards(text) if m[1].replace('-','.')==version)
+                    text=text[:card.start()]+text[card.end():]
+                docs.write(self.root,name,text)
+                with self.subTest(version=version,name=name),self.assertRaises(docs.DocumentationError):self.approve()
+                docs.write(self.root,name,before[name])
+
+    def test_duplicate_managed_markers_block_prepare_without_writes(self):
+        for version,name,marker in (('2026.12.08.1','README.md','stable-current'),
+                                    ('2026.12.08.2','docs/index.html','nightly-package')):
+            self.select_version(version)
+            path=self.root/name;original=path.read_bytes()
+            path.write_text(docs.read(self.root,name)+'\n<!-- '+marker+':start -->\n<!-- '+marker+':end -->',encoding='utf-8')
+            before={p:(self.root/p).read_bytes() for p in docs.DOCS}
+            with self.subTest(version=version),self.assertRaises(docs.DocumentationError):self.prepare()
+            self.assertEqual(before,{p:(self.root/p).read_bytes() for p in docs.DOCS})
+            path.write_bytes(original)
+
     def test_release_older_than_nightly_keeps_numerical_order(self):
         self.select_version('2026.12.07.1');self.prepare()
         versions=[m[1].replace('-','.') for m in docs._cards(docs.read(self.root,'docs/index.html'))]

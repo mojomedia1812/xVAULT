@@ -19,6 +19,13 @@ DOCS = ('README.md', 'docs/index.html', 'docs/handbuch/index.html')
 INVENTORY = 'tools/release_docs_history.json'
 REVIEW = 'tools/release_docs_review.json'
 VERSION = r'\d{4}\.\d{2}\.\d{2}\.\d+'
+MANAGED = {
+    'README.md': ('stable-current', 'nightly-current'),
+    'docs/index.html': ('nightly-summary', 'nightly-package', 'release-notes',
+                        'previous-downloads', 'kodi-listing', 'kodi-listing-style'),
+    'docs/handbuch/index.html': ('stable-manual-download', 'stable-manual-scope',
+        'nightly-manual-scope', 'stable-manual-filename', 'stable-manual-footer'),
+}
 REQUIRED = {
     'README.md': ('## Inhalt','## Aktuelle Versionen', '## Installation', '## Kompatibilität',
         '## Nutzung', '## Funktionen', '## Originalstatus und Updatekanäle',
@@ -62,6 +69,9 @@ def write(root, name, value):
 
 
 def marked(text, name):
+    for boundary in ('start', 'end'):
+        if text.count('<!-- '+name+':'+boundary+' -->') != 1:
+            raise DocumentationError('Dokumentationsmarker fehlt oder ist doppelt: '+name)
     pattern = r'<!-- ' + re.escape(name) + r':start -->(.*?)<!-- ' + re.escape(name) + r':end -->'
     match = re.search(pattern, text, re.S)
     if not match:
@@ -72,6 +82,12 @@ def marked(text, name):
 def set_marked(text, name, value):
     match = marked(text, name)
     return text[:match.start(1)] + '\n' + value.strip() + '\n' + text[match.end(1):]
+
+
+def check_markers(documents):
+    for name, markers in MANAGED.items():
+        for marker in markers:
+            marked(documents[name], marker)
 
 
 def section(text, identifier):
@@ -256,6 +272,7 @@ def prepare(root=ROOT, version=None, package=None):
     if version != source_version(root):
         raise DocumentationError('Zielversion widerspricht addon.xml')
     documents = {p: read(root, p) for p in DOCS}
+    check_markers(documents)
     assert_history(root, documents)
     bullets = notes(root, version)
     if selected=='nightly':
@@ -402,6 +419,7 @@ def fingerprints(root):
 
 def check(root=ROOT, require_review=False):
     root = Path(root); documents={p:read(root,p) for p in DOCS}
+    check_markers(documents)
     assert_history(root, documents)
     for name, required in REQUIRED.items():
         if name.endswith('.md'):
@@ -426,6 +444,15 @@ def check(root=ROOT, require_review=False):
     if categories!=documented:
         raise DocumentationError('Handbuch-Einstellungskategorien stimmen nicht mit resources/settings.xml überein')
     current = source_version(root)
+    selected = channel(current)
+    label = 'Release' if selected == 'release' else 'Nightly'
+    if not _readme_entries(documents['README.md']).get(label+' '+current):
+        raise DocumentationError('Aktueller README-Versionshinweis fehlt: '+current)
+    current_card = next((m[0] for m in _cards(documents['docs/index.html'])
+                         if m[1].replace('-', '.') == current), '')
+    if 'channel-badge '+selected not in current_card:
+        raise DocumentationError('Aktueller Page-Versionshinweis fehlt oder hat falschen Kanal: '+current)
+    notes(root, current)
     stable = current if current.endswith('.1') else feed_version(root,'release')
     if not stable:
         raise DocumentationError('Stabile Referenzversion fehlt')
