@@ -25,7 +25,9 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
+<!-- nightly-current:start -->
 Aktueller Nightly-Stand: `2026.12.07.2` (`plugin.video.xvault-2026.12.07.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+<!-- nightly-current:end -->
 
 [Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 

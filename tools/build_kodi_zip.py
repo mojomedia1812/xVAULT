@@ -352,7 +352,8 @@ def update_download_page(output):
     sync_browsable_repository_layout()
     page = PROJECT_DIR / 'docs' / 'index.html'
     html_content = page.read_text(encoding='utf-8')
-    html_content = _update_archive_links(html_content)
+    if VERSION.endswith('.1'):
+        html_content = _update_archive_links(html_content)
     html_content = _inject_kodi_listing(html_content)
     html_content = _ensure_umami_tracking(html_content)
     page.write_text(html_content, encoding='utf-8', newline='\n')
@@ -640,10 +641,9 @@ def _xml_body(content):
 
 
 def main():
-    if VERSION.endswith('.1'):
-        from tools.release_documentation import prepare, check
-        prepare(PROJECT_DIR, VERSION)
-        check(PROJECT_DIR, require_review=True)
+    from tools.release_documentation import prepare, check
+    prepare(PROJECT_DIR, VERSION)
+    check(PROJECT_DIR, require_review=True)
     for destination in OUTPUTS:
         integrity = build(destination)
         validate(destination)
@@ -655,11 +655,7 @@ def main():
     print(REPOSITORY_OUTPUT)
     sync_repository_zip_aliases()
     update_kodi_repository_metadata()
-    if VERSION.endswith('.1'):
-        update_download_page(DOWNLOAD_OUTPUT)
-    else:
-        prune_download_archives()
-        sync_browsable_repository_layout()
+    update_download_page(DOWNLOAD_OUTPUT)
 
 
 if __name__ == "__main__":

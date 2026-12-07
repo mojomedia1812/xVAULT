@@ -6,7 +6,7 @@
 - README, öffentliche Page und Handbuch sind gemeinsam zu pflegen. Die aktuelle
   Gliederung, bestehenden Kapiteladressen und sämtliche historischen Inhalte
   erhalten. Überholte Anleitungen als gekennzeichnete Historie behalten.
-- Für stabile Releases gilt der dokumentierte Ablauf in
+- Für stabile Releases und Nightlys gilt derselbe dokumentierte Ablauf in
   `CONTRIBUTING.md`: `release_documentation.py prepare`, fachliche Prüfung der
   drei Dokumente, `review --content-reviewed --note ...`, danach der signierte
   Build. Die Prüfung umfasst tatsächlich enthaltene Funktionen, Einstellungen,
@@ -18,6 +18,10 @@
 - Historische Versionshinweise und Paket-URLs nicht ersetzen, kürzen oder
   automatisch löschen. Bereits veröffentlichte Pakete bleiben unverändert.
 - Ein stabiler Release verändert den unabhängigen Nightly-Kanal nicht.
+- Eine Nightly verändert weder Release-Download und Release-Prüfsumme noch die
+  stabile Handbuch-Installationsanleitung. Nightly-Angaben, Paketdaten und der
+  ergänzende Handbuchstand werden getrennt gepflegt. Auch Nightly-Builds verlangen
+  den versions- und kanalgebundenen fachlichen Dokumentationsprüfvermerk.
 - Die Kodi-Dateilistings und Repository-Metadaten gehören zur Updatefunktion.
   Nach Änderungen Downloadseite, Handbuch, ZIPs, Feeds und Prüfsummen prüfen.
 - Statistikseite unverändert lassen. Entfernte öffentliche Hinweise nicht

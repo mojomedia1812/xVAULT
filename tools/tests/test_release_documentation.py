@@ -1,4 +1,4 @@
-"""Exercise future stable releases against copies of the real documentation."""
+"""Exercise future stable and Nightly releases against real documentation copies."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ from tools import release_documentation as docs
 from tools import build_kodi_zip as build
 
 
-class ReleaseDocumentationTests(unittest.TestCase):
+class DocumentationFixture(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -31,7 +31,8 @@ class ReleaseDocumentationTests(unittest.TestCase):
         self.version=version
         (self.root/'addon.xml').write_text('<addon id="plugin.video.xvault" version="'+version+'"/>')
         changelog=self.root/'CHANGELOG.txt'
-        changelog.write_text('xVAULT %s (Release)\n\n- Neue Funktion mit geprüfter Anleitung.\n- Zweite Änderung vollständig erhalten.\n\n%s' % (version,changelog.read_text(encoding='utf-8')),encoding='utf-8')
+        label='Release' if version.endswith('.1') else 'Nightly'
+        changelog.write_text('xVAULT %s (%s)\n\n- Neue Funktion mit geprüfter Anleitung.\n- Zweite Änderung vollständig erhalten.\n\n%s' % (version,label,changelog.read_text(encoding='utf-8')),encoding='utf-8')
 
     def prepare(self):
         return docs.prepare(self.root)
@@ -39,10 +40,13 @@ class ReleaseDocumentationTests(unittest.TestCase):
     def approve(self):
         docs.review(self.root,note='Menüs, Einstellungen, Plattformgrenzen und übernommene Nightly-Funktionen gegen den Kandidaten geprüft.')
 
-    def test_existing_tree_consistent_without_fake_stable_review(self):
+
+class ReleaseDocumentationTests(DocumentationFixture):
+    def test_existing_tree_check_does_not_create_a_fake_review(self):
         self.select_version('2026.12.07.2')
         self.assertEqual(docs.check(self.root)['stable'],'2026.12.07.1')
-        with self.assertRaises(docs.DocumentationError):docs.review(self.root,note='x')
+        self.assertFalse((self.root/docs.REVIEW).exists())
+        with self.assertRaises(docs.DocumentationError):docs.check(self.root,require_review=True)
 
     def test_prepare_preserves_all_histories_and_nightly_links(self):
         self.prepare()
@@ -157,8 +161,8 @@ class ReleaseDocumentationTests(unittest.TestCase):
         with patch.object(build,'CHANGELOG',self.root/'CHANGELOG.txt'):
             self.assertEqual(build._read_changelog_releases()[0][0],self.version)
 
-    def test_nightly_preparation_is_rejected_without_writes(self):
-        self.select_version('2026.12.09.2')
+    def test_invalid_revision_is_rejected_without_writes(self):
+        self.select_version('2026.12.09.0')
         with self.assertRaises(docs.DocumentationError):self.prepare()
         self.assertEqual(self.original,{name:docs.read(self.root,name) for name in docs.DOCS})
 
@@ -192,6 +196,116 @@ class ReleaseDocumentationTests(unittest.TestCase):
         text=path.read_text(encoding='utf-8').replace('</settings>','<category label="Neue Funktion"/></settings>')
         path.write_text(text,encoding='utf-8')
         with self.assertRaisesRegex(docs.DocumentationError,'Einstellungskategorien'):docs.check(self.root)
+
+
+class NightlyDocumentationTests(DocumentationFixture):
+    def setUp(self):
+        super().setUp()
+        self.select_version('2026.12.07.3')
+
+    def stable_state(self):
+        readme=docs.read(self.root,'README.md');page=docs.read(self.root,'docs/index.html');manual=docs.read(self.root,'docs/handbuch/index.html')
+        return {
+            'readme':docs.marked(readme,'stable-current')[1],
+            'link':re.search(r'\[Release herunterladen\]\([^)]+\)',readme)[0],
+            'version':re.search(r'<div class="release">.*?</div>',page,re.S)[0],
+            'download':re.search(r'<a class="download".*?</a>',page,re.S)[0],
+            'size':re.search(r'<p class="fileinfo">ZIP-Datei.*?</p>',page,re.S)[0],
+            'checksum':re.search(r'<section class="panel checksum">.*?</section>',page,re.S)[0],
+            'archives':re.search(r'<section class="panel archive">.*?</section>',page,re.S)[0],
+            'footer':re.search(r'<footer>.*?</footer>',page,re.S)[0],
+            **{name:docs.marked(manual,name)[1] for name in ('stable-manual-download','stable-manual-filename','stable-manual-footer','stable-manual-scope')},
+            'feed':(self.root/'docs/updates/release.json').read_bytes(),
+        }
+
+    def test_nightly_updates_all_three_documents_and_preserves_stable(self):
+        stable=self.stable_state();self.prepare()
+        self.assertEqual(stable,self.stable_state())
+        self.assertEqual(docs.check(self.root)['nightly'],self.version)
+        readme=docs.read(self.root,'README.md');page=docs.read(self.root,'docs/index.html');manual=docs.read(self.root,'docs/handbuch/index.html')
+        self.assertIn('#### Nightly '+self.version,readme)
+        self.assertIn('Endnummer `.1` gehört zum Release-Kanal',readme)
+        card=next(m[0] for m in docs._cards(page) if m[1].replace('-','.')==self.version)
+        self.assertIn('channel-badge nightly',card)
+        self.assertIn('Nightly '+self.version,card)
+        self.assertIn('Zweite Änderung vollständig erhalten.',card)
+        self.assertIn(self.version+'.zip.sha256',card)
+        self.assertIn('Nightly-Dokumentationsstand 2026.12.07.2',manual)
+        docs.assert_history(self.root,{p:docs.read(self.root,p) for p in docs.DOCS})
+
+    def test_nightly_prepare_idempotent_and_review_version_channel_bound(self):
+        self.prepare();self.approve();before={p:(self.root/p).read_bytes() for p in docs.DOCS}
+        self.prepare();self.assertEqual(before,{p:(self.root/p).read_bytes() for p in docs.DOCS})
+        docs.check(self.root,require_review=True)
+        path=self.root/docs.REVIEW;review=json.loads(path.read_text(encoding='utf-8'))
+        self.assertEqual(review['channel'],'nightly')
+        review['channel']='release';path.write_text(json.dumps(review),encoding='utf-8')
+        with self.assertRaises(docs.DocumentationError):docs.check(self.root,require_review=True)
+
+    def test_nightly_main_blocks_before_signing_without_review(self):
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'VERSION',self.version),\
+             patch.object(build,'build') as sign,patch('tools.release_packaging.write_catalog') as catalog:
+            with self.assertRaises(docs.DocumentationError):build.main()
+            sign.assert_not_called();catalog.assert_not_called()
+
+    def test_nightly_full_page_update_has_own_package_data(self):
+        stable=self.stable_state();self.prepare();self.approve()
+        package=self.root/'docs/downloads'/('plugin.video.xvault-'+self.version+'.zip')
+        package.parent.mkdir();package.write_bytes(b'Nightly package fixture')
+        with patch.object(build,'PROJECT_DIR',self.root),patch.object(build,'VERSION',self.version),\
+             patch.object(build,'sync_browsable_repository_layout'):
+            build.update_download_page(package)
+        self.assertEqual(stable,self.stable_state())
+        docs.check(self.root,require_review=True)
+        metadata=docs.marked(docs.read(self.root,'docs/index.html'),'nightly-package')[1]
+        self.assertIn('Nightly-ZIP',metadata)
+        self.assertIn(package.name+'.sha256',metadata)
+
+    def test_nightly_review_invalidated_by_source_or_prose_changes(self):
+        self.prepare();self.approve()
+        for name in ('default.py',*docs.DOCS):
+            before=(self.root/name).read_bytes()
+            with self.subTest(name=name):
+                with (self.root/name).open('ab') as stream:stream.write(b'\nchanged\n')
+                with self.assertRaises(docs.DocumentationError):docs.check(self.root,require_review=True)
+                (self.root/name).write_bytes(before)
+
+    def test_consecutive_nightlies_across_year_boundary(self):
+        original=docs.histories(self.original)
+        for version in ('2026.12.07.3','2026.12.07.4','2027.01.01.2'):
+            self.select_version(version);self.prepare();self.approve()
+        self.assertIn('### Januar 2027',docs.read(self.root,'README.md'))
+        self.assertEqual(len(docs.histories({p:docs.read(self.root,p) for p in docs.DOCS})),len(original)+9)
+        docs.check(self.root,require_review=True)
+
+    def test_alternating_channels_preserve_each_others_current_fields(self):
+        for version in ('2026.12.07.3','2026.12.08.1','2026.12.08.2'):
+            self.select_version(version);self.prepare();self.approve()
+            selected=docs.channel(version);path=self.root/'docs/updates'/(selected+'.json')
+            feed=json.loads(path.read_text(encoding='utf-8'));feed['payload']['release']['version']=version
+            path.write_text(json.dumps(feed),encoding='utf-8')
+        state=docs.check(self.root,require_review=True)
+        self.assertEqual(state['stable'],'2026.12.08.1')
+        self.assertEqual(state['nightly'],'2026.12.08.2')
+
+    def test_nightly_metadata_cleared_on_version_change_until_package_built(self):
+        self.prepare()
+        package=self.root/('plugin.video.xvault-'+self.version+'.zip');package.write_bytes(b'fixture')
+        docs.prepare(self.root,package=package)
+        page_path=self.root/'docs/index.html'
+        page=page_path.read_text(encoding='utf-8')
+        summary=docs.marked(page,'nightly-summary')[1].strip()
+        summary=summary.replace('</p>',' Zusätzliche redaktionelle Information.</p>')
+        page_path.write_text(docs.set_marked(page,'nightly-summary',summary),encoding='utf-8')
+        metadata=docs.marked(page,'nightly-package')[1].strip()
+        self.select_version('2026.12.07.4');self.prepare()
+        page=docs.read(self.root,'docs/index.html')
+        self.assertFalse(docs.marked(page,'nightly-package')[1].strip())
+        old_card=next(m[0] for m in docs._cards(page) if m[1].replace('-','.')=='2026.12.07.3')
+        self.assertIn(summary,old_card)
+        self.assertIn(metadata,old_card)
+        before=page_path.read_bytes();self.prepare()
+        self.assertEqual(before,page_path.read_bytes())
 
 
 if __name__=='__main__':unittest.main()
