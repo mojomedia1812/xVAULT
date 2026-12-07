@@ -263,6 +263,24 @@
         padding-bottom: 2px;
       }
     }
+
+    /* Grouped chapters mirror the README and public download page. */
+    .manual-nav { position: static; }
+    .manual-nav-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+    .manual-nav h2 { margin: 0 0 12px; font-size: .95rem; }
+    .manual-nav ul { display: grid; gap: 6px; }
+    .manual-nav a { display: block; min-width: 0; font-weight: 600; }
+    .manual-page .manual-section { scroll-margin-top: 24px; overflow-wrap: anywhere; }
+    .manual-section [id] { scroll-margin-top: 24px; }
+    .manual-page h1 { font-size: clamp(2.1rem, 6vw, 4.8rem); overflow-wrap: anywhere; }
+    .manual-page code { overflow-wrap: anywhere; }
+    .legacy-note { margin-top: 12px; border: 1px solid #3c3530; border-radius: 12px; padding: 14px 18px; }
+    .legacy-note summary { color: #e4cba7; cursor: pointer; font-weight: 700; line-height: 1.5; }
+    .legacy-content { margin: 16px 0; padding: 12px; border-left: 3px solid #8b7050; color: #bbb; }
+    .legacy-note .manual-table { font-size: .9rem; }
+    @media (max-width: 900px) { .manual-nav-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .manual-nav-groups { grid-template-columns: 1fr; } .manual-actions { flex-direction: column; align-items: flex-start; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   </style>
   <script
     defer
@@ -276,40 +294,110 @@
 <body>
   <main class="page manual-page">
     <section class="manual-hero">
-      <img class="logo" src="../assets/icon.png" alt="xVAULT">
+      <img alt="xVAULT" class="logo" src="../assets/icon.png"/>
       <div>
         <p class="eyebrow">Wissensdatenbank</p>
         <h1>xVAULT Handbuch</h1>
         <p class="lead">Das Handbuch beschreibt Installation, Menüs, Suche, Quellen, Wiedergabe, LiveTV, Synchronisation, Trakt, Downloads, Untertitel, Werkzeuge und die wichtigsten Einstellungen des Kodi-Add-ons.</p>
         <div class="manual-actions">
-          <a class="download" href="../downloads/plugin.video.xvault-2026.12.07.1.zip" download data-umami-event="Handbuch Add-on ZIP heruntergeladen">Add-on herunterladen</a>
-          <a class="secondary-download" href="../repository.xvault.zip" download data-umami-event="Handbuch Repository ZIP heruntergeladen">Repository-ZIP</a>
-          <a class="plain-link" href="../" data-umami-event="Handbuch Startseite geöffnet">Zur Startseite</a>
+          <a class="download" data-umami-event="Handbuch Add-on ZIP heruntergeladen" download="" href="../downloads/plugin.video.xvault-2026.12.07.1.zip">Add-on herunterladen</a>
+          <a class="secondary-download" data-umami-event="Handbuch Repository ZIP heruntergeladen" download="" href="../repository.xvault.zip">Repository-ZIP</a>
+          <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur Startseite</a>
         </div>
       </div>
     </section>
-
-    <nav class="manual-nav" aria-label="Handbuch Navigation">
-      <ul>
-        <li><a href="#ueberblick" data-umami-event="Handbuch Kapitel geöffnet">Überblick</a></li>
-        <li><a href="#installation" data-umami-event="Handbuch Kapitel geöffnet">Installation</a></li>
-        <li><a href="#hauptmenue" data-umami-event="Handbuch Kapitel geöffnet">Hauptmenü</a></li>
-        <li><a href="#suche" data-umami-event="Handbuch Kapitel geöffnet">Suche</a></li>
-        <li><a href="#quellen" data-umami-event="Handbuch Kapitel geöffnet">Quellen</a></li>
-        <li><a href="#wiedergabe" data-umami-event="Handbuch Kapitel geöffnet">Wiedergabe</a></li>
-        <li><a href="#favoriten-sync" data-umami-event="Handbuch Kapitel geöffnet">Favoriten & Sync</a></li>
-        <li><a href="#trakt" data-umami-event="Handbuch Kapitel geöffnet">Trakt</a></li>
-        <li><a href="#livetv" data-umami-event="Handbuch Kapitel geöffnet">LiveTV</a></li>
-        <li><a href="#radio" data-umami-event="Handbuch Kapitel geöffnet">Radio</a></li>
-        <li><a href="#downloads" data-umami-event="Handbuch Kapitel geöffnet">Downloads</a></li>
-        <li><a href="#werkzeuge" data-umami-event="Handbuch Kapitel geöffnet">Werkzeuge</a></li>
-        <li><a href="#einstellungen" data-umami-event="Handbuch Kapitel geöffnet">Einstellungen</a></li>
-        <li><a href="#fehlerhilfe" data-umami-event="Handbuch Kapitel geöffnet">Fehlerhilfe</a></li>
-        <li><a href="#datenschutz" data-umami-event="Handbuch Kapitel geöffnet">Datenschutz</a></li>
-      </ul>
+    <section class="panel manual-section" id="versionen">
+      <p class="section-kicker">Stand des Handbuchs</p>
+      <h2>Aktuelle Versionen und Gültigkeit</h2>
+      <p>Abgeglichen am <time datetime="2026-12-07">07.12.2026</time> mit <strong>Release 2026.12.07.1</strong> und <strong>Nightly 2026.12.07.2</strong>. Release ist der stabile Kanal. Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit in der Nightly zur Verfügung; die Kapitel kennzeichnen diesen Unterschied.</p>
+      <p>Der rote Downloadbutton führt zum stabilen Release. Die aktuellen Downloads beider Kanäle stehen auf der <a class="plain-link" href="../#versionen">Downloadseite</a>. Die installierte Version und den gewählten Kanal zeigt <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong>.</p>
+      <p>Das Handbuch ist nach demselben Ablauf wie README und Startseite gegliedert: installieren, Kompatibilität prüfen, Funktionen nutzen, Einstellungen und Updates verwalten, Hilfe finden. Die Browser-Suche mit <strong>Strg+F</strong> hilft bei einzelnen Begriffen. Alte Kapiteladressen bleiben gültig.</p>
+      <p>Ersetzte Beschreibungen bleiben unter <a class="plain-link" href="#historische-hinweise">Historische Hinweise</a> erhalten. Sie gelten nicht als aktuelle Bedienungsanleitung.</p>
+    </section>
+    <nav aria-label="Handbuch Navigation" class="manual-nav">
+      <p class="section-kicker">Inhalt</p>
+      <div class="manual-nav-groups">
+        <div>
+          <h2>Einstieg</h2>
+          <ul>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#versionen">Aktuelle Versionen</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#installation">Installation</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#kompatibilitaet">Kompatibilität</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#ueberblick">Überblick</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#hauptmenue">Hauptmenü</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Funktionen nutzen</h2>
+          <ul>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#mein-xvault">Mein xVAULT</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#suche">Suche</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#quellen">Quellen</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#wiedergabe">Wiedergabe</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#radio">Radio</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#livetv">LiveTV</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#downloads">Downloads</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#favoriten-sync">Favoriten &amp; Sync</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#trakt">Trakt</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Einrichten</h2>
+          <ul>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#updates">Originalstatus &amp; Updates</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#einstellungen">Einstellungen</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Hilfe und Projekt</h2>
+          <ul>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#werkzeuge">Werkzeuge</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#fehlerhilfe">Fehlerhilfe</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#datenschutz">Datenschutz</a></li>
+            <li><a data-umami-event="Handbuch Kapitel geöffnet" href="#historische-hinweise">Versionshinweise &amp; Historie</a></li>
+          </ul>
+        </div>
+      </div>
     </nav>
-
-    <section id="ueberblick" class="panel manual-section">
+    <section class="panel manual-section" id="installation">
+      <p class="section-kicker">Start</p>
+      <h2>Installation und Updates</h2>
+      <h3>Installation per Add-on-ZIP</h3>
+      <ol>
+        <li>Die aktuelle ZIP-Datei von der <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">xVAULT-Startseite</a> herunterladen.</li>
+        <li>In Kodi <strong>Add-ons</strong> öffnen.</li>
+        <li><strong>Aus ZIP-Datei installieren</strong> auswählen.</li>
+        <li>Die Datei <strong>plugin.video.xvault-2026.12.07.1.zip</strong> auswählen.</li>
+        <li>xVAULT starten und die Erststart-Hinweise lesen.</li>
+      </ol>
+      <h3>Installation per Repository-ZIP</h3>
+      <p>Das Repository-ZIP ist der bequemere Weg für Updates. Nach der Installation erkennt Kodi neue Versionen über das xVAULT-Repository.</p>
+      <ol>
+        <li><a class="plain-link" data-umami-event="Handbuch Repository ZIP heruntergeladen" download="" href="../repository.xvault.zip">repository.xvault.zip</a> herunterladen oder in Kodi aus einer Quelle auswählen.</li>
+        <li>In Kodi <strong>Add-ons &gt; Aus ZIP-Datei installieren</strong> öffnen.</li>
+        <li>Das Repository-ZIP installieren.</li>
+        <li>Danach xVAULT über das Repository installieren oder aktualisieren.</li>
+      </ol>
+      <div class="callout">
+        Beim ersten Start legt xVAULT das Repository zusätzlich automatisch in Kodi an. Die automatische Updateprüfung ist standardmäßig aktiv und kann in den Schnellstart-Einstellungen deaktiviert werden.
+      </div>
+      <h3>Frische Erstinstallation</h3>
+      <p>Bei einer wirklich frischen Installation setzt xVAULT die bevorzugte Streamsprache einmalig auf <strong>Deutsch</strong> und die Standard-Aktion auf <strong>Autoplay</strong>. Bestehende Profile und spätere Updates behalten ihre gewählten Wiedergabeeinstellungen, damit persönliche Einstellungen nicht überschrieben werden.</p>
+      <h3>Abhängigkeiten</h3>
+      <p>xVAULT benötigt Kodi mit Python 3 und installiert die offiziellen Pflichtmodule über Kodis Add-on-System. ResolveURL ist als optionale, aber praktisch wichtige Hoster-Schicht eingebunden. Für LiveTV können je nach gewählter Wiedergabe-Engine Kodis interne HLS-Wiedergabe, InputStream Adaptive oder InputStream FFmpeg Direct genutzt werden.</p>
+      <p>Beim Start prüft xVAULT die bekannten Laufzeitabhängigkeiten und kann fehlende Pflichtmodule nachinstallieren, wenn sie aus den hinterlegten Quellen erreichbar sind. Optionale binäre InputStream-Komponenten werden beim Start nicht erzwungen, weil sie je nach Kodi-Plattform nicht immer verfügbar sind. Der IPTV Simple Client wird dabei nicht automatisch installiert oder aktiviert, weil er ein eigener Kodi-PVR-Client mit eigener Nutzerkonfiguration ist. Wenn eine Abhängigkeit fehlt, lohnt sich ein Blick in <strong>Werkzeuge</strong> und in Kodis Add-on-Bereich.</p>
+      <h3>Updates</h3>
+      <p>Die eigene Updateprüfung von xVAULT arbeitet unabhängig von Kodis globalen Update-Einstellungen. Bei aktivierter automatischer Prüfung prüft der Hintergrunddienst den gewählten Kanal: Release alle sechs Stunden, Nightly stündlich. Das Öffnen des Hauptmenüs kann eine Prüfung anfordern; es wartet nicht auf die komplette Netzabfrage. Standard ist eine Benachrichtigung, keine automatische Installation. <strong>Originalstatus &amp; Updates &gt; Updateverhalten</strong> kann stattdessen automatische Vorwärtsupdates im Leerlauf erlauben. Die manuelle Prüfung bleibt möglich; Kodis eigene Updatefunktion ist davon getrennt.</p>
+    </section>
+    <section class="panel manual-section" id="kompatibilitaet">
+      <p class="section-kicker">Systeme</p>
+      <h2>Kompatibilität und Abhängigkeiten</h2>
+      <p>xVAULT verwendet Kodi mit Python 3; <code>addon.xml</code> verlangt <code>xbmc.python</code> ab 3.0.0. Dies ist keine Zusage, dass jede Kombination aus Kodi-Version, Betriebssystem und optionalen Binärmodulen getestet ist. Die vorhandenen Nachweise umfassen lokales Windows-Kodi 22 RC1 und Fire TV / Android mit Kodi 21.3.</p>
+      <p>xVAULT-Visuals sind für <strong>Kodi 22 / Windows x86_64</strong> und <strong>Kodi 21 / Android ARM32 oder ARM64 einschließlich Fire OS</strong> vorgesehen. Entscheidend ist die Kodi-Prozessarchitektur. Andere Kombinationen können Radio ohne diese optionale Visualisierung nutzen. Einzelheiten stehen unter <a class="plain-link" href="#radio">Radio</a>.</p>
+      <p>Python-Laufzeitmodule und ResolveURL werden über die bestehenden Installationswege geprüft. InputStream-Module bleiben optional; der IPTV Simple Client wird nur bei ausdrücklich gewählter Kodi-TV-Integration angefordert. Siehe <a class="plain-link" href="#installation">Installation</a> und <a class="plain-link" href="#livetv">LiveTV</a>.</p>
+      <p><a class="plain-link" href="../kodi-22-rc1-kompatibilitaet.html">Historische Kodi-22-RC1-Testmatrix</a> · <a class="plain-link" href="../#versionshinweise">Versionsbezogene Testnachweise</a></p>
+    </section>
+    <section class="panel manual-section" id="ueberblick">
       <p class="section-kicker">Überblick</p>
       <h2>Was xVAULT macht</h2>
       <p>xVAULT ist ein Kodi-Video-Add-on zum Suchen, Anzeigen und Wiedergeben von Filmen, Serien, Episoden, Direktstreams und LiveTV. Das Add-on bündelt mehrere Indexseiten, bereitet Treffer in Kodi-Menüs auf, übergibt abspielbare Links an Kodi oder ResolveURL und verwaltet Favoriten sowie Wiedergabestände.</p>
@@ -341,67 +429,86 @@
         </article>
       </div>
     </section>
-
-    <section id="installation" class="panel manual-section">
-      <p class="section-kicker">Start</p>
-      <h2>Installation und Updates</h2>
-      <h3>Installation per Add-on-ZIP</h3>
-      <ol>
-        <li>Die aktuelle ZIP-Datei von der <a class="plain-link" href="../" data-umami-event="Handbuch Startseite geöffnet">xVAULT-Startseite</a> herunterladen.</li>
-        <li>In Kodi <strong>Add-ons</strong> öffnen.</li>
-        <li><strong>Aus ZIP-Datei installieren</strong> auswählen.</li>
-        <li>Die Datei <strong>plugin.video.xvault-2026.12.07.1.zip</strong> auswählen.</li>
-        <li>xVAULT starten und die Erststart-Hinweise lesen.</li>
-      </ol>
-      <h3>Installation per Repository-ZIP</h3>
-      <p>Das Repository-ZIP ist der bequemere Weg für Updates. Nach der Installation erkennt Kodi neue Versionen über das xVAULT-Repository.</p>
-      <ol>
-        <li><a class="plain-link" href="../repository.xvault.zip" download data-umami-event="Handbuch Repository ZIP heruntergeladen">repository.xvault.zip</a> herunterladen oder in Kodi aus einer Quelle auswählen.</li>
-        <li>In Kodi <strong>Add-ons > Aus ZIP-Datei installieren</strong> öffnen.</li>
-        <li>Das Repository-ZIP installieren.</li>
-        <li>Danach xVAULT über das Repository installieren oder aktualisieren.</li>
-      </ol>
-      <div class="callout">Beim ersten Start legt xVAULT das Repository zusätzlich automatisch in Kodi an. Die automatische Updateprüfung ist standardmäßig aktiv und kann in den Schnellstart-Einstellungen deaktiviert werden.</div>
-      <h3>Frische Erstinstallation</h3>
-      <p>Bei einer wirklich frischen Installation setzt xVAULT die bevorzugte Streamsprache einmalig auf <strong>Deutsch</strong> und die Standard-Aktion auf <strong>Autoplay</strong>. Bestehende Profile und spätere Updates behalten ihre gewählten Wiedergabeeinstellungen, damit persönliche Einstellungen nicht überschrieben werden.</p>
-      <h3>Abhängigkeiten</h3>
-      <p>xVAULT benötigt Kodi mit Python 3 und installiert die offiziellen Pflichtmodule über Kodis Add-on-System. ResolveURL ist als optionale, aber praktisch wichtige Hoster-Schicht eingebunden. Für LiveTV können je nach gewählter Wiedergabe-Engine Kodis interne HLS-Wiedergabe, InputStream Adaptive oder InputStream FFmpeg Direct genutzt werden.</p>
-      <p>Beim Start prüft xVAULT die bekannten Laufzeitabhängigkeiten und kann fehlende Pflichtmodule nachinstallieren, wenn sie aus den hinterlegten Quellen erreichbar sind. Optionale binäre InputStream-Komponenten werden beim Start nicht erzwungen, weil sie je nach Kodi-Plattform nicht immer verfügbar sind. Der IPTV Simple Client wird dabei nicht automatisch installiert oder aktiviert, weil er ein eigener Kodi-PVR-Client mit eigener Nutzerkonfiguration ist. Wenn eine Abhängigkeit fehlt, lohnt sich ein Blick in <strong>Werkzeuge</strong> und in Kodis Add-on-Bereich.</p>
-      <h3>Updates</h3>
-      <p>Wenn automatische Updates aktiv sind, prüft xVAULT beim Öffnen des Hauptmenüs, ob über das Repository eine neuere Version bereitsteht. Ist die automatische Prüfung deaktiviert, bleibt die Installation unverändert, bis Kodi oder der Nutzer manuell aktualisiert.</p>
-    </section>
-
-    <section id="hauptmenue" class="panel manual-section">
+    <section class="panel manual-section" id="hauptmenue">
       <p class="section-kicker">Navigation</p>
       <h2>Hauptmenü</h2>
       <p>Das Hauptmenü ist der zentrale Einstiegspunkt. Die Einträge sind auf die häufigsten Arbeitsabläufe ausgelegt: suchen, stöbern, LiveTV oder Radio starten und Werkzeuge öffnen.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Menüpunkt</th><th>Funktion</th></tr>
+          <tr>
+            <th>Menüpunkt</th>
+            <th>Funktion</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Suche Filme</td><td>Startet eine Filmsuche über die aktivierten Film-Indexseiten. Gesuchte Begriffe werden für spätere Wiederholung gespeichert.</td></tr>
-          <tr><td>Suche TV-Serien</td><td>Sucht Serien und führt anschließend zu Staffeln, Episoden und Quellen.</td></tr>
-          <tr><td>Suche nach Person / Darsteller</td><td>Sucht nach Personen und zeigt passende Film- oder Serienbezüge an, wenn Metadaten verfügbar sind.</td></tr>
-          <tr><td>Collections</td><td>Öffnet Filmreihen und Sammlungen. Die Übersicht wird zwischengespeichert, Detailansichten werden chronologisch sortiert und über TMDb-Filmreihen gegen erkennbare Fremdtreffer abgeglichen.</td></tr>
-          <tr><td>Filme</td><td>Öffnet Filmrubriken wie Neu, Jahr, Genres, Streaming-Anbieter, populär, bestbewertet, meistbewertet und bestes Einspielergebnis.</td></tr>
-          <tr><td>TV-Serien</td><td>Öffnet Serienrubriken wie Genres, Streaming-Anbieter, populär, bestbewertet und meistbewertet.</td></tr>
-          <tr><td>LiveTV</td><td>Öffnet den deutschen LiveTV-Bereich mit Kategorien, Logos, EPG-Vorschau, Favoriten und stabilisierter HLS-Wiedergabe.</td></tr>
-          <tr><td>Radio (Nightly)</td><td>Deutsche Radiosender nach Genre, Senderfamilie oder Votes, mit Kodi-Favoriten und Abstimmung.</td></tr>
-          <tr><td>LiveTV lite</td><td>Öffnet eine schlanke Senderliste für Deutsche TV, Österreichische TV und Schweizer TV auf Basis der 2ix2-Quelle.</td></tr>
-          <tr><td>Werkzeuge</td><td>Öffnet Support-Informationen, die Einstellungsreparatur, xVAULT-Einstellungen und Resolver-Einstellungen.</td></tr>
+          <tr>
+            <td>Mein xVAULT</td>
+            <td>Persönlicher Einstieg mit Weiterschauen, nächsten Folgen, Serien-Radar, Radiofavoriten, zuletzt gehörten Sendern, Systemcheck und Wiedergabedaten-Verwaltung. Optional abschaltbar oder mit Startseiten-Vorschau.</td>
+          </tr>
+          <tr>
+            <td>Suche Filme</td>
+            <td>Sucht Filmtitel in TMDb und speichert Suchbegriffe für spätere Wiederholung. Die aktivierten Film-Indexseiten werden erst beim Quellenstart des gewählten Titels abgefragt.</td>
+          </tr>
+          <tr>
+            <td>Suche TV-Serien</td>
+            <td>Sucht Serien und führt anschließend zu Staffeln, Episoden und Quellen.</td>
+          </tr>
+          <tr>
+            <td>Suche nach Person / Darsteller</td>
+            <td>Sucht nach Personen und zeigt passende Film- oder Serienbezüge an, wenn Metadaten verfügbar sind.</td>
+          </tr>
+          <tr>
+            <td>Collections</td>
+            <td>Öffnet Filmreihen und Sammlungen. Die Übersicht wird zwischengespeichert, Detailansichten werden chronologisch sortiert und über TMDb-Filmreihen gegen erkennbare Fremdtreffer abgeglichen.</td>
+          </tr>
+          <tr>
+            <td>Filme</td>
+            <td>Öffnet Filmrubriken wie Neu, Jahr, Genres, Streaming-Anbieter, populär, bestbewertet, meistbewertet und bestes Einspielergebnis.</td>
+          </tr>
+          <tr>
+            <td>TV-Serien</td>
+            <td>Öffnet Serienrubriken wie Genres, Streaming-Anbieter, populär, bestbewertet und meistbewertet.</td>
+          </tr>
+          <tr>
+            <td>LiveTV</td>
+            <td>Öffnet den deutschen LiveTV-Bereich mit Kategorien, Logos, EPG-Vorschau, Favoriten und stabilisierter HLS-Wiedergabe.</td>
+          </tr>
+          <tr>
+            <td>Radio</td>
+            <td>Deutsche Radiosender nach Genre, Senderfamilie oder Votes, mit Kodi-Favoriten und Abstimmung. Seit Release 2026.10.28.1 auch im stabilen Kanal enthalten; die Anzeige lässt sich abschalten.</td>
+          </tr>
+          <tr>
+            <td>LiveTV lite</td>
+            <td>Öffnet eine schlanke Senderliste für Deutsche TV, Österreichische TV und Schweizer TV auf Basis der 2ix2-Quelle.</td>
+          </tr>
+          <tr>
+            <td>Werkzeuge</td>
+            <td>Öffnet Support-Informationen, die Einstellungsreparatur, xVAULT-Einstellungen und Resolver-Einstellungen.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Seitliches Menü und Kontextmenü</h3>
       <p>Viele Kodi-Skins öffnen links oder über die Kontexttaste zusätzliche Aktionen. In Film-, Serien-, Staffel- und Episodenlisten stehen dort je nach Eintrag Funktionen wie <strong>gesehen/ungesehen markieren</strong>, <strong>Trailer abspielen</strong>, <strong>Wiedergabe ab hier</strong>, <strong>Medien-Info</strong>, <strong>Download</strong> oder <strong>Add-on-Settings</strong> bereit.</p>
-      <p>Wenn Einstellungen aus einer aktiven Liste heraus geöffnet werden, liest xVAULT die neue Standard-Aktion beim nächsten Start frisch ein. Dadurch greifen Änderungen wie Dialog, Verzeichnis oder Autoplay sofort für die nächste Film- oder Episodenwiedergabe.</p>
+      <p>Nach einer Änderung über <strong>Standard-Aktion für Streams wählen</strong> gilt die neue Auswahl für die nächste Film- oder Episodenwiedergabe. Alte Favoriten und externe Wiedergabe-Links erzwingen keine frühere Auswahl. Details stehen unter <a class="plain-link" href="#wiedergabe">Wiedergabe</a>.</p>
     </section>
-
-    <section id="suche" class="panel manual-section">
+    <section class="panel manual-section" id="mein-xvault">
+      <p class="section-kicker">Persönlicher Bereich</p>
+      <h2>Mein xVAULT: persönlicher Startbereich</h2>
+      <p>Standardmäßig erscheint <strong>Mein xVAULT</strong> als eigener Hauptmenüpunkt, ohne zusätzliche Vorschau. Unter <strong>xVAULT-Einstellungen &gt; Mein xVAULT &gt; Persönlichen Startbereich anzeigen</strong> stehen <strong>Aus</strong>, <strong>Nur Mein xVAULT</strong> und <strong>Mit Startseiten-Vorschau</strong> zur Wahl. Weiterschauen, nächste Serienfolgen, Serien-Radar sowie Radioverlauf und Radiofavoriten sind einzeln schaltbar.</p>
+      <h3>Weiterschauen und Gerätewechsel</h3>
+      <p>Begonnene Filme und Folgen lassen sich aus dem gespeicherten Eintrag fortsetzen. Auch Specials verwenden den Serien-Suchpfad. Je nach Standard-Aktion öffnet sich erst die Quellenliste; die gespeicherte Position bleibt dabei erhalten und wird an die eigentliche Wiedergabe übergeben. Eine Quellenliste ist noch keine gestartete Wiedergabe.</p>
+      <p>Fortschritt wird auch ohne Konto lokal etwa alle 30 Sekunden gespeichert. Bei aktiviertem und angemeldetem Geräte-Sync wird vor der Wiedergabe abgeglichen. So kann ein anderes Gerät an der gespeicherten Position fortsetzen. Bei konkurrierenden Wiedergaben bleiben alternative Positionen auswählbar; ein Netzfehler erlaubt lokales Fortsetzen mit Hinweis.</p>
+      <h3>Serien-Radar und nächste Folgen</h3>
+      <p>Serien lassen sich im Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Radar-Vormerkungen bleiben gerätelokal.</p>
+      <p>Metadaten und Quellenbeobachtungen werden sechs Stunden zwischengespeichert. Pro Hintergrunddurchlauf wird höchstens eine Serie geprüft, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Die Quellenbeobachtung nutzt aktivierte SerienStream-, AniWorld-, OHA- und VIXSTREAM-Anbieter mit zusätzlichem Zeitbudget, ohne Wiedergabe oder Hosterauflösung. Manuelles <strong>Deutsche Quellen jetzt prüfen</strong> ist ebenfalls begrenzt. Ein Anbieter-Sprachlabel garantiert nicht die tatsächliche Tonspur; fehlende Treffer bedeuten lediglich, dass keine deutschen Quellen bestätigt sind.</p>
+      <h3>Radio und Diagnose</h3>
+      <p>Radiofavoriten starten direkt aus dem Hörbereich. Verlauf und Sender-Vorgaben bleiben gerätelokal. <strong>Systemcheck</strong> und <strong>Wiedergabedaten verwalten</strong> sind direkt aus Mein xVAULT erreichbar. Einzelheiten stehen unter <a class="plain-link" href="#radio">Radio</a> und <a class="plain-link" href="#wiedergabedaten">Wiedergabedaten verwalten</a>.</p>
+    </section>
+    <section class="panel manual-section" id="suche">
       <p class="section-kicker">Inhalte finden</p>
       <h2>Suche, Filme und Serien</h2>
       <h3>Filmsuche</h3>
-      <p>Die Filmsuche fragt die aktivierten Film-Indexseiten ab und zeigt passende Treffer in Kodi an. Bei Filmen mit mehreren Schreibweisen lohnt sich die Suche nach dem deutschen Titel, dem Originaltitel oder einer gekürzten Titelvariante.</p>
+      <p>Die Filmsuche zeigt zunächst Titel aus TMDb. Erst beim Start des ausgewählten Films sammelt xVAULT die Quellen der aktivierten Film-Indexseiten. Deutscher Titel, Originaltitel, Jahr und IDs helfen beim Zuordnen; bei der Titelsuche können alternative Schreibweisen helfen.</p>
       <p>Metadaten wie Titel, Originaltitel, Jahr, Poster, Fanart und externe IDs kommen aus der Metadaten-Schicht. Diese Daten werden später an die Scraper weitergereicht, damit Anbieter auch dann gefunden werden können, wenn die Schreibweise auf der Webseite abweicht.</p>
       <p>Unter <strong>Filme</strong> und <strong>TV-Serien</strong> gibt es zusätzlich den Bereich <strong>Streaming-Anbieter</strong>. Dort lädt xVAULT die in TMDb für Deutschland verfügbaren Watch-Provider, zeigt sie mit Anbieterlogo an und ruft anschließend TMDb-Discover mit Anbieterfilter auf. Die daraus entstehende Film- oder Serienliste bleibt eine normale xVAULT-Liste: Beim Abspielen werden weiterhin die aktivierten Indexseiten und Resolver genutzt.</p>
       <h3>Seriensuche</h3>
@@ -419,21 +526,45 @@
       <p>Wer nicht nach einem konkreten Titel sucht, kann über Filme und TV-Serien stöbern. Die Rubriken nutzen Metadatenlisten und führen danach wieder in den normalen Quellenablauf.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Bereich</th><th>Typische Nutzung</th></tr>
+          <tr>
+            <th>Bereich</th>
+            <th>Typische Nutzung</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Neue Suche</td><td>Öffnet die Kodi-Tastatur und speichert den Suchbegriff im passenden Suchverlauf.</td></tr>
-          <tr><td>Suchverlauf</td><td>Öffnet frühere Suchbegriffe erneut. Einzelne Begriffe können entfernt oder der Verlauf kann komplett geleert werden.</td></tr>
-          <tr><td>Collections</td><td>Listet Filmreihen, sortiert enthaltene Filme chronologisch und nutzt TMDb-Filmreihen zur Plausibilitätsprüfung.</td></tr>
-          <tr><td>Filmrubriken</td><td>Listet Filme nach Jahr, Genre, Streaming-Anbieter, Popularität, Bewertung, Stimmenzahl oder Einspielergebnis.</td></tr>
-          <tr><td>Serienrubriken</td><td>Listet Serien nach Genre, Streaming-Anbieter, Popularität, Bewertung oder Stimmenzahl.</td></tr>
-          <tr><td>Personen</td><td>Führt von einem Namen zu bekannten Film- und Serienrollen, sofern Metadaten vorhanden sind.</td></tr>
+          <tr>
+            <td>Neue Suche</td>
+            <td>Öffnet die Kodi-Tastatur und speichert den Suchbegriff im passenden Suchverlauf.</td>
+          </tr>
+          <tr>
+            <td>Suchverlauf</td>
+            <td>Öffnet frühere Suchbegriffe erneut. Einzelne Begriffe können entfernt oder der Verlauf kann komplett geleert werden.</td>
+          </tr>
+          <tr>
+            <td>Collections</td>
+            <td>Listet Filmreihen, sortiert enthaltene Filme chronologisch und nutzt TMDb-Filmreihen zur Plausibilitätsprüfung.</td>
+          </tr>
+          <tr>
+            <td>Filmrubriken</td>
+            <td>Listet Filme nach Jahr, Genre, Streaming-Anbieter, Popularität, Bewertung, Stimmenzahl oder Einspielergebnis.</td>
+          </tr>
+          <tr>
+            <td>Serienrubriken</td>
+            <td>Listet Serien nach Genre, Streaming-Anbieter, Popularität, Bewertung oder Stimmenzahl.</td>
+          </tr>
+          <tr>
+            <td>Personen</td>
+            <td>Führt von einem Namen zu bekannten Film- und Serienrollen, sofern Metadaten vorhanden sind.</td>
+          </tr>
         </tbody>
       </table>
-      <div class="callout">Wenn bei einem Titel keine Quellen angezeigt werden, zuerst die bevorzugte Streamsprache und die aktivierten Indexseiten prüfen. Bei Sprache <strong>Alle</strong> zeigt xVAULT mehr Sprachvarianten, verhindert aber Autoplay, damit die Auswahl sichtbar bleibt.</div>
+      <div class="callout">
+        Wenn bei einem Titel keine Quellen angezeigt werden, zuerst die bevorzugte Streamsprache und die aktivierten Indexseiten prüfen. Bei Sprache
+        <strong>Alle</strong>
+        zeigt xVAULT mehr Sprachvarianten, verhindert aber Autoplay, damit die Auswahl sichtbar bleibt.
+      </div>
     </section>
-
-    <section id="quellen" class="panel manual-section">
+    <section class="panel manual-section" id="quellen">
       <p class="section-kicker">Quellen</p>
       <h2>Scraper, Sprache und Hoster</h2>
       <p>xVAULT sammelt Quellen über aktivierte Indexseiten und bereitet sie als Kodi-Quellenliste auf. Danach wird der passende Hoster oder Stream an Kodi beziehungsweise an die Resolver-Schicht übergeben.</p>
@@ -442,20 +573,44 @@
       <h3>So entsteht eine Quellenliste</h3>
       <table class="manual-table">
         <thead>
-          <tr><th>Schritt</th><th>Was xVAULT macht</th></tr>
+          <tr>
+            <th>Schritt</th>
+            <th>Was xVAULT macht</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Metadaten vorbereiten</td><td>Titel, Originaltitel, Jahr, IMDb-/TMDb-IDs, Staffel, Episode, Episodentitel und Erstausstrahlung werden gesammelt.</td></tr>
-          <tr><td>Indexseiten auswählen</td><td>Nur aktivierte Anbieter werden abgefragt. Serien- und Film-Scraper werden passend zum Medientyp genutzt.</td></tr>
-          <tr><td>Bekannte Serienanbieter bevorzugen</td><td>Wenn xVAULT für eine Serie bereits erfolgreiche Anbieter kennt, werden diese bei späteren Folgen früher abgefragt.</td></tr>
-          <tr><td>Hoster prüfen</td><td>xVAULT liest die ResolveURL-Hosterliste aus den installierten ResolveURL-Plugin-Dateien und reicht sie an Scraper weiter, die diese Information unterstützen. Die eigentliche ResolveURL-Auflösung wird erst beim Start einer Quelle geladen und danach wieder aus dem xVAULT-Invoker gelöst.</td></tr>
-          <tr><td>Quellen normalisieren</td><td>Gefundene Einträge erhalten Anbieter, Hoster, Qualität, Sprache, Priorität und eine abspielbare oder auflösbare URL.</td></tr>
-          <tr><td>Sprache und Qualität anwenden</td><td>Die Liste wird nach Sprache, Qualität, Providerreihenfolge, Hosterlimit und Ausschlussliste sortiert oder gefiltert. Dubletten werden erst nach dieser Bewertung entfernt, damit die Sortierung nachvollziehbar bleibt.</td></tr>
-          <tr><td>Abspielen vorbereiten</td><td>Beim Start löst xVAULT die Quelle frisch auf, überspringt unbrauchbare HTML-Seiten und übergibt nur nutzbare Medienlinks an Kodi. Provider-/Hoster-Kombinationen, die gerade mit Timeout oder Resolverfehler aufgefallen sind, werden kurzzeitig übersprungen.</td></tr>
+          <tr>
+            <td>Metadaten vorbereiten</td>
+            <td>Titel, Originaltitel, Jahr, IMDb-/TMDb-IDs, Staffel, Episode, Episodentitel und Erstausstrahlung werden gesammelt.</td>
+          </tr>
+          <tr>
+            <td>Indexseiten auswählen</td>
+            <td>Nur aktivierte Anbieter werden abgefragt. Serien- und Film-Scraper werden passend zum Medientyp genutzt.</td>
+          </tr>
+          <tr>
+            <td>Bekannte Serienanbieter bevorzugen</td>
+            <td>Wenn xVAULT für eine Serie bereits erfolgreiche Anbieter kennt, werden diese bei späteren Folgen früher abgefragt.</td>
+          </tr>
+          <tr>
+            <td>Hoster prüfen</td>
+            <td>xVAULT liest die ResolveURL-Hosterliste aus den installierten ResolveURL-Plugin-Dateien und reicht sie an Scraper weiter, die diese Information unterstützen. Die eigentliche ResolveURL-Auflösung wird erst beim Start einer Quelle geladen und danach wieder aus dem xVAULT-Invoker gelöst.</td>
+          </tr>
+          <tr>
+            <td>Quellen normalisieren</td>
+            <td>Gefundene Einträge erhalten Anbieter, Hoster, Qualität, Sprache, Priorität und eine abspielbare oder auflösbare URL.</td>
+          </tr>
+          <tr>
+            <td>Sprache und Qualität anwenden</td>
+            <td>Die Liste wird nach Sprache, Qualität, Providerreihenfolge, Hosterlimit und Ausschlussliste sortiert oder gefiltert. Dubletten werden erst nach dieser Bewertung entfernt, damit die Sortierung nachvollziehbar bleibt.</td>
+          </tr>
+          <tr>
+            <td>Abspielen vorbereiten</td>
+            <td>Die konkrete Quelle frisch auflösen, bekannte Fehler dieses Links vorübergehend überspringen, HTML-Seiten ausfiltern und nur nutzbare Medienlinks an Kodi übergeben. Andere Uploads desselben Hosters bleiben verfügbar.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Aktivierbare Indexseiten</h3>
-      <ul class="tag-list" aria-label="Indexseiten">
+      <ul aria-label="Indexseiten" class="tag-list">
         <li>Einschalten</li>
         <li>Filmpalast</li>
         <li>Filmo</li>
@@ -488,13 +643,28 @@
       <p>Die Anbieter liegen in den Einstellungen im Bereich <strong>Quellen verwalten</strong>. Dort sind sie nach <strong>Filme &amp; Serien</strong>, <strong>Nur Filme</strong> und <strong>Nur Serien</strong> gruppiert.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Bereich</th><th>Anbieter</th></tr>
+          <tr>
+            <th>Bereich</th>
+            <th>Anbieter</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Filme &amp; Serien</td><td>Einschalten, Filmpalast, Filmo, Filmpro, HDFilme, FHDFilme, Huhu, KinoGer, KinoKiste, Kinox, KKiste, Megakino, MoFlix, Movie2k, Movie2k2, Movie4k, Nox, StreamCloud, StreamCloud Forum, TopStreamFilm und VixStream.</td></tr>
-          <tr><td>Nur Filme</td><td>Cine.to, Filmfans, Netzkino und Internet Archive.</td></tr>
-          <tr><td>Nur Serien</td><td>SerienStream.to, AniWorld.to, AnimeToast und Serienfans.</td></tr>
-          <tr><td>Ausgeblendet</td><td>BS.to ist in der aktuellen Oberfläche nicht als aktivierbare Quelle sichtbar und wird vom Scraper-Lader übersprungen.</td></tr>
+          <tr>
+            <td>Filme &amp; Serien</td>
+            <td>Einschalten, Filmpalast, Filmo, Filmpro, HDFilme, FHDFilme, OHA (ehemals Huhu), KinoGer, KinoKiste, Kinox, KKiste, Megakino, MoFlix, Movie2k, Movie4k, Nox, StreamCloud, StreamCloud Forum, TopStreamFilm und VixStream. Die tatsächlich unterstützten Medientypen bestimmt der jeweilige Scraper.</td>
+          </tr>
+          <tr>
+            <td>Nur Filme</td>
+            <td>Cine.to, Filmfans, Netzkino, Internet Archive und Movie2k2. Movie2k2 ist auch bei alten Cachetreffern und direkten Aufrufen für Serien, Folgen und Specials ausgeschlossen.</td>
+          </tr>
+          <tr>
+            <td>Nur Serien</td>
+            <td>SerienStream.to, AniWorld.to, AnimeToast und Serienfans.</td>
+          </tr>
+          <tr>
+            <td>Ausgeblendet</td>
+            <td>BS.to ist in der aktuellen Oberfläche nicht als aktivierbare Quelle sichtbar und wird vom Scraper-Lader übersprungen.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Filmpalast</h3>
@@ -506,10 +676,10 @@
       <h3>Movie4k</h3>
       <p>Movie4k nutzt die aktuelle API-Struktur der erreichbaren Domain. Alte gespeicherte Movie4k-Domainwerte werden beim Providercheck auf die funktionierende Domain migriert, damit die Indexseite nicht durch veraltete Einstellungen als nicht erreichbar markiert wird.</p>
       <h3>AniWorld</h3>
-      <p>AniWorld.to ist als optionaler Serienanbieter eingebunden. Der Anbieter kann über die Indexseiten aktiviert oder deaktiviert werden und nutzt die Serien-/Episodenlogik von xVAULT mit Titelabgleich, Staffel-/Episodenpfaden und Sprachkennzeichnung. Untertitelvarianten wie Ger-Sub oder Eng-Sub werden nicht als deutsche oder englische Tonspur behandelt, sondern als unklare Sprache geführt.</p>
+      <p>AniWorld.to ist ein optionaler Serienanbieter. Die aktuelle V2-Anbindung verarbeitet Such-API, Serien-/Episodenpfade, Hoster-Schaltflächen und Weiterleitungen. Deutsche und englische Folgentitel können über bestätigte TMDb-Übersetzungen derselben Folge abgeglichen werden. Staffel und Folge bleiben geprüft. Seit Nightly <strong>2026.12.07.2</strong> bleiben GER-SUB und ENG-SUB gleichzeitig als getrennte Quellen erhalten; die Untertitelsprache wird ausdrücklich geführt, auch wenn die Tonspur unbekannt ist. Untertitel sind kein Nachweis einer deutschen oder englischen Tonspur.</p>
       <p>Zugangsdaten können unter <strong>Anbieter-Logins</strong> hinterlegt werden, sind aber nicht zwingend erforderlich. Ohne Zugangsdaten sucht xVAULT nach erreichbaren Quellen, die ohne Anmeldung nutzbar sind.</p>
       <h3>AnimeToast</h3>
-      <p>AnimeToast ist als eigener Serien-Scraper eingebunden. xVAULT wertet die WordPress-Suche, eindeutige Serienseiten, Ajax-Playerdaten und konkrete Einzel-Episodenlinks aus. Staffelbereichs-Container wie komplette Episodenblöcke werden nicht als einzelne Folge übernommen, weil sie sonst leicht auf den falschen Inhalt zeigen könnten. Ger-Dub wird als deutsche Tonspur geführt; Ger-Sub und Eng-Sub bleiben bewusst unklare Sprache, weil Untertitel keine Audio-Sprache sind.</p>
+      <p>AnimeToast verwendet eindeutige Serienseiten, Ajax-Playerdaten und konkrete Einzel-Episodenlinks. Staffelbereichs-Container gelten nicht als einzelne Folge. Ger-Dub bezeichnet deutsche Tonspur. Erkannte Ger-Sub-/Eng-Sub-Kennzeichnungen werden in Nightly 2026.12.07.2 getrennt als Untertitelsprache ausgewertet; die Audio-Sprache kann dabei unbekannt bleiben.</p>
       <h3>Internet Archive</h3>
       <p>Internet Archive ist als optionale Filmquelle vorhanden und standardmäßig deaktiviert. Die Suche ist streng auf passende Filmnamen, Jahresangaben und echte Videodateien begrenzt. Dadurch werden Archivbeiträge, Trailer, Reviews oder Bonusmaterial nicht ungeprüft als Filmquelle in die normale Trefferliste übernommen.</p>
       <h3>Ergänzende Quellen</h3>
@@ -521,25 +691,46 @@
       <p>SerienStream.to benötigt in xVAULT keine Zugangsdaten mehr. Die Quellensuche läuft direkt ohne vorherige Loginprüfung, damit fehlende oder veraltete Zugangsdaten die Suche nicht blockieren.</p>
       <p>Für ältere Profile bedeutet das: gespeicherte Werte wie die frühere Kurzdomain werden nicht weiterverwendet, sondern auf <strong>serienstream.to</strong> zurückgeführt. Netzwerkseitig nutzt xVAULT zuerst Cloudflare DNS over HTTPS. Nur wenn diese Auflösung keine nutzbare Verbindung liefert, kann für SerienStream die bekannte feste IP als Rückfall verwendet werden.</p>
       <h3>Folgenerkennung bei abweichenden Staffeln</h3>
-      <p>Einige Anbieter teilen Serien anders als TMDb, zum Beispiel in Parts statt in Staffeln. Wenn SerienStream oder AniWorld eine Folge unter der direkten SxxExx-Nummer nicht findet oder der Titel der gefundenen Anbieterfolge nicht passt, prüft xVAULT die verfügbaren Anbieter-Staffeln anhand von Episodentitel und Erstausstrahlung und übernimmt nur einen bestätigten Treffer. Der Episodentitel hat Vorrang; ein Datum wird nur als Rückfall genutzt, wenn es genau einen passenden Kandidaten gibt. Zusätzlich erkennt xVAULT Kapitelnummern und deutsche/englische Titelvarianten, damit gemischte Titel wie deutsche Folge plus englischer Originaltitel sauber zugeordnet werden.</p>
+      <p>Anbieter können Folgen anders als TMDb auf Staffeln verteilen. SerienStream und AniWorld übernehmen bei einer alternativen Zuordnung nur einen eindeutig passenden Episodentitel beziehungsweise eine bestätigte Kapitel-/Titelvariante. AniWorld kann bei gleicher Staffel und Folge zusätzlich TMDb-Übersetzungen derselben Folge prüfen. Ein Webseiten-Upload-Datum bestätigt keine Episode und ersetzt keinen widersprechenden Titel. Die alternative Suche ist auf acht Sekunden und 24 Episodenseiten begrenzt; ein abgebrochener, unvollständiger Vergleich begründet keine eindeutige Zuordnung.</p>
       <h3>Scraper-Fallbacks</h3>
-      <p>Viele Scraper arbeiten mehrstufig. SerienStream versucht zuerst die IMDb-Suche, fällt bei fehlendem Treffer auf die Titelsuche zurück und prüft danach Episodentitel oder Erstausstrahlung, wenn eine Anbieterfolge nicht eindeutig zur angefragten Folge passt. Andere Anbieter nutzen vergleichbare Titel-, Domain-, API- oder Watch-URL-Rückfälle, damit einzelne Webseitenänderungen nicht sofort die komplette Quelle unbrauchbar machen.</p>
+      <p>SerienStream kann nach einer IMDb-Suche auf Titelsuche ausweichen. Eine abweichende Anbieterfolge wird anhand ihrer Episodenidentität geprüft; ein Upload-Datum allein reicht nicht aus. Andere Scraper besitzen eigene begrenzte Titel-, Domain-, API- oder Watch-URL-Rückfälle. Ein Timeout einer einzelnen Episode ist kein Beweis, dass der gesamte Anbieter ausgefallen ist.</p>
       <p>Wenn eine Indexseite wiederholt mit Fehler oder Timeout aussteigt, wird sie nur kurzfristig übersprungen. Das verhindert unnötige Wartezeit, ohne die Indexseite dauerhaft zu deaktivieren.</p>
-      <p>Wenn eine konkrete Hoster-Auflösung hängt oder fehlschlägt, merkt xVAULT sich nur diese Provider-/Hoster-Kombination für kurze Zeit. Dadurch kann dieselbe Quelle beim nächsten Quellenwechsel übersprungen werden, während andere Anbieter und andere Hoster weiterhin normal nutzbar bleiben.</p>
+      <p>Fehler werden für die konkrete Quelle vorgemerkt, statt andere Uploads desselben Hosters pauschal auszuschließen. Erkannte Löschmeldungen gelten 24 Stunden, HTTP 404/410 30 Minuten, vorübergehende Netzwerk-, TLS-, Zugriffs- und Serverfehler fünf Minuten. Resolver-Timeouts können zehn Minuten zurückgestellt werden. Nach Ablauf darf die Quelle erneut geprüft werden; eine gelöschte Datei wird dadurch nicht wiederhergestellt.</p>
       <p>Quellen mit identischem Anbieter, Hoster, Sprache und Ziel werden nach der Sortierung zusammengeführt. Tracking-Parameter in URLs werden dabei ignoriert, echte unterschiedliche Streamziele bleiben aber erhalten. Die manuelle Hoster-Ausschlussliste wird anschließend auf Hostername, Anbietername und Zielhost angewendet.</p>
       <h3>Bevorzugte Streamsprache</h3>
       <p>Die zusätzlichen GER-SUB-/ENG-SUB-Optionen stehen ab Nightly <strong>2026.12.07.2</strong> zur Verfügung.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Option</th><th>Wirkung</th></tr>
+          <tr>
+            <th>Option</th>
+            <th>Wirkung</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Deutsch</td><td>Deutschsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td></tr>
-          <tr><td>Englisch</td><td>Englischsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td></tr>
-          <tr><td>Mehrsprachig</td><td>Mehrsprachige Quellen werden bevorzugt. Autoplay darf verwendet werden, weil die Auswahl eindeutig genug bleibt.</td></tr>
-          <tr><td>Deutsch untertitelt (GER-SUB)</td><td>Quellen mit bestätigten deutschen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte GER-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf ENG-SUB oder unbekannte Varianten.</td></tr>
-          <tr><td>Englisch untertitelt (ENG-SUB)</td><td>Quellen mit bestätigten englischen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte ENG-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf GER-SUB oder unbekannte Varianten.</td></tr>
-          <tr><td>Alle</td><td>Alle erkannten Sprachvarianten bleiben sichtbar. xVAULT stellt die Standard-Aktion automatisch auf Dialog oder Verzeichnis um, damit keine Sprache unbeabsichtigt per Autoplay gestartet wird.</td></tr>
+          <tr>
+            <td>Deutsch</td>
+            <td>Deutschsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td>
+          </tr>
+          <tr>
+            <td>Englisch</td>
+            <td>Englischsprachige Quellen werden bevorzugt oder gefiltert. Autoplay darf verwendet werden.</td>
+          </tr>
+          <tr>
+            <td>Mehrsprachig</td>
+            <td>Mehrsprachige Quellen werden bevorzugt. Autoplay darf verwendet werden, weil die Auswahl eindeutig genug bleibt.</td>
+          </tr>
+          <tr>
+            <td>Deutsch untertitelt (GER-SUB)</td>
+            <td>Quellen mit bestätigten deutschen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte GER-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf ENG-SUB oder unbekannte Varianten.</td>
+          </tr>
+          <tr>
+            <td>Englisch untertitelt (ENG-SUB)</td>
+            <td>Quellen mit bestätigten englischen Untertiteln bevorzugen oder ausschließlich anzeigen. Autoplay startet nur bestätigte ENG-SUB-Quellen; bei fehlenden Treffern erfolgt kein automatischer Wechsel auf GER-SUB oder unbekannte Varianten.</td>
+          </tr>
+          <tr>
+            <td>Alle</td>
+            <td>Alle erkannten Sprachvarianten bleiben sichtbar. xVAULT stellt die Standard-Aktion automatisch auf Dialog oder Verzeichnis um, damit keine Sprache unbeabsichtigt per Autoplay gestartet wird.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Qualität, Sortierung und Limits</h3>
@@ -547,31 +738,52 @@
       <p>In den Einstellungen unter <strong>Suche &amp; Quellen</strong> kann xVAULT Quellen sortieren, nach Qualität filtern und die Anzahl der angezeigten Hoster begrenzen. Das hilft, lange Listen übersichtlich zu halten und schlechte Quellen auszusortieren.</p>
       <p>Die Hoster-Ausschlussliste ist für Quellen gedacht, die auf einem bestimmten System wiederholt Probleme machen. Die Begrenzung der Hosteranzahl reduziert lange Listen und kann auf schwächeren Geräten Zeit sparen. Bei zu strenger Begrenzung kann es aber passieren, dass eine brauchbare Quelle nicht mehr sichtbar ist.</p>
       <h3>Resolver</h3>
-        <p>Ab Nightly <strong>2026.10.29.2</strong> prüft xVAULT Filmquellen zentral anhand der tatsächlich vom Anbieter gelieferten Identitätsdaten. Widersprüchliche IMDb-IDs oder Erscheinungsjahre werden verworfen; eine passende IMDb-ID kann abweichende regionale Veröffentlichungsjahre erklären. Ohne ID müssen Titel und Jahr zusammenpassen. Nicht bestätigte Treffer werden orange markiert und nur nach manueller Auswahl und Bestätigung abgespielt. Autoplay und automatische Ersatzversuche verwenden bestätigte Filmquellen. Gibt es ausschließlich unbestätigte Quellen, öffnet sich einmalig die manuelle Auswahl; die gespeicherte Standard-Aktion bleibt unverändert. Scraper ohne Identitätsnachweise bleiben damit manuell nutzbar. Serien- und LiveTV-Logik werden durch diesen Filmfilter nicht geändert.</p>
-        <p>Im Kontextmenü eines Film-Quelleneintrags blendet <strong>Falscher Film: Quelle 24 Stunden ausblenden</strong> nach Bestätigung genau diesen Link für diesen Film lokal aus. Nach 24 Stunden endet die Sperre automatisch. Sie wird nicht synchronisiert und enthält nur Hashes und Ablaufzeiten. Ein korrekt beschrifteter Anbietereintrag kann trotzdem eine falsche Videodatei enthalten; der Metadatenvergleich kann den eigentlichen Dateiinhalt nicht garantieren.</p>
-        <p><strong>OHA (ehemals Huhu)</strong> lässt sich unter <strong>Add-on-Einstellungen &gt; Quellen verwalten &gt; Filme &amp; Serien</strong> deaktivieren. Der Schalter betrifft die Film-/Serienquelle, nicht LiveTV. Nightly 2026.10.29.2 beachtet ihn auch bei alten Quellenkontexten. OHA-API-Antworten werden nicht gecacht; begrenzte API-Abrufe prüfen HTTPS, Abbruchsignale und die Antwortgröße. DNS-, HTTP-, TLS-, Timeout- und Antwortfehler werden getrennt protokolliert. Nach einem API-Fehler pausieren weitere OHA-Versuche vorübergehend. Ein vollständiger Kodi-Hänger kann andere Ursachen haben und benötigt weiterhin ein passendes Log.</p>
+      <p>Ab Nightly <strong>2026.10.29.2</strong> prüft xVAULT Filmquellen zentral anhand der tatsächlich vom Anbieter gelieferten Identitätsdaten. Widersprüchliche IMDb-IDs oder Erscheinungsjahre werden verworfen; eine passende IMDb-ID kann abweichende regionale Veröffentlichungsjahre erklären. Ohne ID müssen Titel und Jahr zusammenpassen. Nicht bestätigte Treffer werden orange markiert und nur nach manueller Auswahl und Bestätigung abgespielt. Autoplay und automatische Ersatzversuche verwenden bestätigte Filmquellen. Gibt es ausschließlich unbestätigte Quellen, öffnet sich einmalig die manuelle Auswahl; die gespeicherte Standard-Aktion bleibt unverändert. Scraper ohne Identitätsnachweise bleiben damit manuell nutzbar. Serien- und LiveTV-Logik werden durch diesen Filmfilter nicht geändert.</p>
+      <p>Im Kontextmenü eines Film-Quelleneintrags blendet <strong>Falscher Film: Quelle 24 Stunden ausblenden</strong> nach Bestätigung genau diesen Link für diesen Film lokal aus. Nach 24 Stunden endet die Sperre automatisch. Sie wird nicht synchronisiert und enthält nur Hashes und Ablaufzeiten. Ein korrekt beschrifteter Anbietereintrag kann trotzdem eine falsche Videodatei enthalten; der Metadatenvergleich kann den eigentlichen Dateiinhalt nicht garantieren.</p>
+      <p><strong>OHA (ehemals Huhu)</strong> lässt sich unter <strong>Add-on-Einstellungen &gt; Quellen verwalten &gt; Filme &amp; Serien</strong> deaktivieren. Der Schalter betrifft die Film-/Serienquelle, nicht LiveTV. Nightly 2026.10.29.2 beachtet ihn auch bei alten Quellenkontexten. OHA-API-Antworten werden nicht gecacht; begrenzte API-Abrufe prüfen HTTPS, Abbruchsignale und die Antwortgröße. DNS-, HTTP-, TLS-, Timeout- und Antwortfehler werden getrennt protokolliert. Nach einem API-Fehler pausieren weitere OHA-Versuche vorübergehend. Ein vollständiger Kodi-Hänger kann andere Ursachen haben und benötigt weiterhin ein passendes Log.</p>
       <p>Hosterlinks werden bei Bedarf über die Resolver-Ebene aufgelöst. Die Resolver-Einstellungen sind im Werkzeugmenü erreichbar. xVAULT übergibt den Scrapern die aktuell von ResolveURL bekannte Hosterliste, damit passende Quellen nicht vorzeitig ausgefiltert werden. Die Suchlogik der einzelnen Indexseiten bleibt davon getrennt.</p>
       <p>Wenn ResolveURL einen Hoster nicht kennt oder ein Hoster seine Seite geändert hat, versucht xVAULT bei ausgewählten Hostern eigene Direkthilfen. VOE und VIXSTREAM werden besonders behandelt, damit echte MP4-, HLS- oder Playlist-URLs nicht als normale Webseite an Kodi gehen.</p>
       <h3>DNS over HTTPS</h3>
       <p>DNS over HTTPS über Cloudflare ist standardmäßig aktiv und kann unter <strong>Erweitert &gt; Netzwerk &amp; Cache</strong> deaktiviert werden. Der RequestHandler fragt die Ziel-IP über Cloudflare ab, verbindet sich aber weiterhin mit der ursprünglichen Domain, damit Host-Header, Cookies und HTTPS-SNI erhalten bleiben. Die aktiven Indexseiten nutzen denselben Weg; feste IPs dienen nur als Rückfall, falls Cloudflare-DoH keine nutzbare Verbindung liefert.</p>
       <p>Wenn DNS over HTTPS deaktiviert ist, nutzt xVAULT die normale DNS-Auflösung des Betriebssystems beziehungsweise Routers. Erkennt Kodi eine Weiterleitung auf eine Sperrhinweis-Seite, wird der Abruf abgebrochen, statt die Hinweisseite als Quellinhalt zu verarbeiten.</p>
+      <h3 id="quellencache">Quellen-Cache und Webseiten-Cache unterscheiden</h3>
+      <p>Der Quellen-Cache speichert fertige Trefferlisten für denselben Film beziehungsweise dieselbe Folge. Er ist vom HTML-Webseitencache unter <strong>Erweitert</strong> getrennt. Versions- oder Anbieterrevisionen sowie relevante Filteränderungen können einmalig eine neue Suche auslösen. Bei vollständig ausgefilterten gespeicherten Quellen startet ebenfalls eine neue Suche. Nutzbare Treffer bleiben ohne erneute Anbietersuche verfügbar; Hosterlinks werden beim Start frisch aufgelöst. Die Hoster-Ausschlussliste gehört zum Cache-Schlüssel.</p>
+      <h3 id="ger-sub-autoplay">Autoplay mit deutschen Untertiteln – Nightly 2026.12.07.2</h3>
+      <ol>
+        <li><strong>Werkzeuge &gt; Einstellungen &gt; xVAULT-Einstellungen &gt; Suche &amp; Quellen</strong> öffnen.</li>
+        <li><strong>Bevorzugte Stream-Sprache / Untertitel</strong> auf <strong>Deutsch untertitelt (GER-SUB)</strong> setzen.</li>
+        <li>Für eine ausschließlich passende Liste <strong>Sprachfilter &gt; Nur passende Sprache anzeigen</strong> wählen. <strong>Sprache bevorzugen</strong> kann andere Varianten in der manuellen Liste behalten.</li>
+        <li>Unter <strong>Schnellstart &gt; Standard-Aktion für Streams wählen</strong> den Eintrag <strong>Autoplay</strong> wählen.</li>
+      </ol>
+      <p>Autoplay löst in beiden Listenmodi ausschließlich bestätigte GER-SUB-Quellen auf. Fehlen sie, erscheint <strong>Keine Quelle mit deutschen Untertiteln verfügbar.</strong> Es gibt keinen automatischen Wechsel auf ENG-SUB oder unbekannte Varianten. Für englische Untertitel entsprechend <strong>Englisch untertitelt (ENG-SUB)</strong> wählen. <strong>Deutsch</strong> allein meint die Tonspur. Das Nachladen separater Untertiteldateien über OpenSubtitles ist eine andere Funktion, siehe <a class="plain-link" href="#untertitel">Untertitel</a>.</p>
     </section>
-
-    <section id="wiedergabe" class="panel manual-section">
+    <section class="panel manual-section" id="wiedergabe">
       <p class="section-kicker">Player</p>
       <h2>Wiedergabe, Fortsetzen und Gesehen-Status</h2>
       <h3>Standard-Aktion</h3>
       <table class="manual-table">
         <thead>
-          <tr><th>Aktion</th><th>Beschreibung</th></tr>
+          <tr>
+            <th>Aktion</th>
+            <th>Beschreibung</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Dialog</td><td>Zeigt eine Auswahlliste über der aktuellen Ansicht. Gut geeignet, wenn man nur schnell eine Quelle auswählen möchte.</td></tr>
-          <tr><td>Verzeichnis</td><td>Öffnet Quellen als Kodi-Verzeichnis. Gut geeignet, wenn Quellen geprüft, sortiert oder erneut geöffnet werden sollen. Diese Ansicht wird auch bei Favoriten, RPC- und externen Aufrufen zuverlässig als Kodi-Verzeichnis aufgebaut.</td></tr>
-          <tr><td>Autoplay</td><td>Startet automatisch die beste passende Quelle. Diese Option wird bei Streamsprache <strong>Alle</strong> automatisch verhindert.</td></tr>
+          <tr>
+            <td>Dialog</td>
+            <td>Zeigt eine Auswahlliste über der aktuellen Ansicht. Gut geeignet, wenn man nur schnell eine Quelle auswählen möchte.</td>
+          </tr>
+          <tr>
+            <td>Verzeichnis</td>
+            <td>Öffnet Quellen als Kodi-Verzeichnis. Gut geeignet, wenn Quellen geprüft, sortiert oder erneut geöffnet werden sollen. Diese Ansicht wird auch bei Favoriten, RPC- und externen Aufrufen zuverlässig als Kodi-Verzeichnis aufgebaut.</td>
+          </tr>
+          <tr>
+            <td>Autoplay</td>
+            <td>Startet automatisch die beste passende Quelle. Diese Option wird bei Streamsprache <strong>Alle</strong> automatisch verhindert.</td>
+          </tr>
         </tbody>
       </table>
-      <p>Die Einstellung wird beim normalen Start von Filmen und Folgen zuerst aus Kodis aktuellem Add-on-Setting gelesen; die Profil-Datei dient als Rückfall. Alte Favoriten oder externe Wiedergabe-Links können dadurch nicht mehr unbemerkt einen früher gespeicherten Autoplay-Wert erzwingen. Die Auswahl nutzt Kodis native Enum-Speicherung, versteht alte Textwerte weiterhin und wird bei Plugin-Aufrufen automatisch migriert, damit Änderungen aus den Add-on-Einstellungen auch aus einer aktiven Favoriten- oder Folgenliste heraus für die nächste Wiedergabe gelten.</p>
+      <p>Die Standard-Aktion wird unter <strong>Werkzeuge &gt; Einstellungen &gt; xVAULT-Einstellungen &gt; Schnellstart &gt; Standard-Aktion für Streams wählen</strong> über den xVAULT-Auswahldialog gesetzt. Die Auswahl gilt beim nächsten Start eines Films oder einer Folge, auch aus älteren Favoriten und externen Aufrufen. Alte Einstellungswerte werden übernommen; die aktuelle Auswahl wird separat im Profil gespeichert. Bei Sprache <strong>Alle</strong> verhindert xVAULT Autoplay und öffnet eine manuelle Auswahl.</p>
       <h3>Quelle auswählen und starten</h3>
       <p>Im Dialogmodus beginnt xVAULT bei der ausgewählten Quelle und kann danach weitere Quellen versuchen, wenn eine Quelle nicht nutzbar ist. Im Verzeichnismodus werden die gefundenen Quellen als Kodi-Liste angezeigt. Dort können Quellen erneut geöffnet, per Kontextmenü geprüft, heruntergeladen oder an einen Download-Manager übergeben werden, sofern die jeweiligen Funktionen aktiv sind.</p>
       <p>Autoplay nutzt die sortierte Quellenliste und versucht die beste passende Quelle automatisch. xVAULT kann mehrere aussichtsreiche Quellen parallel vorbereiten, spielt aber weiterhin nach der bestehenden Qualitäts-, Sprach- und Providerreihenfolge ab. Wenn ein Resolver hängen bleibt, ein Player-Start keinen aktiven Videoplayer erzeugt oder ein Link nur eine Webseite statt eines echten Streams liefert, bricht xVAULT diesen Versuch zeitlich begrenzt ab und probiert die nächste Quelle.</p>
@@ -585,7 +797,7 @@
       <p>Nach dem Ende einer Wiedergabe aktualisiert xVAULT die aktuelle Liste nur einmal und lässt entweder die Serienlogik die erste ungesehene Folge auswählen oder stellt die vorherige Position wieder her. Dadurch springt die Auswahl nicht mehrfach zwischen alter und neuer Position.</p>
       <p>Beim Start einer Serienquelle verwendet xVAULT die vorhandene IMDb-Kennung unabhängig davon, ob sie als <strong>imdb_id</strong> oder <strong>imdbnumber</strong> aus einer Liste, einem Favoriten oder einem Kodi-Profil kommt. Fehlende optionale Metadaten verhindern dadurch nicht mehr, dass Kodi den Player-Eintrag erhält.</p>
       <p>VOE-Quellen können direkt in xVAULT aufgelöst werden, wenn die installierte ResolveURL-Version die aktuelle VOE-Ausweichdomain noch nicht kennt. Dadurch erhalten Windows, Linux und Android wieder einen echten MP4- oder HLS-Link statt nur die Hoster-Webseite.</p>
-      <p>VIXSTREAM-Quellen können HLS-Playlistadressen verwenden, die nicht wie klassische <strong>.m3u8</strong>-Dateien aussehen. xVAULT erkennt diese Playlistwege trotzdem als HLS und übergibt die nötigen Header an InputStream Adaptive. Ab Nightly <strong>2026.10.26.2</strong> erhält auch der separate Abruf des HLS-Entschlüsselungsschlüssels die Wiedergabe-Header passend zur Kodi-Version. Das behebt den unter Kodi 21 reproduzierten HTTP-403-Abbruch durch fehlende Schlüssel-Header. Der Release-Kanal steht auf <strong>2026.10.28.1</strong>; andere serverseitige Zugriffssperren können weiterhin eine Quelle unbrauchbar machen.</p>
+      <p>VIXSTREAM-Playlistwege werden auch ohne .m3u8-Endung als HLS erkannt. Die benötigten Wiedergabe-Header gelten ebenfalls für den separaten AES-Schlüsselabruf: Kodi bis 21 verwendet dafür die passende InputStream-Adaptive-Konfiguration, Kodi ab 22 die AES-Konfiguration. Der Schlüsselheader-Fix ist bereits im stabilen Release 2026.10.28.1 und damit auch im aktuellen Release enthalten. Andere serverseitige Zugriffssperren oder gelöschte Dateien sind davon unabhängig.</p>
       <p>Zusätzlich prüft xVAULT bei VIXSTREAM die in der HLS-Playlist ausgewiesenen Audiospuren. Eine Quelle wird nur dann als Deutsch oder Englisch angezeigt, wenn diese Sprache als echte Tonspur vorhanden ist. Untertitel werden dabei nicht als Streamsprache gewertet.</p>
       <p>Wenn ein Hoster nur eine Webseite, aber keinen echten Direktstream liefert, wird diese Quelle übersprungen. So bekommt Kodi keine HTML-Seite als Video und kann mit weiteren Quellen fortfahren.</p>
       <p>Bereits vom Anbieter aufgelöste Direktstreams funktionieren auch ohne klassische Video-Dateiendung. xVAULT prüft ihre Mediendaten und löst sie nicht nochmals als Hoster-Seite auf. Ein kleiner GET-Abruf ersetzt die bisherige HEAD-Voraussetzung und erkennt auch HTML-/Werbeweiterleitungen hinter vermeintlichen HLS-Adressen. Eine gelöschte Datei oder ein nicht erreichbarer externer Video-Server bleibt unbrauchbar; soweit weitere Einträge verfügbar sind, versucht xVAULT eine Ersatzquelle.</p>
@@ -595,9 +807,21 @@
       <h3>TMDbHelper und externe Aufrufe</h3>
       <p>xVAULT kann als Player für TMDbHelper genutzt werden. Dabei nimmt xVAULT Film- oder Episodenparameter entgegen, baut daraus normale xVAULT-Metadaten und nutzt anschließend dieselbe Quellenlogik, Sprachsteuerung, Resolver-Auswahl und Wiedergabeüberwachung wie bei einem Start direkt aus xVAULT.</p>
       <p>Auch externe Plugin-URLs werden auf die aktuelle Standard-Aktion geprüft. Dadurch können alte Favoriten oder ältere externe Links keine veraltete Wiedergabeart erzwingen.</p>
+      <h3 id="signature">Signature einmal pro Kodi-Sitzung</h3>
+      <p>Das lokale achtsekündige Startvideo erscheint beim ersten geeigneten sichtbaren Öffnen des xVAULT-Hauptmenüs nach einem Kodi-Start. Erneutes Öffnen, Favoriten-Rückkehr und Menü-Neuaufbauten starten es nicht nochmals. Erst ein vollständiges Beenden und Neustarten von Kodi gibt es wieder frei. Laufende Videos und Radiosender werden nicht ersetzt; reine Hintergrund-Verzeichnisabfragen starten den Clip nicht.</p>
+      <p>Unter <strong>Werkzeuge &gt; Einstellungen &gt; xVAULT-Einstellungen &gt; Schnellstart &gt; Signature</strong> lässt sich die standardmäßig aktive Funktion abschalten. Der Clip liegt im Add-on und benötigt keine externe Videoverbindung.</p>
+      <h3 id="stream-wiederaufnahme">Automatische Wiederaufnahme bei Streamabbrüchen</h3>
+      <p>Bei einem erkannten Fehler, vorzeitigem Ende oder 90 Sekunden Stillstand kann xVAULT dieselbe zuvor gewählte Film-/Serienquelle frisch auflösen und an der zuletzt gespeicherten Position fortsetzen. Es gibt höchstens zwei Versuche pro Wiedergabesitzung; die Auflösung ist auf 20 Sekunden pro Versuch begrenzt, der Playerstart auf 45 Sekunden. Der Vorgang ist abbrechbar und unter <strong>Wiedergabe &gt; Streamabbrüche automatisch wiederaufnehmen</strong> abschaltbar.</p>
+      <p>Manuelles Stoppen, ein reguläres Ende und der Start eines anderen Videos beenden die Wiederherstellung. Live-Streams und Quellen ohne bekannte Dauer werden nicht wiederaufgenommen; in den letzten zehn Sekunden beziehungsweise letzten zwei Prozent erfolgt ebenfalls kein Neustart. Ein abgelöster Player darf die neu gestartete Wiedergabe nicht steuern.</p>
+      <p>Vor- und Zurückspulen setzen den Bezugspunkt der Stillstandsprüfung passend neu. Weiterlaufendes Video unterhalb einer zuvor erreichten Position gilt als Fortschritt und löst keinen falschen 90-Sekunden-Abbruch aus. Das verhindert den bekannten Überwachungsfehler; es garantiert nicht die Erreichbarkeit jedes externen Streams.</p>
+      <h3 id="wiedergabedaten">Weiterschauen, Positionen und Gesehen-Status verwalten</h3>
+      <p>Die xVAULT-Kontextaktionen stehen in persönlichen Listen, Suche, Staffeln, Folgen, Collections und Quellen bereit: <strong>gesehen/ungesehen markieren</strong>, <strong>Aus Weiterschauen ausblenden (Position behalten)</strong> und <strong>Wiedergabeposition zurücksetzen …</strong>. Ausblenden betrifft nur dieses Gerät und Konto; ein bewusster erneuter Start kann den Titel wieder sichtbar machen. Ein Positionsreset lässt den Gesehen-Status bestehen.</p>
+      <p><strong>Werkzeuge &gt; Hilfe und Problembehebung &gt; Wiedergabedaten verwalten</strong> bietet das Wiederanzeigen ausgeblendeter Titel, das Zurücksetzen aller Positionen, das vollständige Zurücksetzen von Gesehen-Status und Positionen sowie das Löschen zuletzt gehörter Radiosender. Umfassende Änderungen werden bestätigt und sichern die betroffenen Wiedergabedateien lokal. Favoriten und Anmeldungen bleiben erhalten. Während Videos laufen, sind manuelle Änderungen gesperrt.</p>
+      <p>Bei angemeldetem und aktiviertem Geräte-Sync werden Status- und Fortschrittsänderungen auch offline vorgemerkt und später abgeglichen. Veraltete Geräteänderungen bleiben als Konflikte nachvollziehbar. Ausgeblendete Titel und der Radioverlauf bleiben lokal.</p>
+      <h3>Kodis Bibliotheksstatus abgleichen</h3>
+      <p><strong>Wiedergabe &gt; Mit Kodis Bibliotheksstatus abgleichen (eindeutige IDs)</strong> verbindet Filme und Folgen ausschließlich über eindeutige IMDb-/TMDb-IDs, bei Folgen zusätzlich über Staffel und Folge. xVAULT löscht keine Kodi-Datei- oder Bookmark-Datensätze. Änderungen bekannter Bibliothekseinträge können über Kodis Benachrichtigungen übernommen werden. Native Gesehen-Aktionen an reinen Plugin-Einträgen ohne Bibliotheks-ID sind nicht zuverlässig rückmeldbar; dafür die xVAULT-Kontextaktionen verwenden.</p>
     </section>
-
-    <section id="favoriten-sync" class="panel manual-section">
+    <section class="panel manual-section" id="favoriten-sync">
       <p class="section-kicker">Konto</p>
       <h2>Favoriten und Synchronisation</h2>
       <h3>Favoriten</h3>
@@ -605,9 +829,6 @@
       <p>Film- und Serienfavoriten stammen aus Kodis Favoriten- beziehungsweise xVAULT-Listenlogik. LiveTV und LiveTV lite speichern TV-Favoriten im jeweiligen xVAULT-Profilbereich. Der Kontextmenüpunkt <strong>Zu TV Favoriten hinzufügen</strong> legt Sender deshalb in den Favoritenordnern der LiveTV-Bereiche ab und nicht in Kodis allgemeinen Favoriten.</p>
       <h3>Synchronisation anmelden</h3>
       <p>Im Bereich Konten kann ein xVAULT-Konto registriert, angemeldet, abgemeldet oder das Passwort zurückgesetzt werden. Nach erfolgreicher Anmeldung ist die erste Synchronisierung sofort verfügbar, ohne die Einstellungen verlassen und erneut öffnen zu müssen.</p>
-      <h3>Originalstatus und Updatekanaele</h3>
-      <p>Unter <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong> zeigt xVAULT den SHA-256-Dateiabgleich, die signierte Release-Referenz, erkannte KodiBox-Merkmale und unplausible Versionsnummern. Ein fehlender Serverkontakt ist kein Faelschungsnachweis.</p>
-      <p>Release-Versionen enden auf .1, Nightlys auf Tagesrevisionen ab .2. Der Kanal wird pro Geraet gewaehlt. Die Hintergrundpruefung erfolgt bei Release alle sechs Stunden und bei Nightly stuendlich. Benachrichtigung ist Standard; automatische Vorwaertsupdates im Leerlauf sind optional. Rueckwechsel und Reparaturen werden ausdruecklich bestaetigt. Persoenliche Profile bleiben beim gesicherten Pakettausch erhalten.</p>
       <h3>Mehrere Geräte verwenden</h3>
       <p>Ab Version 2026.10.23.1 warten Hauptmenü und Zurück-Navigation nicht mehr auf den Geräteabgleich. Der Hintergrunddienst übernimmt den Auftrag; unveränderte Wiedergabe-/Gesehen-Stände werden nicht erneut lokal geschrieben. Vor einer Wiedergabe bleibt der Abgleich erhalten.</p>
       <p>Ein Konto kann auf mindestens fünf Geräten gleichzeitig angemeldet bleiben. Jede Installation erhält einen eigenen Zugangsschlüssel. Das Kennwort muss nach einer erfolgreichen Anmeldung nicht bei jedem Gerätewechsel neu eingegeben werden. Alle beteiligten Geräte benötigen Version 2026.10.22.1 oder neuer; eine bereits ungültige alte Anmeldung muss einmalig erneuert werden.</p>
@@ -633,37 +854,84 @@
       <p>Die Konten-Einstellungen bieten zusätzlich <strong>Jetzt synchronisieren</strong>, <strong>Backup vom Server wiederherstellen</strong>, <strong>Status anzeigen</strong>, <strong>Geräte &amp; Sync-Verlauf</strong>, <strong>Datenschutz-Hinweis anzeigen</strong> und <strong>Abmelden</strong>. Damit lassen sich Synchronisation, Serverstand, Kontostatus und Abmeldung direkt aus den Einstellungen steuern.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Aktion</th><th>Beschreibung</th></tr>
+          <tr>
+            <th>Aktion</th>
+            <th>Beschreibung</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Anmelden</td><td>Verbindet ein bestehendes Konto und startet danach die erste Synchronisierung.</td></tr>
-          <tr><td>Registrieren</td><td>Legt ein neues Konto an, sofern die E-Mail-Adresse noch nicht registriert ist.</td></tr>
-          <tr><td>Kennwort wiederherstellen</td><td>Erstellt ein neues Kennwort und zeigt es direkt im Add-on an.</td></tr>
-          <tr><td>Jetzt synchronisieren</td><td>Führt Favoriten- und Wiedergabestand-Sync sofort aus.</td></tr>
-          <tr><td>Backup wiederherstellen</td><td>Lädt Favoriten vom Server und führt sie mit dem lokalen Stand zusammen.</td></tr>
-          <tr><td>Status anzeigen</td><td>Zeigt Loginstatus, Aktivierung, letzte Synchronisation und maskierten API-Key.</td></tr>
-          <tr><td>Abmelden</td><td>Entfernt die lokale Anmeldung aus dem Kodi-Profil.</td></tr>
+          <tr>
+            <td>Anmelden</td>
+            <td>Verbindet ein bestehendes Konto und startet danach die erste Synchronisierung.</td>
+          </tr>
+          <tr>
+            <td>Registrieren</td>
+            <td>Legt ein neues Konto an, sofern die E-Mail-Adresse noch nicht registriert ist.</td>
+          </tr>
+          <tr>
+            <td>Kennwort wiederherstellen</td>
+            <td>Erstellt ein neues Kennwort und zeigt es direkt im Add-on an.</td>
+          </tr>
+          <tr>
+            <td>Jetzt synchronisieren</td>
+            <td>Führt Favoriten- und Wiedergabestand-Sync sofort aus.</td>
+          </tr>
+          <tr>
+            <td>Backup wiederherstellen</td>
+            <td>Lädt Favoriten vom Server und führt sie mit dem lokalen Stand zusammen.</td>
+          </tr>
+          <tr>
+            <td>Status anzeigen</td>
+            <td>Zeigt Loginstatus, Aktivierung, letzte Synchronisation und maskierten API-Key.</td>
+          </tr>
+          <tr>
+            <td>Abmelden</td>
+            <td>Entfernt die lokale Anmeldung aus dem Kodi-Profil.</td>
+          </tr>
         </tbody>
       </table>
     </section>
-
-    <section id="trakt" class="panel manual-section">
+    <section class="panel manual-section" id="trakt">
       <p class="section-kicker">Trakt</p>
       <h2>Trakt-Anbindung</h2>
       <p>Trakt ist optional und unabhängig von der xVAULT-Synchronisation. Die Verbindung erfolgt über Geräte-Code-OAuth: xVAULT zeigt einen Code an, der im Browser bei Trakt bestätigt wird. Eigene API-Schlüssel müssen dafür nicht in den Einstellungen eingetragen werden.</p>
       <h3>Was Trakt in xVAULT ergänzt</h3>
       <table class="manual-table">
         <thead>
-          <tr><th>Funktion</th><th>Beschreibung</th></tr>
+          <tr>
+            <th>Funktion</th>
+            <th>Beschreibung</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Alias-Suche</td><td>Trakt kann zusätzliche Titelvarianten liefern, damit Scraper Titel mit deutschen, englischen oder alternativen Namen besser finden.</td></tr>
-          <tr><td>Watchlist</td><td>Aktivierte Watchlist-Menüs zeigen Filme oder Serien aus der Trakt-Watchlist in xVAULT an.</td></tr>
-          <tr><td>Collection</td><td>Aktivierte Collection-Menüs zeigen Inhalte aus der Trakt-Sammlung an.</td></tr>
-          <tr><td>Gesehen importieren</td><td>Importiert Trakt-History in lokale xVAULT-Wiedergabestände.</td></tr>
-          <tr><td>Lokal zu Trakt senden</td><td>Überträgt lokale gesehene Filme und Episoden an Trakt.</td></tr>
-          <tr><td>Scrobbling</td><td>Sendet Start, Pause und Stop an Trakt, wenn Scrobbling aktiviert ist.</td></tr>
-          <tr><td>Bewertungen</td><td>Kann Kontextmenü-Aktionen für Trakt-Bewertungen anbieten, wenn diese Option aktiv ist.</td></tr>
+          <tr>
+            <td>Alias-Suche</td>
+            <td>Trakt kann zusätzliche Titelvarianten liefern, damit Scraper Titel mit deutschen, englischen oder alternativen Namen besser finden.</td>
+          </tr>
+          <tr>
+            <td>Watchlist</td>
+            <td>Aktivierte Watchlist-Menüs zeigen Filme oder Serien aus der Trakt-Watchlist in xVAULT an.</td>
+          </tr>
+          <tr>
+            <td>Collection</td>
+            <td>Aktivierte Collection-Menüs zeigen Inhalte aus der Trakt-Sammlung an.</td>
+          </tr>
+          <tr>
+            <td>Gesehen importieren</td>
+            <td>Importiert Trakt-History in lokale xVAULT-Wiedergabestände.</td>
+          </tr>
+          <tr>
+            <td>Lokal zu Trakt senden</td>
+            <td>Überträgt lokale gesehene Filme und Episoden an Trakt.</td>
+          </tr>
+          <tr>
+            <td>Scrobbling</td>
+            <td>Sendet Start, Pause und Stop an Trakt, wenn Scrobbling aktiviert ist.</td>
+          </tr>
+          <tr>
+            <td>Bewertungen</td>
+            <td>Kann Kontextmenü-Aktionen für Trakt-Bewertungen anbieten, wenn diese Option aktiv ist.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Einstellungen für Trakt</h3>
@@ -671,8 +939,29 @@
       <h3>Unterschied zu xVAULT-Sync</h3>
       <p>xVAULT-Sync führt Favoriten und Wiedergabestände zwischen xVAULT-Geräten zusammen. Trakt ergänzt externe Listen, History, Scrobbling und Bewertungen. Beide Funktionen können zusammen genutzt werden, sollten aber bewusst eingestellt werden, damit klar ist, welche Quelle für Gesehen-Stände maßgeblich sein soll.</p>
     </section>
-
-    <section id="livetv" class="panel manual-section">
+    <section class="panel manual-section" id="radio">
+      <p class="section-kicker">Ab Nightly 2026.10.27.2</p>
+      <h2>Radio mit Radio Browser</h2>
+      <p>Ab Nightly <strong>2026.10.29.2</strong> steuert <strong>Add-on-Einstellungen &gt; Radio &gt; Radio aktivieren</strong> den gesamten Bereich. Standard ist aktiviert. Bei deaktiviertem Radio werden der Radio-Menüpunkt, direkte Radioaufrufe, Radio-Hintergrund-Netzwerkprüfungen und die automatische Visualisierung samt automatischer Installation ihres nativen Add-ons unterbunden. Favoriten, Verlauf und Vorgaben werden nicht gelöscht. Eine bereits laufende Audiowiedergabe wird nicht zwangsweise gestoppt. Beim erneuten Aktivieren steht Radio wieder zur Verfügung.</p>
+      <p>Im xVAULT-Hauptmenü <strong>Radio</strong> öffnen. Die Sender kommen von Radio Browser und werden auf Deutschland sowie einen positiven letzten Streamcheck eingeschränkt. Eine Verified-Kennzeichnung ist nicht erforderlich. Vor dem Abspielen prüft xVAULT den aktuellen Eintrag und den Stream erneut; die Wiedergabe übernimmt Kodis Audioplayer.</p>
+      <p>Sender lassen sich nach <strong>Genre</strong> oder <strong>Senderfamilie</strong> auswählen. Beide Filter sind kombinierbar. Suche, Sortierung nach Votes, Name oder höchster Bitrate und eine Liste zuletzt gehörter Sender stehen ebenfalls bereit. Ab Nightly <strong>2026.10.27.3</strong> verwendet xVAULT einen vorbereiteten Sender- und Familienindex. Große Listen zeigen <strong>250 Sender pro Seite</strong>; über <strong>Weitere Sender</strong> geht es weiter. Filter und Sortierung bleiben dabei erhalten. Übersichten nutzen Kodis Verzeichnis-Cache für den Rückweg. Bei neuen oder geänderten Daten ist einmalig ein Indexaufbau nötig.</p>
+      <h3>Favoriten und Stimmen</h3>
+      <p>Das Kontextmenü eines Senders bietet <strong>Zu Radiofavoriten hinzufügen</strong>, <strong>Für diesen Sender abstimmen</strong> und Senderinformationen. Radiofavoriten liegen in Kodis zentraler Favoritenverwaltung und können vom vorhandenen xVAULT-Favoritenabgleich übernommen werden. Der Hörverlauf und die Audioformatwahl bleiben gerätelokal.</p>
+      <p>Eine leere Kodi-Favoritenverwaltung ist zulässig; zum Radiohören muss kein Favorit angelegt werden. Ab Nightly <strong>2026.10.28.2</strong> behandelt xVAULT auch die dabei von Kodi mögliche <strong>null</strong>-Antwort korrekt. Die frühere Meldung „Radio konnte nicht geladen werden“ beim Öffnen von Senderlisten wurde für diesen Fall behoben. Andere Radiofehler werden mit ihren Aufrufstellen im Kodi-Protokoll erfasst.</p>
+      <p>Eine öffentliche Stimme wird erst nach Bestätigung gesendet. Radio Browser begrenzt Stimmen je Sender und IP-Adresse auf zehn Minuten. Bei einer verlorenen Antwort erfolgt kein automatischer Wiederholungsversuch. Angezeigte Votes gehören zum führenden API-Eintrag und werden nicht über Dubletten addiert.</p>
+      <h3>Dubletten und Qualitätsvarianten</h3>
+      <p>Identische Streamadressen und im Hintergrund bestätigte Weiterleitungsziele werden zu einem Sender zusammengefasst. MP3-/AAC-Varianten bleiben als Alternativen erhalten. Bekannte Spartensender wie Rock, Dance oder regionale Programme bleiben getrennt. Vorhandene Favoriten funktionieren auch über ihre ursprünglichen Sender-IDs weiter.</p>
+      <p>Der Kodi-Dienst prüft ähnliche Einträge im Leerlauf in kleinen Gruppen. Diese Streamprüfungen blockieren nicht das Öffnen einer Liste. Ergebnisse gelten 24 Stunden und werden beim nächsten Öffnen berücksichtigt. Der Sendercache gilt sechs Stunden; bei einem API-Ausfall kann eine höchstens 48 Stunden alte Liste mit Hinweis verwendet werden. Die Wiedergabe verlangt weiterhin eine aktuelle Prüfung. Bei einem API-Ausfall wartet xVAULT mit der nächsten automatischen Wiederholung fünf Minuten, damit nicht jeder Menüwechsel erneut eine Netzabfrage auslöst.</p>
+      <p>Unter <strong>Einstellungen &gt; Radio</strong> lassen sich Sortierung und bevorzugtes Audioformat festlegen sowie die Senderliste aktualisieren. Radio Browser und Streamserver erhalten bei Abrufen die öffentliche IP-Adresse; auch die begrenzten Hintergrundprüfungen kontaktieren Streamserver.</p>
+      <h3>xVAULT-Visuals</h3>
+      <p>Sieben Musikwelten stehen über Kodis native Presetliste (im Vollbild <strong>P</strong>) zur Auswahl. Der gewählte Modus wird gespeichert. Der freigegebene xVAULT-Schriftzug mit schrägem Neon-Radio erscheint in allen sieben Modi, einschließlich der Pastelllinien mit ihrer festen himmelblauen Nulllinie.</p>
+      <p>Ab Nightly <strong>2026.10.30.2</strong> sind passende Pakete für <strong>Kodi 22 unter Windows 64 Bit</strong> und <strong>Kodi 21 unter Android ARM32 / ARM64 einschließlich Fire OS</strong> verfügbar. Getestet wurde auf einem Fire TV AFTSSS und einem Galaxy Note20 5G mit Android 13, jeweils mit Kodi 21.3. Andere Kodi-Hauptversionen auf Android sind damit nicht abgedeckt. Fehlende kompatible Pakete werden automatisch nachgeladen; bestehende Pakete werden im Leerlauf geprüft aktualisiert. Andere Plattformen können Radio ohne diese Visualisierung nutzen.</p>
+      <p>Nach dem Radiostart öffnet xVAULT die Visualisierung automatisch. Das lässt sich in den Radio-Einstellungen abschalten. Kodi verarbeitet Eingaben wie gewohnt; nach dem Radioende wird die vorherige Visualisierung wiederhergestellt, sofern sie nicht manuell geändert wurde. Shadertoy, Spectrum und Waveform sind nicht erforderlich.</p>
+      <h3>Lieblingssender, Einschlaftimer und Visualisierung je Sender</h3>
+      <p>Radiofavoriten sind auch über <strong>Mein xVAULT</strong> direkt erreichbar. Der <strong>Radio-Einschlaftimer</strong> bietet 15, 30, 45, 60, 90 oder 120 Minuten und Ausschalten. Zuerst einen xVAULT-Radiosender starten. Kodis Alarm beendet nur den Sender, für den der Timer gesetzt wurde; ein Senderwechsel macht den Timer unwirksam. Andere Audio- oder Videowiedergaben werden nicht gestoppt.</p>
+      <p>Über das Sender-Kontextmenü lässt sich eine <strong>Visualisierung für diesen Sender</strong> speichern: <strong>Globale Vorgabe</strong> oder Pastelllinien, Resonance, Liquid Emblem, Klangarchiv, Lichtgewebe, Eclipse und Gravity. Die Vorgabe gilt beim nächsten Senderstart. Ein/Aus-Schalter und Plattformprüfung bleiben maßgeblich; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben. Sender-Vorgaben bleiben gerätelokal.</p>
+    </section>
+    <section class="panel manual-section" id="livetv">
       <p class="section-kicker">Live</p>
       <h2>LiveTV und LiveTV lite</h2>
       <h3>LiveTV</h3>
@@ -692,14 +981,32 @@
       <p>Die erzeugten Dateien liegen im Kodi-Profil von xVAULT. Die M3U-Datei enthält die Senderliste, die XMLTV-Datei enthält die Programmdaten. Wer nur die Dateien erstellt, kann diese Pfade manuell in IPTV Simple, IPTV Merge oder einer anderen PVR-Lösung eintragen. xVAULT schreibt M3U und XMLTV nur neu, wenn sich der Inhalt geändert hat, damit ein PVR-Client nicht unnötig durch einen neuen Dateizeitstempel zum erneuten Einlesen gebracht wird.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Meldung oder Situation</th><th>Was zu tun ist</th></tr>
+          <tr>
+            <th>Meldung oder Situation</th>
+            <th>Was zu tun ist</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Kodi meldet, dass ein PVR-Addon installiert, aktiviert und konfiguriert werden muss.</td><td>xVAULT öffnen, <strong>LiveTV</strong> starten und <strong>Kodi-TV Integration aktualisieren</strong> ausführen. Danach Kodi neu starten, wenn die TV-Sender nicht sofort erscheinen.</td></tr>
-          <tr><td>IPTV Simple wurde bewusst deaktiviert.</td><td>xVAULT respektiert diese Kodi-Einstellung. Der Client wird beim Start oder nach Updates nicht mehr automatisch reaktiviert. Nur die ausdrücklich ausgeführte Kodi-TV-Integration fragt nach, ob IPTV Simple aktiviert werden soll.</td></tr>
-          <tr><td>IPTV Simple ist nicht verfügbar.</td><td>Prüfen, ob Kodis offizielles Add-on-Repository aktiv ist und das Gerät Internetzugriff hat. Auf Android, Windows und Linux muss Kodi die passende PVR-Version selbst aus seinem Repository installieren können.</td></tr>
-          <tr><td>Sender erscheinen, aber EPG fehlt.</td><td>Die Kodi-TV Integration erneut aktualisieren. Wenn die externe EPG-Quelle kurzfristig nicht erreichbar ist, später erneut versuchen.</td></tr>
-          <tr><td>Senderliste ist leer oder veraltet.</td><td>In xVAULT <strong>LiveTV</strong> öffnen, zuerst <strong>Senderliste aktualisieren</strong> und danach je nach Bedarf <strong>M3U/XMLTV-Dateien erstellen</strong> oder <strong>Kodi-TV Integration aktualisieren</strong> auswählen.</td></tr>
+          <tr>
+            <td>Kodi meldet, dass ein PVR-Addon installiert, aktiviert und konfiguriert werden muss.</td>
+            <td>xVAULT öffnen, <strong>LiveTV</strong> starten und <strong>Kodi-TV Integration aktualisieren</strong> ausführen. Danach Kodi neu starten, wenn die TV-Sender nicht sofort erscheinen.</td>
+          </tr>
+          <tr>
+            <td>IPTV Simple wurde bewusst deaktiviert.</td>
+            <td>xVAULT respektiert diese Kodi-Einstellung. Der Client wird beim Start oder nach Updates nicht mehr automatisch reaktiviert. Nur die ausdrücklich ausgeführte Kodi-TV-Integration fragt nach, ob IPTV Simple aktiviert werden soll.</td>
+          </tr>
+          <tr>
+            <td>IPTV Simple ist nicht verfügbar.</td>
+            <td>Prüfen, ob Kodis offizielles Add-on-Repository aktiv ist und das Gerät Internetzugriff hat. Auf Android, Windows und Linux muss Kodi die passende PVR-Version selbst aus seinem Repository installieren können.</td>
+          </tr>
+          <tr>
+            <td>Sender erscheinen, aber EPG fehlt.</td>
+            <td>Die Kodi-TV Integration erneut aktualisieren. Wenn die externe EPG-Quelle kurzfristig nicht erreichbar ist, später erneut versuchen.</td>
+          </tr>
+          <tr>
+            <td>Senderliste ist leer oder veraltet.</td>
+            <td>In xVAULT <strong>LiveTV</strong> öffnen, zuerst <strong>Senderliste aktualisieren</strong> und danach je nach Bedarf <strong>M3U/XMLTV-Dateien erstellen</strong> oder <strong>Kodi-TV Integration aktualisieren</strong> auswählen.</td>
+          </tr>
         </tbody>
       </table>
       <p>Wichtig: IPTV Simple und InputStream-Module sind plattformabhängige Kodi-Komponenten. Sie werden nicht in das xVAULT-ZIP hineinkopiert. xVAULT fordert nur IPTV Simple bei ausdrücklich ausgewählter Kodi-TV-Integration an. InputStream-Module bleiben optional; fehlen sie auf einem Gerät, nutzt xVAULT für LiveTV Kodis interne HLS-Wiedergabe.</p>
@@ -719,13 +1026,28 @@
       <p>Die Puffergröße für LiveTV-Streams ist einstellbar. Zusätzlich kann die Wiedergabe-Engine auf Automatisch, Kodi intern, FFmpeg Direct oder InputStream Adaptive gesetzt werden. Die automatische Auswahl bevorzugt vorhandene Komponenten und fällt auf Kodis interne HLS-Wiedergabe zurück, wenn eine InputStream-Komponente auf dem Gerät fehlt oder deaktiviert ist.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Engine</th><th>Hinweis</th></tr>
+          <tr>
+            <th>Engine</th>
+            <th>Hinweis</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Automatisch</td><td>xVAULT bevorzugt eine geeignete HLS-Konfiguration und fällt bei Bedarf auf Kodis interne Wiedergabe zurück.</td></tr>
-          <tr><td>Kodi intern</td><td>Übergibt HLS direkt an Kodi. Gut als Rückfall, wenn ein InputStream-Modul Probleme macht.</td></tr>
-          <tr><td>FFmpeg Direct</td><td>Nutzt InputStream FFmpeg Direct, wenn das Modul installiert ist und Live-HLS damit stabiler läuft.</td></tr>
-          <tr><td>InputStream Adaptive</td><td>Nutzt InputStream Adaptive mit HLS-Eigenschaften und Headern.</td></tr>
+          <tr>
+            <td>Automatisch</td>
+            <td>xVAULT bevorzugt eine geeignete HLS-Konfiguration und fällt bei Bedarf auf Kodis interne Wiedergabe zurück.</td>
+          </tr>
+          <tr>
+            <td>Kodi intern</td>
+            <td>Übergibt HLS direkt an Kodi. Gut als Rückfall, wenn ein InputStream-Modul Probleme macht.</td>
+          </tr>
+          <tr>
+            <td>FFmpeg Direct</td>
+            <td>Nutzt InputStream FFmpeg Direct, wenn das Modul installiert ist und Live-HLS damit stabiler läuft.</td>
+          </tr>
+          <tr>
+            <td>InputStream Adaptive</td>
+            <td>Nutzt InputStream Adaptive mit HLS-Eigenschaften und Headern.</td>
+          </tr>
         </tbody>
       </table>
       <h3>LiveTV lite</h3>
@@ -734,38 +1056,26 @@
       <p>Einige Nydus-Einträge verweisen nur auf Browser-Embeds oder Cloudflare-geschützte Player. Diese Ziele werden nicht als defekter Kodi-Stream gestartet, sondern mit Hinweis abgefangen.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Bereich</th><th>Geeignet für</th></tr>
+          <tr>
+            <th>Bereich</th>
+            <th>Geeignet für</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>LiveTV</td><td>Deutsche Sender mit Kategorien, EPG, Logos, eigenen TV-Favoriten, Cache, Puffer, Senderlisten-Prüfung und stabilisierter Wiedergabe.</td></tr>
-          <tr><td>LiveTV lite</td><td>Schneller Zugriff auf einfache HLS-Senderlisten aus Deutschland, Österreich und der Schweiz mit eigenem TV-Favoritenordner.</td></tr>
+          <tr>
+            <td>LiveTV</td>
+            <td>Deutsche Sender mit Kategorien, EPG, Logos, eigenen TV-Favoriten, Cache, Puffer, Senderlisten-Prüfung und stabilisierter Wiedergabe.</td>
+          </tr>
+          <tr>
+            <td>LiveTV lite</td>
+            <td>Schneller Zugriff auf einfache HLS-Senderlisten aus Deutschland, Österreich und der Schweiz mit eigenem TV-Favoritenordner.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Wann welchen Bereich nutzen?</h3>
       <p>LiveTV ist die richtige Wahl, wenn Logos, EPG, Favoriten, Senderprüfung und Puffersteuerung wichtig sind. LiveTV lite ist die schlankere Ausweichmöglichkeit, wenn schnell ein einfacher HLS-Sender aus Deutschland, Österreich oder der Schweiz gestartet werden soll.</p>
     </section>
-
-    <section id="radio" class="panel manual-section">
-      <p class="section-kicker">Ab Nightly 2026.10.27.2</p>
-      <h2>Radio mit Radio Browser</h2>
-      <p>Ab Nightly <strong>2026.10.29.2</strong> steuert <strong>Add-on-Einstellungen &gt; Radio &gt; Radio aktivieren</strong> den gesamten Bereich. Standard ist aktiviert. Bei deaktiviertem Radio werden der Radio-Menüpunkt, direkte Radioaufrufe, Radio-Hintergrund-Netzwerkprüfungen und die automatische Visualisierung samt automatischer Installation ihres nativen Add-ons unterbunden. Favoriten, Verlauf und Vorgaben werden nicht gelöscht. Eine bereits laufende Audiowiedergabe wird nicht zwangsweise gestoppt. Beim erneuten Aktivieren steht Radio wieder zur Verfügung.</p>
-      <p>Im xVAULT-Hauptmenü <strong>Radio</strong> öffnen. Die Sender kommen von Radio Browser und werden auf Deutschland sowie einen positiven letzten Streamcheck eingeschränkt. Eine Verified-Kennzeichnung ist nicht erforderlich. Vor dem Abspielen prüft xVAULT den aktuellen Eintrag und den Stream erneut; die Wiedergabe übernimmt Kodis Audioplayer.</p>
-      <p>Sender lassen sich nach <strong>Genre</strong> oder <strong>Senderfamilie</strong> auswählen. Beide Filter sind kombinierbar. Suche, Sortierung nach Votes, Name oder höchster Bitrate und eine Liste zuletzt gehörter Sender stehen ebenfalls bereit. Ab Nightly <strong>2026.10.27.3</strong> verwendet xVAULT einen vorbereiteten Sender- und Familienindex. Große Listen zeigen <strong>250 Sender pro Seite</strong>; über <strong>Weitere Sender</strong> geht es weiter. Filter und Sortierung bleiben dabei erhalten. Übersichten nutzen Kodis Verzeichnis-Cache für den Rückweg. Bei neuen oder geänderten Daten ist einmalig ein Indexaufbau nötig.</p>
-      <h3>Favoriten und Stimmen</h3>
-      <p>Das Kontextmenü eines Senders bietet <strong>Zu Radiofavoriten hinzufügen</strong>, <strong>Für diesen Sender abstimmen</strong> und Senderinformationen. Radiofavoriten liegen in Kodis zentraler Favoritenverwaltung und können vom vorhandenen xVAULT-Favoritenabgleich übernommen werden. Der Hörverlauf und die Audioformatwahl bleiben gerätelokal.</p>
-      <p>Eine leere Kodi-Favoritenverwaltung ist zulässig; zum Radiohören muss kein Favorit angelegt werden. Ab Nightly <strong>2026.10.28.2</strong> behandelt xVAULT auch die dabei von Kodi mögliche <strong>null</strong>-Antwort korrekt. Die frühere Meldung „Radio konnte nicht geladen werden“ beim Öffnen von Senderlisten wurde für diesen Fall behoben. Andere Radiofehler werden mit ihren Aufrufstellen im Kodi-Protokoll erfasst.</p>
-      <p>Eine öffentliche Stimme wird erst nach Bestätigung gesendet. Radio Browser begrenzt Stimmen je Sender und IP-Adresse auf zehn Minuten. Bei einer verlorenen Antwort erfolgt kein automatischer Wiederholungsversuch. Angezeigte Votes gehören zum führenden API-Eintrag und werden nicht über Dubletten addiert.</p>
-      <h3>Dubletten und Qualitätsvarianten</h3>
-      <p>Identische Streamadressen und im Hintergrund bestätigte Weiterleitungsziele werden zu einem Sender zusammengefasst. MP3-/AAC-Varianten bleiben als Alternativen erhalten. Bekannte Spartensender wie Rock, Dance oder regionale Programme bleiben getrennt. Vorhandene Favoriten funktionieren auch über ihre ursprünglichen Sender-IDs weiter.</p>
-      <p>Der Kodi-Dienst prüft ähnliche Einträge im Leerlauf in kleinen Gruppen. Diese Streamprüfungen blockieren nicht das Öffnen einer Liste. Ergebnisse gelten 24 Stunden und werden beim nächsten Öffnen berücksichtigt. Der Sendercache gilt sechs Stunden; bei einem API-Ausfall kann eine höchstens 48 Stunden alte Liste mit Hinweis verwendet werden. Die Wiedergabe verlangt weiterhin eine aktuelle Prüfung. Bei einem API-Ausfall wartet xVAULT mit der nächsten automatischen Wiederholung fünf Minuten, damit nicht jeder Menüwechsel erneut eine Netzabfrage auslöst.</p>
-      <p>Unter <strong>Einstellungen &gt; Radio</strong> lassen sich Sortierung und bevorzugtes Audioformat festlegen sowie die Senderliste aktualisieren. Radio Browser und Streamserver erhalten bei Abrufen die öffentliche IP-Adresse; auch die begrenzten Hintergrundprüfungen kontaktieren Streamserver.</p>
-      <h3>xVAULT-Visuals</h3>
-      <p>Sieben Musikwelten stehen über Kodis native Presetliste (im Vollbild <strong>P</strong>) zur Auswahl. Der gewählte Modus wird gespeichert. Der freigegebene xVAULT-Schriftzug mit schrägem Neon-Radio erscheint in allen sieben Modi, einschließlich der Pastelllinien mit ihrer festen himmelblauen Nulllinie.</p>
-      <p>Ab Nightly <strong>2026.10.30.2</strong> sind passende Pakete für <strong>Kodi 22 unter Windows 64 Bit</strong> und <strong>Kodi 21 unter Android ARM32 / ARM64 einschließlich Fire OS</strong> verfügbar. Getestet wurde auf einem Fire TV AFTSSS und einem Galaxy Note20 5G mit Android 13, jeweils mit Kodi 21.3. Andere Kodi-Hauptversionen auf Android sind damit nicht abgedeckt. Fehlende kompatible Pakete werden automatisch nachgeladen; bestehende Pakete werden im Leerlauf geprüft aktualisiert. Andere Plattformen können Radio ohne diese Visualisierung nutzen.</p>
-      <p>Nach dem Radiostart öffnet xVAULT die Visualisierung automatisch. Das lässt sich in den Radio-Einstellungen abschalten. Kodi verarbeitet Eingaben wie gewohnt; nach dem Radioende wird die vorherige Visualisierung wiederhergestellt, sofern sie nicht manuell geändert wurde. Shadertoy, Spectrum und Waveform sind nicht erforderlich.</p>
-    </section>
-
-    <section id="downloads" class="panel manual-section">
+    <section class="panel manual-section" id="downloads">
       <p class="section-kicker">Offline</p>
       <h2>Downloads und Untertitel</h2>
       <h3>Direkte Downloads</h3>
@@ -776,32 +1086,68 @@
       <p>Die Download-Manager-Einträge erscheinen im Kontextmenü einzelner Quellen. Dafür muss die Standard-Aktion auf <strong>Verzeichnis</strong> stehen, damit xVAULT nach der Quellensuche eine normale Kodi-Liste mit einzelnen Quellen aufbaut. Bei <strong>Dialog</strong> oder <strong>Autoplay</strong> gibt es keine Quellenliste mit Kontextmenü.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Manager</th><th>Benötigte Angaben</th></tr>
+          <tr>
+            <th>Manager</th>
+            <th>Benötigte Angaben</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>JDownloader</td><td>Host, Port, optional automatischer Start und LinkGrabber-Nutzung.</td></tr>
-          <tr><td>JDownloader 2</td><td>Host und Port der lokalen JD2-Schnittstelle. Optionaler Zielordner als Pfad auf dem JD2-Rechner; leer lässt die JD2-Vorgaben bestehen.</td></tr>
-          <tr><td>My.JDownloader</td><td>Gerätename, E-Mail und Kennwort für das My.JDownloader-Konto.</td></tr>
-          <tr><td>PyLoad</td><td>Host, Port, Benutzername und Kennwort.</td></tr>
+          <tr>
+            <td>JDownloader</td>
+            <td>Host, Port, optional automatischer Start und LinkGrabber-Nutzung.</td>
+          </tr>
+          <tr>
+            <td>JDownloader 2</td>
+            <td>Host und Port der lokalen JD2-Schnittstelle. Optionaler Zielordner als Pfad auf dem JD2-Rechner; leer lässt die JD2-Vorgaben bestehen.</td>
+          </tr>
+          <tr>
+            <td>My.JDownloader</td>
+            <td>Gerätename, E-Mail und Kennwort für das My.JDownloader-Konto.</td>
+          </tr>
+          <tr>
+            <td>PyLoad</td>
+            <td>Host, Port, Benutzername und Kennwort.</td>
+          </tr>
         </tbody>
       </table>
       <p>JDownloader 2 erhält einen Paketnamen aus Filmtitel und bekanntem Jahr beziehungsweise Serientitel und Staffel/Folge; eine bekannte Quellenqualität wird ergänzt. Der Paketname gruppiert Links und benennt keine Dateien um. Für kryptische Dateinamen kann im JD2-Paketverwalter eine passende, ausdrücklich auf solche Namen begrenzte Regel den Dateinamen auf <code>&lt;jd:orgpackagename&gt;.&lt;jd:orgfiletype&gt;</code> setzen. Lesbare Originaldateinamen sollten von dieser Regel ausgenommen bleiben.</p>
-      <h3>Untertitel</h3>
+      <h3 id="untertitel">Untertitel</h3>
       <p>Untertitel können aktiviert und über OpenSubtitles-Zugangsdaten sowie Sprachoptionen gesteuert werden. Eine UTF-8-Konvertierung kann helfen, Zeichensatzprobleme bei Untertiteln zu vermeiden.</p>
       <p>Für Filme sucht xVAULT über die IMDb-ID. Bei Serienfolgen werden zusätzlich Staffel und Episode übergeben. Wenn in der Hauptsprache kein Treffer gefunden wird, kann die Zweitsprache versucht werden.</p>
+      <p><strong>GER-SUB-/ENG-SUB-Auswahl und Untertiteldateien sind getrennt:</strong> Der Quellenfilter wählt bereits entsprechend gekennzeichnete Streams. Die Einstellungen hier betreffen zusätzliche Untertiteldateien. Sie machen aus einer ENG-SUB-Quelle keine bestätigte GER-SUB-Quelle.</p>
+      <h3>JDownloader 2: nur die ausgewählte Quelle</h3>
+      <p>Bei SerienStream und AniWorld wird die genaue Episode-/Link-ID-/Hoster-/Sprachreferenz vor der Übergabe frisch aufgelöst. JD2 erhält ausschließlich den ausgewählten externen Hosterlink. Kann diese Referenz nicht eindeutig aufgelöst werden, wird keine ganze Episodenseite mit weiteren Sprachen oder Hostern als Ersatz gesendet. Paketname und optionaler Zielordner bleiben erhalten; der Zielordner gilt auf dem JD2-Rechner.</p>
     </section>
-
-    <section id="einstellungen" class="panel manual-section">
+    <section class="panel manual-section" id="updates">
+      <p class="section-kicker">Updates und Version</p>
+      <h2>Originalstatus und Updatekanäle</h2>
+      <h3>Originalpaket und Versionsplausibilität</h3>
+      <p>Unter <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong> zeigt xVAULT den SHA-256-Dateiabgleich, die signierte Release-Referenz, erkannte KodiBox-Merkmale und unplausible Versionsnummern. Ein fehlender Serverkontakt ist kein Faelschungsnachweis.</p>
+      <p>Release-Versionen enden auf .1, Nightlys auf Tagesrevisionen ab .2. Der Kanal wird pro Geraet gewaehlt. Die Hintergrundpruefung erfolgt bei Release alle sechs Stunden und bei Nightly stuendlich. Benachrichtigung ist Standard; automatische Vorwaertsupdates im Leerlauf sind optional. Rueckwechsel und Reparaturen werden ausdruecklich bestaetigt. Persoenliche Profile bleiben beim gesicherten Pakettausch erhalten.</p>
+      <p>Die offizielle Updateadresse ist <strong>https://xvault.repowork.de/</strong>. Die Kanalauswahl gilt nur für dieses Gerät und wird nicht über das Konto synchronisiert. Die automatische xVAULT-Prüfung ist unabhängig von Kodis globaler Update-Einstellung; siehe <a class="plain-link" href="#installation">Installation und Updates</a>.</p>
+      <p><strong>Nach Updates suchen</strong> zeigt ein Angebot, installiert selbst aber nichts. <strong>xVAULT aktualisieren oder reparieren …</strong> installiert nach Bestätigung das geprüfte Originalpaket. Vorwärtsupdates können bei entsprechend gewähltem Updateverhalten im Leerlauf automatisch erfolgen; Reparaturen und Rückwechsel auf niedrigere Versionen benötigen eine ausdrückliche Bestätigung.</p>
+      <p><strong>In diesem Kanal ist noch kein Paket freigegeben</strong> bedeutet, dass der abgefragte Kanal kein angebotenes Paket enthält. <strong>Repository-Referenz abgeglichen: noch nicht erreichbar</strong> beschreibt einen noch fehlenden erfolgreichen Referenzabgleich. Ein fehlender Kontakt allein belegt keine veränderte Installation. Kanal, Dienst-Erreichbarkeit und Zeitpunkt der letzten Prüfung im Status kontrollieren.</p>
+    </section>
+    <section class="panel manual-section" id="einstellungen">
       <p class="section-kicker">Referenz</p>
       <h2>Einstellungen</h2>
       <div class="setting-group">
         <h3>Schnellstart</h3>
         <ul>
-          <li><strong>Standard-Aktion:</strong> Dialog, Verzeichnis oder Autoplay. Die aktuelle Einstellung gilt auch für ältere Favoriten und externe Wiedergabe-Links, nutzt Kodis native Enum-Speicherung mit automatischer Migration alter Textwerte und wird bei Streamsprache Alle automatisch vor Autoplay geschützt.</li>
+          <li><strong>Standard-Aktion für Streams wählen:</strong> Öffnet den xVAULT-Auswahldialog für Dialog, Verzeichnis oder Autoplay. Alte Werte werden migriert; bei Sprache Alle bleibt Autoplay gesperrt.</li>
           <li><strong>Fortschrittsdialog:</strong> Steuert, ob xVAULT Fortschrittsanzeigen im Vordergrund oder Hintergrund zeigt.</li>
           <li><strong>Fanart verwenden:</strong> Aktiviert zusätzliche Hintergrundbilder, wenn passende Metadaten verfügbar sind.</li>
-          <li><strong>Automatische Updates:</strong> Standardmäßig aktiv. Kann deaktiviert werden, wenn Updates manuell kontrolliert werden sollen.</li>
+          <li><strong>Automatische Updates aktivieren:</strong> Schaltet die automatische xVAULT-Updateprüfung ein oder aus. Ob ein Vorwärtsupdate nur gemeldet oder im Leerlauf installiert wird, bestimmt zusätzlich <strong>Originalstatus &amp; Updates &gt; Updateverhalten</strong>.</li>
+          <li><strong>Signature:</strong> Lokales Startvideo einmal pro Kodi-Sitzung beim ersten sichtbaren xVAULT-Start. Siehe <a class="plain-link" href="#signature">Signature</a>.</li>
         </ul>
+      </div>
+      <div class="setting-group">
+        <h3>Originalstatus &amp; Updates</h3>
+        <p>Gerätebezogenen Updatekanal und Updateverhalten festlegen, Original-/Supportstatus anzeigen, manuell prüfen oder Originalpaket installieren/reparieren. <a class="plain-link" href="#updates">Updatekapitel öffnen</a>.</p>
+      </div>
+      <div class="setting-group">
+        <h3>Mein xVAULT</h3>
+        <p>Persönlichen Startbereich auf Aus, Nur Mein xVAULT oder Mit Startseiten-Vorschau stellen; Weiterschauen, nächste Folgen, Radar und Radio einzeln schalten. Wiedergabedaten-Verwaltung öffnen.</p>
       </div>
       <div class="setting-group">
         <h3>Wiedergabe</h3>
@@ -810,6 +1156,8 @@
           <li><strong>Automatisch fortsetzen:</strong> Startet angefangene Inhalte auf Wunsch direkt an der letzten Position.</li>
           <li><strong>Gesehen-Status:</strong> Aktualisiert Filme, Episoden, Staffeln und Serien auf Basis der Wiedergabedaten.</li>
           <li><strong>Erste ungesehene Folge:</strong> Springt in Serienlisten automatisch zur nächsten noch nicht gesehenen Episode.</li>
+          <li><strong>Streamabbrüche automatisch wiederaufnehmen:</strong> Dieselbe Quelle begrenzt frisch auflösen und fortsetzen; kein Neustart bei Stop oder regulärem Ende.</li>
+          <li><strong>Mit Kodis Bibliotheksstatus abgleichen (eindeutige IDs):</strong> Verknüpft passende Bibliothekseinträge, siehe <a class="plain-link" href="#wiedergabedaten">Wiedergabedaten</a>.</li>
         </ul>
       </div>
       <div class="setting-group">
@@ -834,7 +1182,19 @@
         <p>Die versteckten Domain- und Check-Felder zeigen Providerstatus an oder speichern intern erkannte Domains. Sie sind nicht als normale Bedienfelder gedacht.</p>
       </div>
       <div class="setting-group">
-        <h3>LiveTV</h3>
+        <h3>Konten &amp; Sync</h3>
+        <p>Der Bereich <strong>Konten &amp; Sync</strong> enthält die xVAULT-Synchronisation und Aktionen für Anmeldung, Registrierung, Kennwort-Wiederherstellung, manuelle Synchronisation, Server-Backup, Statusanzeige, Datenschutz-Hinweis und Abmeldung.</p>
+      </div>
+      <div class="setting-group">
+        <h3>Trakt</h3>
+        <p>Trakt besitzt einen eigenen Einstellungsbereich für Geräte-Code-OAuth, Gesehen-Sync, Scrobbling, Watchlist, Collection und Bewertungen.</p>
+      </div>
+      <div class="setting-group">
+        <h3>Anbieter-Logins</h3>
+        <p>Hier liegen optionale Zugangsdaten für FlimmerStube.com, AniWorld.to und OpenSubtitles.org. SerienStream.to benötigt keine Zugangsdaten mehr und BS.to ist ausgeblendet.</p>
+      </div>
+      <div class="setting-group">
+        <h3>Live-TV</h3>
         <ul>
           <li><strong>LiveTV aktivieren:</strong> Schaltet den Hauptbereich für LiveTV ein oder aus.</li>
           <li><strong>Cache-Dauer:</strong> Steuert, wie lange Sender- und EPG-Daten wiederverwendet werden.</li>
@@ -848,24 +1208,28 @@
         </ul>
       </div>
       <div class="setting-group">
-        <h3>Konten &amp; Sync</h3>
-        <p>Der Bereich <strong>Konten &amp; Sync</strong> enthält die xVAULT-Synchronisation und Aktionen für Anmeldung, Registrierung, Kennwort-Wiederherstellung, manuelle Synchronisation, Server-Backup, Statusanzeige, Datenschutz-Hinweis und Abmeldung.</p>
+        <h3>Interne Downloads</h3>
+        <p>Lokalen Downloader aktivieren und getrennte Zielordner für Filme und Serien wählen. Externe Download-Manager sind davon unabhängig.</p>
       </div>
       <div class="setting-group">
-        <h3>Trakt</h3>
-        <p>Trakt besitzt einen eigenen Einstellungsbereich für Geräte-Code-OAuth, Gesehen-Sync, Scrobbling, Watchlist, Collection und Bewertungen.</p>
+        <h3>Radio</h3>
+        <p>Radio aktivieren, Sender sortieren, Audioformat und Visualisierung beim Radiostart wählen, Senderliste aktualisieren und Informationen anzeigen. Passende Visuals-Pakete werden für unterstützte Kodi-/Plattformkombinationen automatisch nachgeladen.</p>
       </div>
       <div class="setting-group">
-        <h3>Anbieter-Logins</h3>
-        <p>Hier liegen optionale Zugangsdaten für FlimmerStube.com, AniWorld.to und OpenSubtitles.org. SerienStream.to benötigt keine Zugangsdaten mehr und BS.to ist ausgeblendet.</p>
+        <h3>Untertitel</h3>
+        <p>Zusätzliche Untertiteldateien aktivieren, Hauptsprache und Zweitsprache wählen und optional nach UTF-8 umwandeln. OpenSubtitles-Zugangsdaten liegen unter Anbieter-Logins. GER-SUB-/ENG-SUB-Quellenfilter liegen separat unter Suche &amp; Quellen.</p>
       </div>
       <div class="setting-group">
-        <h3>Downloads / Untertitel</h3>
-        <p>Dieser Bereich steuert Downloadpfade, Untertitel, OpenSubtitles-Optionen und die Verbindung zu externen Download-Managern.</p>
+        <h3>Download-Manager</h3>
+        <p>JDownloader, JDownloader 2, My.JDownloader und PyLoad getrennt konfigurieren. Bei JD2 sind Host, Port und optional ein Zielordner auf dem JD2-Rechner vorgesehen. Für Kontextmenüs die Standard-Aktion Verzeichnis verwenden.</p>
       </div>
       <div class="setting-group">
         <h3>Metadaten &amp; APIs</h3>
         <p>Dieser Bereich enthält die API-Felder für TMDb und Fanart.TV. Trakt wird separat über seinen eigenen Einstellungsbereich verbunden.</p>
+      </div>
+      <div class="setting-group">
+        <h3>Datenschutz &amp; Statistik</h3>
+        <p>Optionale Nutzungsstatistik aktivieren oder deaktivieren und Statistikstatus anzeigen. Neue Profile starten mit aktivierter Statistik. Technische Lebenszyklusdaten sind von Favoriten- und Wiedergabestand-Sync getrennt.</p>
       </div>
       <div class="setting-group">
         <h3>Wartung &amp; Support</h3>
@@ -876,27 +1240,45 @@
         <p>Unter <strong>Netzwerk &amp; Cache</strong> liegen HTTP-Timeout, Cloudflare-DNS-over-HTTPS, Cachezeit, RAM-Cache und Cache-Aufräumintervall. Die Entwickleroptionen enthalten nur interne Schalter und werden im normalen Betrieb nicht benötigt.</p>
       </div>
     </section>
-
-    <section id="werkzeuge" class="panel manual-section">
+    <section class="panel manual-section" id="werkzeuge">
       <p class="section-kicker">Werkzeuge</p>
-      <h2>Support, Resolver und Direktwiedergabe</h2>
+      <h2>Werkzeuge, Systemcheck und Support</h2>
       <h3>Support-Informationen</h3>
       <p>Die Support-Informationen helfen beim Nachvollziehen von Version, Plattform und relevanten Add-on-Einstellungen. Sie sind nützlich, wenn ein Fehler reproduzierbar gemeldet werden soll.</p>
       <p>Angezeigt werden unter anderem Kodi-Version, Plattform, freier Speicher, aktiver Skin, xVAULT-Version, Installationsquelle, ResolveURL-Status und die von Kodi gemeldeten DNS-Server.</p>
       <h3>Übersicht der Werkzeuge</h3>
-      <ul><li><strong>Einstellungen:</strong> xVAULT-Einstellungen öffnen, Anbieter-Zugänge verwalten und ResolveURL-Einstellungen (erweitert).</li><li><strong>Updates und Version:</strong> Version und Originalstatus anzeigen, nach Updates suchen, Update-Kanal wählen sowie xVAULT nach Bestätigung aktualisieren oder reparieren.</li><li><strong>Hilfe und Problembehebung:</strong> System- und Supportinformationen anzeigen, Einstellungen auf Fehler prüfen und ein Diagnosepaket erstellen und nach Bestätigung hochladen.</li></ul>
+      <ul>
+        <li><strong>Einstellungen:</strong> xVAULT-Einstellungen öffnen, Anbieter-Zugänge verwalten und ResolveURL-Einstellungen (erweitert).</li>
+        <li><strong>Updates und Version:</strong> Version und Originalstatus anzeigen, nach Updates suchen, Update-Kanal wählen sowie xVAULT nach Bestätigung aktualisieren oder reparieren.</li>
+        <li><strong>Hilfe und Problembehebung:</strong> System- und Supportinformationen anzeigen, Einstellungen auf Fehler prüfen und ein Diagnosepaket erstellen und nach Bestätigung hochladen.</li>
+      </ul>
       <p>Die Einträge zeigen Beschreibungen, den aktuellen Update-Kanal und den Status der Anbieter-Zugänge. Der bisherige Hauptmenüeintrag „Stream-URL abspielen“ entfällt.</p>
       <h3>Supportpaket erstellen</h3>
       <p>Das Supportpaket ist für reproduzierbare Fehler gedacht. xVAULT erstellt eine ZIP-Datei mit Diagnoseinformationen, zeigt vor dem Upload eine Inhaltsübersicht an und löscht die lokale ZIP-Datei nach Abschluss oder Abbruch wieder.</p>
       <table class="manual-table">
         <thead>
-          <tr><th>Enthalten</th><th>Nicht enthalten</th></tr>
+          <tr>
+            <th>Enthalten</th>
+            <th>Nicht enthalten</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Add-on-, Kodi-, Python- und Abhängigkeitsversionen.</td><td>Vollständige lokale Datenbanken, Favoriteninhalte oder Suchverläufe.</td></tr>
-          <tr><td>Redigierte xVAULT-Einstellungen.</td><td>Passwörter, Tokens, API-Schlüssel, Cookies und private Eingaben.</td></tr>
-          <tr><td>xVAULT-bezogene Kodi-Logzeilen und relevante Folgezeilen nach Fehlern.</td><td>Screenshots, Downloads, Cacheinhalte und vollständige Kodi-Systemlogs.</td></tr>
-          <tr><td>Dateiliste mit Größen und SHA256 für Add-on-Quelldateien.</td><td>Persönliche lokale Ordnerpfade in Klarform.</td></tr>
+          <tr>
+            <td>Add-on-, Kodi-, Python- und Abhängigkeitsversionen.</td>
+            <td>Vollständige lokale Datenbanken, Favoriteninhalte oder Suchverläufe.</td>
+          </tr>
+          <tr>
+            <td>Redigierte xVAULT-Einstellungen.</td>
+            <td>Passwörter, Tokens, API-Schlüssel, Cookies und private Eingaben.</td>
+          </tr>
+          <tr>
+            <td>xVAULT-bezogene Kodi-Logzeilen und relevante Folgezeilen nach Fehlern.</td>
+            <td>Screenshots, Downloads, Cacheinhalte und vollständige Kodi-Systemlogs.</td>
+          </tr>
+          <tr>
+            <td>Dateiliste mit Größen und SHA256 für Add-on-Quelldateien.</td>
+            <td>Persönliche lokale Ordnerpfade in Klarform.</td>
+          </tr>
         </tbody>
       </table>
       <p>Als Upload-Dienste stehen je nach Einstellung filebin.net, file.io oder 0x0.st zur Verfügung. Die Ablaufzeit kann auf 1 Tag, 7 Tage oder 14 Tage gesetzt werden. Nach erfolgreichem Upload zeigt xVAULT eine Service-ID beziehungsweise Kurz-URL an.</p>
@@ -906,34 +1288,118 @@
       <p>Die Resolver-Einstellungen betreffen Hosterauflösung und Wiedergabevorbereitung. Wenn einzelne Hoster nicht funktionieren, sollte dort geprüft werden, ob der Resolver aktiv und aktuell ist.</p>
       <h3>Einstellungen zurücksetzen</h3>
       <p>Das Zurücksetzen der Einstellungen erhält wichtige Kontenwerte und API-bezogene Eingaben, löscht aber die eigentliche Einstellungsdatei und lädt das Profil neu. Diese Funktion ist vor allem hilfreich, wenn ein beschädigtes Profil merkwürdige Anzeige- oder Auswahlfehler verursacht.</p>
+      <h3 id="systemcheck">Verständlicher Systemcheck</h3>
+      <p><strong>Mein xVAULT &gt; Systemcheck</strong> und <strong>Werkzeuge &gt; Hilfe und Problembehebung &gt; Systemcheck und passende Hilfen</strong> zeigen Updatezustand, Originalstatus, Geräte-Sync mit ausstehenden Änderungen und Konflikten, erforderliche Abhängigkeiten und Visuals-Verfügbarkeit. Aktionen führen zur passenden Prüfung oder Reparatur; Installationen benötigen die jeweils vorgesehene Bestätigung.</p>
+      <p><strong>Dienste-Erreichbarkeit jetzt prüfen</strong> startet eine ausdrücklich angeforderte Hintergrundprüfung von Update-Server, Sync-API, TMDb und Radio Browser mit kurzen Zeitlimits. Gespeicherte Ergebnisse sind keine dauerhafte Verfügbarkeitsgarantie. Das bloße Öffnen der Übersicht startet diese Netzprüfung nicht.</p>
+      <h3>Wiedergabedaten statt komplettes Profil zurücksetzen</h3>
+      <p>Für störende Weiterschauen-Einträge oder falsche Positionen <a class="plain-link" href="#wiedergabedaten">Wiedergabedaten verwalten</a> verwenden. Für beschädigtes XML <strong>Einstellungen auf Fehler prüfen …</strong> nutzen. Ein vollständiger Einstellungsreset ist eine separate ältere Aktion und gehört nicht zu den regulären Einträgen des aktuellen Werkzeuge-Menüs.</p>
+      <h3>Uploadfehler und Ablaufzeit</h3>
+      <p>Meldet der gewählte Upload-Dienst HTTP 507, unter <strong>Wartung &amp; Support &gt; Support-Upload-Dienst</strong> einen anderen Dienst wählen oder später erneut versuchen. Der Upload geht an den ausgewählten externen Dienst; eine solche Antwort beweist keinen lokalen Speicherfehler. Es wird nicht automatisch an weitere Dienste hochgeladen.</p>
+      <p>Die gewählte Ablaufzeit wird nur im Umfang der jeweiligen Dienst-Schnittstelle übergeben. Filebin erhält in der aktuellen Implementierung keine eigene Ablaufvorgabe; dort gilt die serverseitige Aufbewahrung. File.io wird als einmaliger Download mit automatischer Löschung angefordert. Eine lokale Anzeige der gewünschten Frist garantiert keine identische Löschfrist bei jedem externen Dienst.</p>
     </section>
-
-    <section id="fehlerhilfe" class="panel manual-section">
+    <section class="panel manual-section" id="fehlerhilfe">
       <p class="section-kicker">Hilfe</p>
       <h2>Fehlerbehebung</h2>
       <table class="manual-table">
         <thead>
-          <tr><th>Problem</th><th>Prüfen</th></tr>
+          <tr>
+            <th>Problem</th>
+            <th>Prüfen</th>
+          </tr>
         </thead>
         <tbody>
-          <tr><td>Kodi zeigt keine Dateien im Repository</td><td>Repository-ZIP direkt installieren, URL <strong>https://xvault.repowork.de/repository.xvault.zip</strong> prüfen und sicherstellen, dass Kodi die Seite als Dateilisting erkennt.</td></tr>
-          <tr><td>Keine Film- oder Serienquellen</td><td>Indexseiten aktivieren, Scraper-Timeout erhöhen, alternative Schreibweise suchen und die bevorzugte Streamsprache auf Alle stellen.</td></tr>
-          <tr><td>Allgemeiner Fehler bei Serienwiedergabe</td><td>Aktuelle xVAULT-Version installieren und das Kodi-Log prüfen. Player-Startfehler werden als Playback-Startfehler protokolliert, wenn Metadaten oder Resolverdaten unvollständig sind.</td></tr>
-          <tr><td>Kodi beendet sich beim Öffnen von Serien, Staffeln oder nach einer Wiedergabe</td><td>Aktuelle xVAULT-Version installieren. xVAULT vermeidet direkte Kodi-Listenmanipulationen und stellt Positionen nur noch über abgesicherte Kodi-Fokusbefehle wieder her.</td></tr>
-          <tr><td>Autoplay startet falsche Sprache</td><td>Streamsprache nicht auf Alle verwenden, wenn Autoplay gewünscht ist. Bei Alle bewusst Dialog oder Verzeichnis auswählen.</td></tr>
-          <tr><td>LiveTV startet nicht</td><td>Senderliste aktualisieren, Preflight aktiv lassen, Puffergröße erhöhen und eine andere Wiedergabe-Engine testen.</td></tr>
-          <tr><td>LiveTV ruckelt</td><td>Puffergröße erhöhen, Netzwerk prüfen, FFmpeg Direct oder Kodi intern testen und instabile Sender später erneut laden.</td></tr>
-          <tr><td>EPG fehlt</td><td>EPG aktivieren, Cache aktualisieren und prüfen, ob für den Sender Programmdaten verfügbar sind.</td></tr>
-          <tr><td>Gesehen-Status wirkt verzögert</td><td>Zur Liste zurückkehren und Status-Aktualisierung aktiv lassen. Der Status wird aus Playcount und bekannten Episoden abgeleitet.</td></tr>
-          <tr><td>Synchronisation wirkt unvollständig</td><td>Anmeldung prüfen, manuell synchronisieren, danach Favoriten und Wiedergabestände erneut öffnen.</td></tr>
-          <tr><td>Standard-Aktion wird nicht übernommen</td><td>Einstellungen mit OK schließen, danach denselben Film oder dieselbe Folge neu starten. Bei Sprache Alle muss Dialog oder Verzeichnis gewählt werden.</td></tr>
-          <tr><td>Kodi meldet, dass plugin.video.xvault/settings.xml nicht geladen werden kann</td><td>xVAULT starten und die angebotene Reparatur ausführen oder unter Werkzeuge die Einstellungsprüfung öffnen. Die defekte Datei wird lokal gesichert und danach zurückgesetzt.</td></tr>
-          <tr><td>Kodi protokolliert CPythonInvoker-Cleanup-Warnungen nach xVAULT-Aufrufen</td><td>Aktuelle Version installieren. xVAULT erzeugt Kodi-Wrapper kontrolliert und gibt Fenster, Dialoge, Player, Playlists und Fortschrittsdialoge beim Add-on-Ende wieder frei.</td></tr>
-          <tr><td>Quelle lädt dauerhaft</td><td>Autoplay versucht weitere Quellen nach Timeout. Bei wiederholtem Hängen Dialog oder Verzeichnis wählen und einen anderen Hoster testen.</td></tr>
-          <tr><td>Serienfolge startet falsch</td><td>Bei abweichender Anbieter-Staffelung prüft xVAULT Episodentitel und Erstausstrahlung. Wenn es weiter falsch ist, Titel, Staffel, Folge und Anbieter im Fehlerbericht nennen.</td></tr>
-          <tr><td>SerienStream nicht erreichbar</td><td>DNS over HTTPS aktiv lassen, SerienStream-Domain nicht manuell auf alte Werte setzen und die Quelle später erneut prüfen.</td></tr>
-          <tr><td>Trakt verbindet nicht</td><td>Gerätecode neu starten, Code rechtzeitig auf trakt.tv/activate bestätigen und danach Trakt-Status anzeigen.</td></tr>
-          <tr><td>Supportpaket schlägt fehl</td><td>Anderen Upload-Dienst wählen, Netzwerk prüfen und sicherstellen, dass das requests-Modul installiert ist.</td></tr>
+          <tr>
+            <td>Kodi zeigt keine Dateien im Repository</td>
+            <td>Repository-ZIP direkt installieren, URL <strong>https://xvault.repowork.de/repository.xvault.zip</strong> prüfen und sicherstellen, dass Kodi die Seite als Dateilisting erkennt.</td>
+          </tr>
+          <tr>
+            <td>Keine Film- oder Serienquellen</td>
+            <td>Indexseiten aktivieren, Scraper-Timeout erhöhen, alternative Schreibweise suchen und die bevorzugte Streamsprache auf Alle stellen.</td>
+          </tr>
+          <tr>
+            <td>Allgemeiner Fehler bei Serienwiedergabe</td>
+            <td>Aktuelle xVAULT-Version installieren und das Kodi-Log prüfen. Player-Startfehler werden als Playback-Startfehler protokolliert, wenn Metadaten oder Resolverdaten unvollständig sind.</td>
+          </tr>
+          <tr>
+            <td>Kodi beendet sich beim Öffnen von Serien, Staffeln oder nach einer Wiedergabe</td>
+            <td>Aktuelle xVAULT-Version installieren. xVAULT vermeidet direkte Kodi-Listenmanipulationen und stellt Positionen nur noch über abgesicherte Kodi-Fokusbefehle wieder her.</td>
+          </tr>
+          <tr>
+            <td>Autoplay startet falsche Sprache</td>
+            <td>Streamsprache nicht auf Alle verwenden, wenn Autoplay gewünscht ist. Bei Alle bewusst Dialog oder Verzeichnis auswählen.</td>
+          </tr>
+          <tr>
+            <td>LiveTV startet nicht</td>
+            <td>Senderliste aktualisieren, Preflight aktiv lassen, Puffergröße erhöhen und eine andere Wiedergabe-Engine testen.</td>
+          </tr>
+          <tr>
+            <td>LiveTV ruckelt</td>
+            <td>Puffergröße erhöhen, Netzwerk prüfen, FFmpeg Direct oder Kodi intern testen und instabile Sender später erneut laden.</td>
+          </tr>
+          <tr>
+            <td>EPG fehlt</td>
+            <td>EPG aktivieren, Cache aktualisieren und prüfen, ob für den Sender Programmdaten verfügbar sind.</td>
+          </tr>
+          <tr>
+            <td>Gesehen-Status wirkt verzögert</td>
+            <td>Zur Liste zurückkehren und Status-Aktualisierung aktiv lassen. Der Status wird aus Playcount und bekannten Episoden abgeleitet.</td>
+          </tr>
+          <tr>
+            <td>Synchronisation wirkt unvollständig</td>
+            <td>Anmeldung prüfen, manuell synchronisieren, danach Favoriten und Wiedergabestände erneut öffnen.</td>
+          </tr>
+          <tr>
+            <td>Standard-Aktion wird nicht übernommen</td>
+            <td>Einstellungen mit OK schließen, danach denselben Film oder dieselbe Folge neu starten. Bei Sprache Alle muss Dialog oder Verzeichnis gewählt werden.</td>
+          </tr>
+          <tr>
+            <td>Kodi meldet, dass plugin.video.xvault/settings.xml nicht geladen werden kann</td>
+            <td>xVAULT starten und die angebotene Reparatur ausführen oder unter Werkzeuge die Einstellungsprüfung öffnen. Die defekte Datei wird lokal gesichert und danach zurückgesetzt.</td>
+          </tr>
+          <tr>
+            <td>Kodi protokolliert CPythonInvoker-Cleanup-Warnungen nach xVAULT-Aufrufen</td>
+            <td>Aktuelle Version installieren. xVAULT erzeugt Kodi-Wrapper kontrolliert und gibt Fenster, Dialoge, Player, Playlists und Fortschrittsdialoge beim Add-on-Ende wieder frei.</td>
+          </tr>
+          <tr>
+            <td>Quelle lädt dauerhaft</td>
+            <td>Autoplay versucht weitere Quellen nach Timeout. Bei wiederholtem Hängen Dialog oder Verzeichnis wählen und einen anderen Hoster testen.</td>
+          </tr>
+          <tr>
+            <td>Serienfolge startet falsch</td>
+            <td>Aktuelle Version und konkrete Quelle prüfen. Alternative Staffelzuordnungen benötigen eine eindeutige Episodenidentität; ein Upload-Datum allein reicht nicht. Titel, Staffel, Folge, Anbieter, Hoster und Sprache im Bericht nennen.</td>
+          </tr>
+          <tr>
+            <td>SerienStream nicht erreichbar</td>
+            <td>DNS over HTTPS aktiv lassen, SerienStream-Domain nicht manuell auf alte Werte setzen und die Quelle später erneut prüfen.</td>
+          </tr>
+          <tr>
+            <td>Trakt verbindet nicht</td>
+            <td>Gerätecode neu starten, Code rechtzeitig auf trakt.tv/activate bestätigen und danach Trakt-Status anzeigen.</td>
+          </tr>
+          <tr>
+            <td>Supportpaket schlägt fehl</td>
+            <td>Anderen Upload-Dienst wählen, Netzwerk prüfen und sicherstellen, dass das requests-Modul installiert ist.</td>
+          </tr>
+          <tr>
+            <td>GER-SUB oder ENG-SUB fehlt</td>
+            <td>Nightly 2026.12.07.2 verwenden und nach dem Update einmal neu suchen. Beide Varianten bleiben getrennt. Bei GER-SUB-Autoplay keine andere Sprache erwarten, wenn passende Quellen fehlen.</td>
+          </tr>
+          <tr>
+            <td>Signature fehlt oder erscheint wiederholt</td>
+            <td>Schnellstart &gt; Signature prüfen. Der Clip erscheint einmal je Kodi-Sitzung beim sichtbaren Öffnen des Hauptmenüs, sofern keine Medien laufen. Erneutes Öffnen startet ihn nicht; ein vollständiger Kodi-Neustart gibt ihn wieder frei.</td>
+          </tr>
+          <tr>
+            <td>Weiterschauen-Eintrag soll verschwinden</td>
+            <td>xVAULT-Kontextaktion zum Ausblenden oder Positionsreset nutzen. Für umfassende Änderungen Wiedergabedaten verwalten öffnen; nicht pauschal das gesamte Profil löschen.</td>
+          </tr>
+          <tr>
+            <td>Quellen werden erneut gesucht</td>
+            <td>Quellen-Cache und Webseiten-Cache unterscheiden. Versions-/Anbieterrevision, Filterwechsel oder vollständig unbrauchbare gespeicherte Treffer können eine erneute Suche verlangen.</td>
+          </tr>
+          <tr>
+            <td>Support-Upload meldet HTTP 507</td>
+            <td>Der ausgewählte Upload-Dienst hat den Upload abgelehnt. Anderen Dienst unter Wartung &amp; Support wählen oder später erneut versuchen; keine automatische Weitergabe an weitere Dienste.</td>
+          </tr>
         </tbody>
       </table>
       <h3>Systematisch eingrenzen</h3>
@@ -954,20 +1420,226 @@
         <li>Bei LiveTV den Sendernamen und die gewählte Wiedergabe-Engine nennen.</li>
         <li>Logauszüge nur ohne Passwörter, Tokens, API-Schlüssel oder private Eingaben weitergeben.</li>
       </ul>
-      <p>Fehler können über <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT/issues" data-umami-event="Handbuch Issues geöffnet">GitHub Issues</a> gemeldet werden.</p>
+      <p>Fehler können über <a class="plain-link" data-umami-event="Handbuch Issues geöffnet" href="https://github.com/mojomedia1812/xVAULT/issues">GitHub Issues</a> gemeldet werden.</p>
     </section>
-
-    <section id="datenschutz" class="panel manual-section">
+    <section class="panel manual-section" id="datenschutz">
       <p class="section-kicker">Datenschutz</p>
       <h2>Konto-, Sync- und Supportdaten</h2>
       <p>Die xVAULT-Synchronisation speichert für Favoriten-Backup und Wiedergabestände die E-Mail-Adresse, einen Zugangsschlüssel, Favoritendaten und Wiedergabestände. Das Kennwort wird nicht im Klartext gespeichert.</p>
       <p>Supportpakete werden erst nach Bestätigung hochgeladen. Vor dem Upload zeigt xVAULT an, welche Datei erzeugt wurde, welcher Dienst verwendet wird und welche Datenarten enthalten beziehungsweise ausgeschlossen sind.</p>
       <p>Bei Fehlermeldungen sollten Zugangsdaten, API-Schlüssel, Tokens, private Pfade, vollständige Stream-URLs und persönliche Eingaben nicht öffentlich gepostet werden. Wenn ein Supportpaket genutzt wird, reicht normalerweise die angezeigte Service-ID oder Kurz-URL.</p>
+      <h3>Optionale technische Nutzungsstatistik</h3>
+      <p>Unter <strong>Datenschutz &amp; Statistik &gt; Nutzungsstatistik aktivieren</strong> ist die technische Statistik abschaltbar. Neue Profile starten mit aktivierter Statistik. Erfasst werden technische Lebenszyklusdaten, Versionen, OS-/Geräteklasse und Sitzungszustand; keine Titel, Suchbegriffe, Stream-URLs, Favoriten, Zugangsdaten oder privaten Pfade. Die zufällige Installations-ID wird auf dem Server gehasht; der Heartbeat erfolgt etwa alle 30 Minuten.</p>
+      <p>Die öffentliche Website verwendet Umami für Seiten- und Downloadstatistik, respektiert Do Not Track und sammelt keine URL-Suchparameter. Dies ist von der Add-on-Nutzungsstatistik und dem Konto-Sync getrennt.</p>
     </section>
-
+    <section class="panel manual-section" id="historische-hinweise">
+      <p class="section-kicker">Historie</p>
+      <h2>Versionshinweise und frühere Beschreibungen</h2>
+      <p>Die aktuelle Fassung wurde am 07.12.2026 gegen Einstellungen, Navigation und Quelltext abgeglichen. Die folgenden Originalformulierungen bleiben zur Nachvollziehbarkeit erhalten. Sie sind ersetzt und keine Anleitung für den aktuellen Stand. Die jeweils verlinkten Kapitel enthalten die gültigen Beschreibungen.</p>
+      <p><a class="plain-link" href="../#versionshinweise">Chronologische Versionshinweise auf der Startseite</a> · <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT#versionshistorie">Vollständige chronologische Historie in der README</a></p>
+      <details class="legacy-note">
+        <summary>Updateprüfung im Hintergrund – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Wenn automatische Updates aktiv sind, prüft xVAULT beim Öffnen des Hauptmenüs, ob über das Repository eine neuere Version bereitsteht. Ist die automatische Prüfung deaktiviert, bleibt die Installation unverändert, bis Kodi oder der Nutzer manuell aktualisiert.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#updates">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Standard-Aktion ohne veraltete Enum-Anleitung – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Die Einstellung wird beim normalen Start von Filmen und Folgen zuerst aus Kodis aktuellem Add-on-Setting gelesen; die Profil-Datei dient als Rückfall. Alte Favoriten oder externe Wiedergabe-Links können dadurch nicht mehr unbemerkt einen früher gespeicherten Autoplay-Wert erzwingen. Die Auswahl nutzt Kodis native Enum-Speicherung, versteht alte Textwerte weiterhin und wird bei Plugin-Aufrufen automatisch migriert, damit Änderungen aus den Add-on-Einstellungen auch aus einer aktiven Favoriten- oder Folgenliste heraus für die nächste Wiedergabe gelten.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#wiedergabe">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Änderung der Standard-Aktion aus Listen – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Wenn Einstellungen aus einer aktiven Liste heraus geöffnet werden, liest xVAULT die neue Standard-Aktion beim nächsten Start frisch ein. Dadurch greifen Änderungen wie Dialog, Verzeichnis oder Autoplay sofort für die nächste Film- oder Episodenwiedergabe.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#hauptmenue">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Auswahldialog in der Einstellungsreferenz – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <li><strong>Standard-Aktion:</strong> Dialog, Verzeichnis oder Autoplay. Die aktuelle Einstellung gilt auch für ältere Favoriten und externe Wiedergabe-Links, nutzt Kodis native Enum-Speicherung mit automatischer Migration alter Textwerte und wird bei Streamsprache Alle automatisch vor Autoplay geschützt.</li>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#einstellungen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Prüfung und Installation unterscheiden – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <li><strong>Automatische Updates:</strong> Standardmäßig aktiv. Kann deaktiviert werden, wenn Updates manuell kontrolliert werden sollen.</li>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#updates">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Titelsuche und Quellensuche unterscheiden – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Die Filmsuche fragt die aktivierten Film-Indexseiten ab und zeigt passende Treffer in Kodi an. Bei Filmen mit mehreren Schreibweisen lohnt sich die Suche nach dem deutschen Titel, dem Originaltitel oder einer gekürzten Titelvariante.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#suche">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Radio ist auch im Release verfügbar – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Radio (Nightly)</td>
+                <td>Deutsche Radiosender nach Genre, Senderfamilie oder Votes, mit Kodi-Favoriten und Abstimmung.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#radio">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Titelsuche im Hauptmenü – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Suche Filme</td>
+                <td>Startet eine Filmsuche über die aktivierten Film-Indexseiten. Gesuchte Begriffe werden für spätere Wiederholung gespeichert.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#hauptmenue">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>AniWorld V2 und getrennte Untertitel – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>AniWorld.to ist als optionaler Serienanbieter eingebunden. Der Anbieter kann über die Indexseiten aktiviert oder deaktiviert werden und nutzt die Serien-/Episodenlogik von xVAULT mit Titelabgleich, Staffel-/Episodenpfaden und Sprachkennzeichnung. Untertitelvarianten wie Ger-Sub oder Eng-Sub werden nicht als deutsche oder englische Tonspur behandelt, sondern als unklare Sprache geführt.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>AnimeToast: Audio und Untertitel trennen – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>AnimeToast ist als eigener Serien-Scraper eingebunden. xVAULT wertet die WordPress-Suche, eindeutige Serienseiten, Ajax-Playerdaten und konkrete Einzel-Episodenlinks aus. Staffelbereichs-Container wie komplette Episodenblöcke werden nicht als einzelne Folge übernommen, weil sie sonst leicht auf den falschen Inhalt zeigen könnten. Ger-Dub wird als deutsche Tonspur geführt; Ger-Sub und Eng-Sub bleiben bewusst unklare Sprache, weil Untertitel keine Audio-Sprache sind.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Folgenzuordnung ohne Upload-Datum – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Einige Anbieter teilen Serien anders als TMDb, zum Beispiel in Parts statt in Staffeln. Wenn SerienStream oder AniWorld eine Folge unter der direkten SxxExx-Nummer nicht findet oder der Titel der gefundenen Anbieterfolge nicht passt, prüft xVAULT die verfügbaren Anbieter-Staffeln anhand von Episodentitel und Erstausstrahlung und übernimmt nur einen bestätigten Treffer. Der Episodentitel hat Vorrang; ein Datum wird nur als Rückfall genutzt, wenn es genau einen passenden Kandidaten gibt. Zusätzlich erkennt xVAULT Kapitelnummern und deutsche/englische Titelvarianten, damit gemischte Titel wie deutsche Folge plus englischer Originaltitel sauber zugeordnet werden.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Begrenzte Anbieter-Fallbacks – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Viele Scraper arbeiten mehrstufig. SerienStream versucht zuerst die IMDb-Suche, fällt bei fehlendem Treffer auf die Titelsuche zurück und prüft danach Episodentitel oder Erstausstrahlung, wenn eine Anbieterfolge nicht eindeutig zur angefragten Folge passt. Andere Anbieter nutzen vergleichbare Titel-, Domain-, API- oder Watch-URL-Rückfälle, damit einzelne Webseitenänderungen nicht sofort die komplette Quelle unbrauchbar machen.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Fehlersperren für einzelne Quellen – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Wenn eine konkrete Hoster-Auflösung hängt oder fehlschlägt, merkt xVAULT sich nur diese Provider-/Hoster-Kombination für kurze Zeit. Dadurch kann dieselbe Quelle beim nächsten Quellenwechsel übersprungen werden, während andere Anbieter und andere Hoster weiterhin normal nutzbar bleiben.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Anbietergruppen: OHA und Movie2k2 – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Filme &amp; Serien</td>
+                <td>Einschalten, Filmpalast, Filmo, Filmpro, HDFilme, FHDFilme, Huhu, KinoGer, KinoKiste, Kinox, KKiste, Megakino, MoFlix, Movie2k, Movie2k2, Movie4k, Nox, StreamCloud, StreamCloud Forum, TopStreamFilm und VixStream.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Movie2k2 nur für Filme – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Nur Filme</td>
+                <td>Cine.to, Filmfans, Netzkino und Internet Archive.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Linkbezogene Sperren im Quellenablauf – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Abspielen vorbereiten</td>
+                <td>Beim Start löst xVAULT die Quelle frisch auf, überspringt unbrauchbare HTML-Seiten und übergibt nur nutzbare Medienlinks an Kodi. Provider-/Hoster-Kombinationen, die gerade mit Timeout oder Resolverfehler aufgefallen sind, werden kurzzeitig übersprungen.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#quellen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>VIXSTREAM: historische Release-Angabe – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>VIXSTREAM-Quellen können HLS-Playlistadressen verwenden, die nicht wie klassische <strong>.m3u8</strong>-Dateien aussehen. xVAULT erkennt diese Playlistwege trotzdem als HLS und übergibt die nötigen Header an InputStream Adaptive. Ab Nightly <strong>2026.10.26.2</strong> erhält auch der separate Abruf des HLS-Entschlüsselungsschlüssels die Wiedergabe-Header passend zur Kodi-Version. Das behebt den unter Kodi 21 reproduzierten HTTP-403-Abbruch durch fehlende Schlüssel-Header. Der Release-Kanal steht auf <strong>2026.10.28.1</strong>; andere serverseitige Zugriffssperren können weiterhin eine Quelle unbrauchbar machen.</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#wiedergabe">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Eindeutige Überschrift des Updatekapitels – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Originalstatus und Updatekanaele</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#updates">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Name des Live-TV-Einstellungsbereichs – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>LiveTV</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#einstellungen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Getrennte Download- und Untertitel-Einstellungen – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <div class="setting-group">
+            <h3>Downloads / Untertitel</h3>
+            <p>Dieser Bereich steuert Downloadpfade, Untertitel, OpenSubtitles-Optionen und die Verbindung zu externen Download-Managern.</p>
+          </div>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#einstellungen">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Werkzeuge ohne entfernten Direktwiedergabe-Eintrag – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <p>Support, Resolver und Direktwiedergabe</p>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#werkzeuge">Kapitel öffnen</a>.</p>
+      </details>
+      <details class="legacy-note">
+        <summary>Fehlerhilfe zur Episodenidentität – ersetzt am 07.12.2026</summary>
+        <div class="legacy-content">
+          <table class="manual-table">
+            <tbody>
+              <tr>
+                <td>Serienfolge startet falsch</td>
+                <td>Bei abweichender Anbieter-Staffelung prüft xVAULT Episodentitel und Erstausstrahlung. Wenn es weiter falsch ist, Titel, Staffel, Folge und Anbieter im Fehlerbericht nennen.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Aktuelle Beschreibung: <a class="plain-link" href="#fehlerhilfe">Kapitel öffnen</a>.</p>
+      </details>
+    </section>
     <footer class="manual-footer">
-      <a class="plain-link" href="../" data-umami-event="Handbuch Startseite geöffnet">Zur xVAULT-Startseite</a>
-      <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT" data-umami-event="Handbuch GitHub Repo geöffnet">Quellcode auf GitHub</a>
+      <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur xVAULT-Startseite</a>
+      <a class="plain-link" data-umami-event="Handbuch GitHub Repo geöffnet" href="https://github.com/mojomedia1812/xVAULT">Quellcode auf GitHub</a>
       <span>Handbuch zu xVAULT 2026.12.07.1</span>
     </footer>
   </main>
