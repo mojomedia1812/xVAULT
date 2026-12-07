@@ -52,13 +52,14 @@
   </section>
   <!-- kodi-listing:end -->
   <main class="page">
-    <section class="hero">
+    <section id="versionen" class="hero">
       <img class="logo" src="assets/icon.png" alt="xVAULT">
       <div class="content">
         <p class="eyebrow">Kodi Video-Add-on</p>
         <h1>xVAULT</h1>
         <p class="lead">Filme, TV-Serien und LiveTV in Kodi durchsuchen und wiedergeben.</p>
 
+        <p class="channel-label">Stabiler Release</p>
         <div class="release">
           <span>Aktuelle Version</span>
           <strong>2026.12.07.1</strong>
@@ -69,7 +70,34 @@
         </a>
 
         <p class="fileinfo">ZIP-Datei · 16,0 MB</p>
+        <div class="nightly-download">
+          <p class="channel-label">Nightly-Kanal</p>
+          <p><strong>2026.12.07.2</strong> · GER-SUB und ENG-SUB gezielt auswählen</p>
+          <a class="plain-link" href="downloads/plugin.video.xvault-2026.12.07.2.zip" download data-umami-event="Nightly ZIP heruntergeladen">Nightly-ZIP herunterladen</a>
+          <a class="plain-link" href="#versionshinweise">Änderungen und Testnachweise</a>
+        </div>
       </div>
+    </section>
+
+    <nav class="page-nav" aria-label="Seiteninhalt">
+      <a href="#versionen">Aktuelle Versionen</a>
+      <a href="#installation">Installation</a>
+      <a href="#kompatibilitaet">Kompatibilität</a>
+      <a href="#nutzung">Nutzung und Funktionen</a>
+      <a href="#versionshinweise">Versionshistorie</a>
+      <a href="#hilfe">Hilfe und Projekt</a>
+    </nav>
+
+    <section id="installation" class="panel">
+      <h2>Installation in Kodi</h2>
+      <ol>
+        <li>Die Installations-ZIP über den roten Button herunterladen.</li>
+        <li>In Kodi <strong>Add-ons</strong> öffnen.</li>
+        <li><strong>Aus ZIP-Datei installieren</strong> auswählen.</li>
+        <li>Die heruntergeladene Datei auswählen.</li>
+        <li>xVAULT legt beim ersten Start automatisch das xVAULT-Repository in Kodi an.</li>
+      </ol>
+      <p class="hint">Die ZIP-Datei nicht vorher entpacken.</p>
     </section>
 
     <section class="panel repo-panel">
@@ -107,9 +135,27 @@
       </dl>
     </section>
 
-    <section class="panel compatibility-panel">
+    <section class="panel checksum">
+      <h2>Dateiprüfung</h2>
+      <p>SHA-256</p>
+      <p class="checksum-caption">Für die Installations-ZIP des stabilen Releases 2026.12.07.1.</p>
+      <code>44A610C916E17C8278E76696598BDC8635603445EE0747B3503B00282DE66724</code>
+    </section>
+
+    <section class="panel archive">
+      <h2>Vorherige Versionen</h2>
+      <ul class="archive-list">
+        <!-- previous-downloads:start -->
+        <li><a href="downloads/plugin.video.xvault-2026.12.02.1.zip" download data-umami-event="Vorherige Version heruntergeladen">Version 2026.12.02.1 herunterladen</a><span>15,9 MB</span></li>
+        <li><a href="downloads/plugin.video.xvault-2026.11.18.1.zip" download data-umami-event="Vorherige Version heruntergeladen">Version 2026.11.18.1 herunterladen</a><span>15,9 MB</span></li>
+        <!-- previous-downloads:end -->
+      </ul>
+    </section>
+
+    <section id="kompatibilitaet" class="panel compatibility-panel">
       <p class="section-kicker">Kompatibilität</p>
       <h2>Kodi 22 RC1 bestätigt</h2>
+      <p class="context-note">Historischer Testnachweis vom 11.10.2026. Die Prüfungen späterer Versionen stehen in der Versionshistorie.</p>
       <p>
         xVAULT <strong>2026.10.11.1</strong> wurde am 11.10.2026 mit Kodi
         <strong>22.0-RC1 (Piers)</strong> im lokalen Windows-Kodi-Profil getestet.
@@ -121,9 +167,40 @@
       </a>
     </section>
 
-    <section class="panel update-panel">
+    <section id="nutzung" class="panel">
+      <p class="section-kicker">Wissensdatenbank</p>
+      <h2>xVAULT Handbuch</h2>
+      <p>
+        Das Handbuch beschreibt Installation, Hauptmenü, Suche, Quellen, Wiedergabe,
+        Synchronisation, Trakt, LiveTV, Downloads, Untertitel, Werkzeuge,
+        Einstellungen und Fehlerhilfe.
+      </p>
+      <a class="plain-link" href="handbuch/" data-umami-event="Handbuch geöffnet">Handbuch öffnen</a>
+    </section>
+
+    <section class="panel feature-panel" aria-labelledby="funktionen">
+      <p class="section-kicker">Funktionen</p>
+      <h2 id="funktionen">Die Bereiche von xVAULT</h2>
+      <div class="feature-grid">
+        <div><h3>Filme und Serien</h3><p>Suche, Collections, Quellenauswahl, Sprachfilter und Autoplay.</p></div>
+        <div><h3>Mein xVAULT</h3><p>Weiterschauen, nächste Folgen, Serien-Radar sowie Favoriten und Geräte-Sync.</p></div>
+        <div><h3>Radio und LiveTV</h3><p>Sender, Genres, Senderfamilien, Radiofavoriten und xVAULT-Visuals für unterstützte Systeme.</p></div>
+        <div><h3>Werkzeuge und Hilfe</h3><p>Einstellungen, Updates und Originalstatus, Systemcheck und Diagnose.</p></div>
+      </div>
+      <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT#funktionen" data-umami-event="GitHub Funktionsübersicht geöffnet">Vollständige Funktionsübersicht in der README</a>
+    </section>
+
+    <section id="versionshinweise" class="version-history" aria-labelledby="historie-titel">
+      <header class="section-heading">
+        <p class="section-kicker">Versionshistorie</p>
+        <h2 id="historie-titel">Änderungen und Testnachweise</h2>
+        <p>Neueste Version zuerst. Angaben zu damaligen Versionsständen und Funktionen beschreiben den jeweiligen historischen Stand. Die aktuellen Downloads stehen oben auf dieser Seite.</p>
+        <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT#versionshistorie" data-umami-event="GitHub Versionshistorie geöffnet">Vollständige Versionshistorie in der README</a>
+      </header>
+    <section id="version-2026-12-07-2" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge nightly">Nightly</span><time datetime="2026-12-07">07.12.2026</time></div>
       <p class="section-kicker">Nightly 2026.12.07.2</p>
-      <h2>GER-SUB und ENG-SUB gezielt auswählen</h2>
+      <h3>GER-SUB und ENG-SUB gezielt auswählen</h3>
       <ul class="update-list">
         <li>AniWorld erhält deutsche und englische Untertitelvarianten gleichzeitig, auch beim selben Hoster. Die Dublettenprüfung berücksichtigt genaue Link-ID und Untertitelsprache.</li>
         <li>Neue Sprachauswahl: Deutsch untertitelt (GER-SUB) und Englisch untertitelt (ENG-SUB). Bestehende Audio-Sprachwerte bleiben erhalten; Ton und Untertitel werden getrennt geführt.</li>
@@ -136,9 +213,11 @@
     </section>
 
     <!-- release-notes:start -->
-    <section class="panel update-panel">
+
+    <section id="version-2026-12-07-1" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge release">Release</span><time datetime="2026-12-07">07.12.2026</time></div>
       <p class="section-kicker">Neu in 2026.12.07.1</p>
-      <h2>Wiedergabe, AniWorld und Updates verbessert</h2>
+      <h3>Wiedergabe, AniWorld und Updates verbessert</h3>
       <ul class="update-list">
         <li>Stabiler Release mit dem freigegebenen Funktionsstand der Nightly 2026.12.06.2. Der funktionale Programmcode bleibt unverändert; alle folgenden Korrekturen seit Release 2026.12.02.1 sind enthalten.</li>
         <li>Mein xVAULT: Folgen und Specials mit demselben Serienkontext wie die reguläre Suche fortsetzen. Persönliche Einträge für Quellenlisten nicht vorzeitig als sofort abspielbare Videos markieren; gespeicherte Positionen und Quellenwahl bleiben erhalten.</li>
@@ -152,9 +231,10 @@
       <p>151 automatische Tests bestanden. Der Programmcode entspricht bytegenau der freigegebenen Nightly 2026.12.06.2. Die dokumentierten Live-Prüfungen im lokalen Windows-Kodi bleiben die Funktionsabnahme; das Release-Paket wurde zusätzlich lokal auf Installation, Originalstatus und Menüstart geprüft. Keine erneuten vollständigen Wiedergabetests aller Hoster und kein neuer Fire-TV-/webOS-Test für diese Promotion.</p>
     </section>
 
-    <section class="panel update-panel">
+    <section id="version-2026-12-02-1" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge release">Release</span><time datetime="2026-12-02">02.12.2026</time></div>
       <p class="section-kicker">Neu in 2026.12.02.1</p>
-      <h2>JD2, Signature und AniWorld verbessert</h2>
+      <h3>JD2, Signature und AniWorld verbessert</h3>
       <ul class="update-list">
         <li>Stabiler Release mit dem freigegebenen Funktionsstand der Nightly 2026.12.01.4 aus Commit 6d96cae. Enthält alle folgenden Korrekturen seit Release 2026.11.18.1; der Nightly-Kanal bleibt unabhängig.</li>
         <li>JDownloader 2: Paketnamen aus Filmtitel und bekanntem Jahr oder Serientitel mit SxxExx bilden, ergänzt um bekannte Quellenqualität. Metadaten über den Quellenkontext erhalten; fehlende Werte nicht erfinden.</li>
@@ -166,9 +246,10 @@
       </ul>
     </section>
 
-    <section class="panel update-panel">
+    <section id="version-2026-10-28-1" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge release">Release</span><time datetime="2026-10-28">28.10.2026</time></div>
       <p class="section-kicker">Neu in 2026.10.28.1</p>
-      <h2>Änderungen im Überblick</h2>
+      <h3>Änderungen im Überblick</h3>
       <ul class="update-list">
         <li>Radio Browser: deutsche Sender, Genres und Senderfamilien, Suche, Votes mit bestätigter Abstimmung, Qualitätsvarianten und sichere Dublettenerkennung.</li>
         <li>Schnellere Radio-Menüs durch vorbereitete Indizes, Kodi-Verzeichnis-Cache, Offscreen-ListItems und Seiten mit bis zu 250 Sendern.</li>
@@ -181,9 +262,10 @@
       </ul>
     </section>
 
-    <section class="panel update-panel">
+    <section id="version-2026-10-26-1" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge release">Release</span><time datetime="2026-10-26">26.10.2026</time></div>
       <p class="section-kicker">Neu in 2026.10.26.1</p>
-      <h2>Änderungen im Überblick</h2>
+      <h3>Änderungen im Überblick</h3>
       <ul class="update-list">
         <li>VIXSTREAM: Wiedergabe-Header auch beim separaten HLS-Schluesselabruf passend zur Kodi-Version uebergeben. Das behebt den reproduzierten HTTP-403-Abbruch bei Die Monkees unter Kodi 21.3 / InputStream Adaptive 21.5.25.</li>
         <li>Automatische Updates behandeln hoehere Versionen im ausgewaehlten Kanal auch nach einem Kanalwechsel als Vorwaertsupdate. Echte Rueckwechsel und Reparaturen bleiben bestaetigungspflichtig.</li>
@@ -192,9 +274,10 @@
       </ul>
     </section>
 
-    <section class="panel update-panel">
+    <section id="version-2026-10-24-1" class="panel update-panel">
+      <div class="version-meta"><span class="channel-badge release">Release</span><time datetime="2026-10-24">24.10.2026</time></div>
       <p class="section-kicker">Neu in 2026.10.24.1</p>
-      <h2>Änderungen im Überblick</h2>
+      <h3>Änderungen im Überblick</h3>
       <ul class="update-list">
         <li>Neue Domain https://xvault.repowork.de/ und getrennte Release-/Nightly-Kanaele.</li>
         <li>Signierte Dateireferenzen und SHA-256-Pruefung des installierten Pakets bei jedem Hauptstart. Versions- und Supportstatus sichtbar.</li>
@@ -202,20 +285,11 @@
         <li>MoFlix: Colony (2026) wird nicht mehr durch The Colony (2013) ersetzt.</li>
       </ul>
     </section>
-    <!-- release-notes:end -->
 
-    <section class="panel">
-      <p class="section-kicker">Wissensdatenbank</p>
-      <h2>xVAULT Handbuch</h2>
-      <p>
-        Das Handbuch beschreibt Installation, Hauptmenü, Suche, Quellen, Wiedergabe,
-        Synchronisation, Trakt, LiveTV, Downloads, Untertitel, Werkzeuge,
-        Einstellungen und Fehlerhilfe.
-      </p>
-      <a class="plain-link" href="handbuch/" data-umami-event="Handbuch geöffnet">Handbuch öffnen</a>
+    <!-- release-notes:end -->
     </section>
 
-    <section class="panel">
+    <section id="hilfe" class="panel">
       <p class="section-kicker">Feedback</p>
       <h2>Fehler melden oder Verbesserung vorschlagen</h2>
       <p>
@@ -224,6 +298,7 @@
       </p>
       <a class="plain-link" href="https://github.com/mojomedia1812/xVAULT/issues" data-umami-event="Issues geöffnet">GitHub Issues öffnen</a>
     </section>
+
     <section class="panel tribute-panel">
       <p class="section-kicker">Herkunft und Dank</p>
       <h2>xVAULT</h2>
@@ -249,34 +324,6 @@
         <p>Danke für eure Arbeit.</p>
       </div>
       <p>xVAULT blickt nach vorn, ohne zu vergessen, worauf es aufbaut.</p>
-    </section>
-
-    <section class="panel">
-      <h2>Installation in Kodi</h2>
-      <ol>
-        <li>Die Installations-ZIP über den roten Button herunterladen.</li>
-        <li>In Kodi <strong>Add-ons</strong> öffnen.</li>
-        <li><strong>Aus ZIP-Datei installieren</strong> auswählen.</li>
-        <li>Die heruntergeladene Datei auswählen.</li>
-        <li>xVAULT legt beim ersten Start automatisch das xVAULT-Repository in Kodi an.</li>
-      </ol>
-      <p class="hint">Die ZIP-Datei nicht vorher entpacken.</p>
-    </section>
-
-    <section class="panel checksum">
-      <h2>Dateiprüfung</h2>
-      <p>SHA-256</p>
-      <code>44A610C916E17C8278E76696598BDC8635603445EE0747B3503B00282DE66724</code>
-    </section>
-
-    <section class="panel archive">
-      <h2>Vorherige Versionen</h2>
-      <ul class="archive-list">
-        <!-- previous-downloads:start -->
-        <li><a href="downloads/plugin.video.xvault-2026.12.02.1.zip" download data-umami-event="Vorherige Version heruntergeladen">Version 2026.12.02.1 herunterladen</a><span>15,9 MB</span></li>
-        <li><a href="downloads/plugin.video.xvault-2026.11.18.1.zip" download data-umami-event="Vorherige Version heruntergeladen">Version 2026.11.18.1 herunterladen</a><span>15,9 MB</span></li>
-        <!-- previous-downloads:end -->
-      </ul>
     </section>
 
     <footer>

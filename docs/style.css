@@ -374,6 +374,152 @@ footer a {
   color: #ccc;
 }
 
+/* Landing-page structure; scoped to keep the handbook and repository listings intact. */
+.page > [id] {
+  scroll-margin-top: 24px;
+}
+
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 28px;
+}
+
+.page-nav a {
+  padding: 10px 14px;
+  border: 1px solid #383838;
+  border-radius: 10px;
+  background: #121212;
+  color: #e8e8e8;
+  font-size: .9rem;
+  text-decoration: none;
+}
+
+.page-nav a:hover {
+  border-color: #ff6672;
+  background: #251619;
+}
+
+.page a:focus-visible {
+  outline: 2px solid #ff8791;
+  outline-offset: 4px;
+}
+
+.channel-label {
+  margin: 0 0 8px;
+  color: #ff8791;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.nightly-download {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #383838;
+  color: #cfcfcf;
+  line-height: 1.5;
+}
+
+.nightly-download p {
+  margin: 0;
+}
+
+.nightly-download .plain-link {
+  width: fit-content;
+  font-size: .9rem;
+}
+
+.checksum .checksum-caption,
+.compatibility-panel .context-note {
+  margin-bottom: 12px;
+  color: #a7a7a7;
+  font-size: .9rem;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.feature-grid h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.version-history {
+  margin-top: 40px;
+}
+
+.section-heading {
+  padding: 0 8px;
+}
+
+.section-heading h2 {
+  margin: 8px 0 14px;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+}
+
+.section-heading p {
+  max-width: 48rem;
+  color: #cfcfcf;
+  line-height: 1.7;
+}
+
+.section-heading .plain-link {
+  display: inline-block;
+  margin-top: 4px;
+}
+
+.version-history .update-panel h3 {
+  margin: 0 0 16px;
+  font-size: 1.35rem;
+  line-height: 1.35;
+}
+
+.version-history .update-panel {
+  scroll-margin-top: 24px;
+}
+
+.version-history .update-list + p {
+  margin-top: 20px;
+}
+
+.version-history .secondary-download {
+  margin-top: 20px;
+}
+
+.version-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: #aaa;
+  font-size: .82rem;
+}
+
+.channel-badge {
+  padding: 4px 10px;
+  border: 1px solid #697b62;
+  border-radius: 999px;
+  background: #1d281b;
+  color: #c4e6b7;
+  font-weight: 700;
+}
+
+.channel-badge.nightly {
+  border-color: #846b9c;
+  background: #271f32;
+  color: #e0c3fb;
+}
+
 @media (max-width: 720px) {
   .page {
     padding-top: 24px;
@@ -401,5 +547,14 @@ footer a {
   .repo-links div {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .page-nav a {
+    flex: 1 1 140px;
+    text-align: center;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
   }
 }
