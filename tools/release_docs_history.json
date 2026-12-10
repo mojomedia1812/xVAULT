@@ -1,6 +1,17 @@
 {
   "schema": 1,
   "entries": {
+    "readme:Nightly 2026.12.10.2": {
+      "text": {
+        "2ab400e0ec4f4ca2155058bb14e4dee733075a4a531d6c871312b7089d19ba7b": 1,
+        "86505448ea72dbba9e77de3323c28456ee741c1ef53aea6f2c5cd9553e13fbf8": 1,
+        "0f2e5c1089b28e3712aefdc28b8b6a3a6aa14b04884ff353894719238212143e": 1,
+        "b17ff424a36e8fd1930e283beeb45b78a696de6d3975685a76a5dc9a767e5938": 1,
+        "217568605df2c8ecf8dd8b981ab0980bb94c42ff6b8f9b8aaa56f377117e6966": 1,
+        "d5299893926c19e25a58d9d2c455c3b7b2beed7f41e436031725689344dc09f7": 1
+      },
+      "links": {}
+    },
     "readme:Nightly 2026.12.07.2": {
       "text": {
         "ea7322daae2f812f630ce58ae9b8937eac16d138a1fbab2fd9ebcdd992ffc0e3": 1
@@ -197,6 +208,27 @@
       },
       "links": {}
     },
+    "page:2026-12-10-2": {
+      "text": {
+        "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
+        "f058cbf8377b1d9a0722659f1384a38651d2d699fcb15f2bded1c62986abe2e4": 1,
+        "9d2d4325bf550f561b92888d8fc610408eceeb7158e4e88d804a1e6fb5ee2e61": 1,
+        "5f20ddd1e7819e0566c6e25ac5b14fd798eae5460bb107ba24d293fca5454987": 1,
+        "1b93edd449b4d77119a49814290e639f4b4338f8a372b67b9a03724b58829da1": 1,
+        "d37bd5953117d2202eec9cc5e6b2210a880152a60521498f9f077d3704b0df0e": 1,
+        "cb9c9fc3cb8b82c5571017900a422d2761ec4442d5e0ab6c7a9f545d517747ba": 1,
+        "dfced7c40deb23a193c7ed40db6c551c0d23d9457d7840293bf7152470fef873": 1,
+        "f4e136da804efcc3fa972dd1dc3ecf02b4d6da27a91992e152a000612bfe8f66": 1,
+        "e253aab66b03e9d8ff3de323e2b9c2c12b37cb177abda7f0089f2da2cc2f40e9": 1,
+        "0686f780f28106220757c47b28cf5d0b22124c4dfbb216c352f9da9d800e68c3": 1,
+        "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+      },
+      "links": {
+        "downloads/plugin.video.xvault-2026.12.10.2.zip": 1,
+        "downloads/plugin.video.xvault-2026.12.10.2.zip.sha256": 1
+      }
+    },
     "page:2026-12-07-2": {
       "text": {
         "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
@@ -209,7 +241,10 @@
         "3f39029674902a264f78505c317cbd007bf655bef4d1f9af8ca1e3186237287f": 1,
         "ab53fa8146badbd9052c2cd542629fc39609eb02f742bebaccfbc89336226127": 1,
         "b3f832a7328ffb3780617bd0385d641104dddfea4540329aef202734f1a1d4c5": 1,
-        "bbf5f313f4dee3792aedef8e2f79cb68c40cbc8a625348ba6041318a3e112d1a": 1
+        "bbf5f313f4dee3792aedef8e2f79cb68c40cbc8a625348ba6041318a3e112d1a": 1,
+        "c0e29f208e943e75d02938c5d962eb64776698504d7f57ef707e3502471f8027": 1,
+        "c4551ec87b887d3a2429f90065f52c4c711f7fec0303423e339123766d8fb01f": 1,
+        "0d34d318f9f05ccd52e126d7850bf2830853dca53867e84ace945266d6e25028": 1
       },
       "links": {
         "downloads/plugin.video.xvault-2026.12.07.2.zip": 1
@@ -570,6 +605,26 @@
       "links": {
         "#fehlerhilfe": 1
       }
+    },
+    "manual:96208726ce9b7453f1b77a745dc010fe6de24961757a636677feab880a4d8596": {
+      "text": {
+        "96208726ce9b7453f1b77a745dc010fe6de24961757a636677feab880a4d8596": 1,
+        "bb99c7098aed26773483746927ef2f7dd3a8cfb18adb39d7fefee9bacbeff4b1": 1,
+        "7d1d9e58130ac7e3cb8382d48060a19c1e7b7b1948d0016a437acf983cfe1944": 1,
+        "ef9d013e434e3de5f292c93a7339600c87d3528133edef3625d55058b2eb81d1": 1,
+        "482046737bc743308b816722eb480455416419fd8665e38f6ddc8f25345ab0ca": 1,
+        "f17c48e4ed77c0dcaacdf1b5618d07348557a7c01a993c6b667276466b0b0ec6": 1
+      },
+      "links": {}
+    },
+    "manual:c915b076da59d4f46a1b653a858f59b4ee159daff0f6c2813c053289e2ebc49f": {
+      "text": {
+        "c915b076da59d4f46a1b653a858f59b4ee159daff0f6c2813c053289e2ebc49f": 1,
+        "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
+        "8ad81d01990f2c39d1395a1ee1314a5ba91a341b843e6487e5ca8e1efd369f1c": 1,
+        "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
+      },
+      "links": {}
     }
   }
 }

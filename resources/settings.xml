@@ -19,8 +19,8 @@
 
     <category label="Mein xVAULT">
         <setting id="personal.display" type="enum" label="Persönlichen Startbereich anzeigen" values="Aus|Nur Mein xVAULT|Mit Startseiten-Vorschau" default="1" />
-        <setting id="personal.continue" type="bool" label="Weiterschauen anzeigen" default="true" />
-        <setting id="personal.next" type="bool" label="Nächste Serienfolgen anzeigen" default="true" />
+        <setting id="personal.continue" type="bool" label="Filme fortsetzen anzeigen" default="true" />
+        <setting id="personal.next" type="bool" label="Serien fortsetzen anzeigen" default="true" />
         <setting id="personal.radar" type="bool" label="Serien-Radar anzeigen" default="true" />
         <setting id="personal.radio" type="bool" label="Radioverlauf und Radiofavoriten anzeigen" default="true" />
         <setting type="action" label="Wiedergabedaten verwalten" action="ActivateWindow(Videos,plugin://plugin.video.xvault/?action=playbackManage,return)" />

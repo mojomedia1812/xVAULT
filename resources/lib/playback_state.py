@@ -91,7 +91,7 @@ def context_items(meta):
         return []
     actions = [('Als gesehen markieren · xVAULT', 'watched'), ('Als ungesehen markieren · xVAULT', 'unwatched')]
     if meta['mediatype'] in ('movie', 'episode'):
-        actions += [('Aus Weiterschauen ausblenden (Position behalten)', 'hide'), ('Wiedergabeposition zurücksetzen …', 'reset')]
+        actions += [('Aus Fortsetzen ausblenden (Position behalten)', 'hide'), ('Wiedergabeposition zurücksetzen …', 'reset')]
     return [(label, 'RunPlugin(plugin://plugin.video.xvault/?%s)' % urlencode(
         {'action': 'playbackAction', 'operation': op, 'sysmeta': json.dumps(meta)})) for label, op in actions]
 

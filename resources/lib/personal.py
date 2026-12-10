@@ -94,19 +94,40 @@ def progress_items():
     return sorted(binge_sync.load_items(), key=lambda i: i.get('updated_at') or '', reverse=True)
 
 
-def continuing(items=None):
+def continuing(items=None, mediatype=None):
     from resources.lib import playback_state
     return [i for i in (progress_items() if items is None else items)
-            if not i.get('progress_reset') and not playback_state.hidden(item_meta(i)) and not i.get('completed') and watch_progress.should_store_resume(i.get('position_seconds'), i.get('duration_seconds'))][:30]
+            if (mediatype is None or item_meta(i).get('mediatype') == mediatype)
+            and not i.get('progress_reset') and not playback_state.hidden(item_meta(i)) and not i.get('completed') and watch_progress.should_store_resume(i.get('position_seconds'), i.get('duration_seconds'))][:30]
 
 
-def last_episodes(items):
+def last_episodes(items, include_unidentified=False):
     result = {}
     for item in items:
         meta = item_meta(item)
         identifier = str(meta.get('tmdb_id') or '')
+        if not identifier and include_unidentified:
+            identifier = str(meta.get('imdb_id') or (str(meta.get('title') or '').casefold()+'|'+str(meta.get('year') or '0')))
         if meta.get('mediatype') == 'episode' and identifier and identifier not in result:
             result[identifier] = item
+    return result
+
+
+def series_continuations(items=None):
+    """One entry per watched series; local unfinished episodes beat stale next-cache."""
+    from resources.lib import playback_state
+    cache = cached()
+    result = []
+    for last in last_episodes(progress_items() if items is None else items, include_unidentified=True).values():
+        meta = item_meta(last)
+        if playback_state.hidden(meta):
+            continue
+        resume = bool(continuing([last]))
+        value = cache.get(str(meta.get('tmdb_id') or ''), {})
+        marker = [last.get('season'), last.get('episode'), last.get('completed')]
+        if value.get('last') != marker:
+            value = {}  # Never start an older cached suggestion after progress changed.
+        result.append({'meta': meta, 'last': last, 'resume': resume, 'cache': value})
     return result
 
 
@@ -226,12 +247,18 @@ def start_background():
         _worker.start()
 
 
-def add(label, action, meta=None, folder=False, description='', context_items=None):
+def add(label, action, meta=None, folder=False, description='', context_items=None, icon=None):
     import xbmcgui
     import xbmcplugin
     target = url(action, **({'sysmeta': json.dumps(meta)} if meta else {}))
     item = xbmcgui.ListItem(label=label, offscreen=True)
-    item.setArt({'thumb': (meta or {}).get('poster') or 'DefaultTVShows.png', 'fanart': (meta or {}).get('fanart') or control.addonFanart()})
+    art = {'thumb': (meta or {}).get('poster') or 'DefaultTVShows.png', 'fanart': (meta or {}).get('fanart') or control.addonFanart()}
+    if icon:
+        # Estuary's small ListItem.Icon prefers thumb. Keep the existing large
+        # artwork as poster, which its preview panel prefers over thumb.
+        glyph = os.path.join(control.artPath(), 'personal', icon)
+        art.update(poster=art['thumb'], icon=glyph, thumb=glyph)
+    item.setArt(art)
     item.setInfo('video', {'title': label, 'plot': description or (meta or {}).get('plot', '')})
     # personalPlay first performs source selection, just like a regular search
     # result. Advertising a playable item makes Kodi wait for a resolved video
@@ -252,12 +279,16 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
 
 
 def render_preview():
-    for item in (continuing()[:3] if enabled('continue') else []):
-        add('Weiterschauen · %s · %s' % (item.get('name') or item['title'], watch_progress.format_time(item['position_seconds'])), 'personalPlay', item_meta(item))
-    for entry in (list(cached().values())[:3] if enabled('next') else []):
-        if entry.get('episode') and entry.get('last') and entry['last'][2]:
+    for item in (continuing(mediatype='movie')[:3] if enabled('continue') else []):
+        add('Filme fortsetzen · %s · %s' % (item.get('name') or item['title'], watch_progress.format_time(item['position_seconds'])), 'personalPlay', item_meta(item))
+    for row in (series_continuations()[:3] if enabled('next') else []):
+        entry = row['cache']
+        if row['resume']:
+            meta, last = row['meta'], row['last']
+            add('Serien fortsetzen · %s · S%02dE%02d · ab %s' % (meta['title'], int(meta['season']), int(meta['episode']), watch_progress.format_time(last['position_seconds'])), 'personalPlay', meta)
+        elif entry.get('episode'):
             meta = entry['meta']
-            add('Nächste Folge · %s · S%02dE%02d' % (meta['title'], int(meta['season']), int(meta['episode'])), 'personalPlay', meta)
+            add('Serien fortsetzen · %s · S%02dE%02d' % (meta['title'], int(meta['season']), int(meta['episode'])), 'personalPlay', meta)
     subscribed = {str(m['tmdb_id']) for m in subscriptions()}
     for key, entry in (list(cached().items()) if enabled('radar') else []):
         if key in subscribed and entry.get('episode'):
@@ -284,14 +315,14 @@ def enabled(section):
 def home():
     import xbmcplugin
     if enabled('continue'):
-        add('Weiterschauen', 'personalContinue', folder=True)
+        add('Filme fortsetzen', 'personalContinue', folder=True, icon='continue.png')
     if enabled('next'):
-        add('Nächste Serienfolgen', 'personalNext', folder=True)
+        add('Serien fortsetzen', 'personalNext', folder=True, icon='next-episodes.png')
     if enabled('radar'):
-        add('Serien-Radar · vorgemerkte Serien', 'seriesRadar', folder=True)
+        add('Serien-Radar · vorgemerkte Serien', 'seriesRadar', folder=True, icon='series-radar.png')
     if enabled('radio') and control.getSetting('radio.enabled', 'true') != 'false':
-        add('Meine Radiofavoriten', 'radioFavorites', folder=True)
-        add('Zuletzt gehörte Sender', 'radioRecent', folder=True)
+        add('Meine Radiofavoriten', 'radioFavorites', folder=True, icon='radio-favorites.png')
+        add('Zuletzt gehörte Sender', 'radioRecent', folder=True, icon='radio-recent.png')
         from resources.lib import radio
         radio.quick_favorites()
     add('Systemcheck', 'systemCheck', folder=True)
@@ -304,16 +335,22 @@ def home():
 def show(action):
     import xbmcplugin
     if action == 'personalContinue':
-        rows = continuing()
+        rows = continuing(mediatype='movie')
         for item in rows:
             add('%s · ab %s' % (item.get('name') or item['title'], watch_progress.format_time(item['position_seconds'])), 'personalPlay', item_meta(item))
         if not rows:
-            add('Noch keine begonnenen Filme oder Folgen', 'personalInfo')
+            add('Noch keine begonnenen Filme', 'personalInfo')
     else:
         cache = cached()
-        metas = subscriptions() if action == 'seriesRadar' else [item_meta(i) for i in last_episodes(progress_items()).values()]
-        for meta in metas:
-            value = cache.get(str(meta.get('tmdb_id')), {})
+        rows = ([{'meta': meta, 'cache': cache.get(str(meta.get('tmdb_id')), {}), 'resume': False}
+                 for meta in subscriptions()] if action == 'seriesRadar' else series_continuations())
+        for row in rows:
+            meta, value = row['meta'], row['cache']
+            if row['resume']:
+                last = row['last']
+                add('%s · S%02dE%02d · ab %s' % (meta['title'], int(meta['season']), int(meta['episode']), watch_progress.format_time(last['position_seconds'])),
+                    'personalPlay', meta, description='Unterbrochene Folge an der gespeicherten Position fortsetzen.')
+                continue
             ep = value.get('episode')
             stale = time.time() - value.get('checked', 0) >= CACHE_TTL
             label = meta.get('title', 'Serie')
@@ -337,10 +374,10 @@ def show(action):
             add(label, target_action, target_meta, folder=target_action == 'seasons', context_items=contexts,
                 description='Quellenangaben sind Anbieterangaben, keine bestätigte Tonspur. Stand: %s' %
                 (time.strftime('%d.%m.%Y %H:%M', time.localtime(value['checked'])) if value else 'noch nicht geprüft'))
-        if not metas:
+        if not rows:
             add('Serien über ihr Kontextmenü vormerken' if action == 'seriesRadar' else 'Noch kein Serienverlauf vorhanden', 'personalInfo')
         add('Serienprüfung im Hintergrund anfordern', 'radarRefresh')
-    xbmcplugin.setPluginCategory(int(sys.argv[1]), 'Mein xVAULT / ' + {'seriesRadar': 'Serien-Radar', 'personalNext': 'Nächste Folgen', 'personalContinue': 'Weiterschauen'}[action])
+    xbmcplugin.setPluginCategory(int(sys.argv[1]), 'Mein xVAULT / ' + {'seriesRadar': 'Serien-Radar', 'personalNext': 'Serien fortsetzen', 'personalContinue': 'Filme fortsetzen'}[action])
     xbmcplugin.addSortMethod(int(sys.argv[1]), xbmcplugin.SORT_METHOD_UNSORTED)
     xbmcplugin.endOfDirectory(int(sys.argv[1]), cacheToDisc=False)
     request_refresh()

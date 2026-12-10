@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.07.2` (`plugin.video.xvault-2026.12.07.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.10.2` (`plugin.video.xvault-2026.12.10.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.10.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -181,6 +181,8 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 
 Der persönliche Startbereich zeigt begonnene Filme/Folgen, die nächste ausgestrahlte Serienfolge und zuletzt gehörte Sender standardmäßig unter „Mein xVAULT“; die Vorschau im Hauptmenü ist optional. Der vollständige Bereich enthält Radiofavoriten und Serien-Radar. Fortschritt wird auch ohne Cloud-Konto alle 30 Sekunden lokal gespeichert. Bei aktiviertem und angemeldetem Geräte-Sync wird vor dem Start der Kontostand abgeglichen; vorhandene Konflikte bleiben über die bestehende Geräteauswahl auflösbar. ID-basierte Wiedergabestände werden auf den lokalen Wiedergabetitel übertragen. Ein Netzwerkausfall erlaubt lokales Weiterschauen mit Hinweis.
 
+**Nightly 2026.12.10.2:** „Filme fortsetzen“ enthält nur angefangene Filme. „Serien fortsetzen“ bündelt je Serie die unterbrochene Folge mit gespeicherter Position beziehungsweise die nächste ausgestrahlte ungesehene Folge. Eine unterbrochene Folge ist sofort aus dem lokalen Verlauf verfügbar; veraltete Vorschläge werden bei geändertem Verlauf nicht gestartet. Beide Bereiche bleiben einzeln schaltbar. Serien-Radar, Radiofavoriten und zuletzt gehörte Sender bleiben eigenständig. Die fünf Menüeinträge erhalten eigene transparente Listen-Icons im schlichten Estuary-Stil; große Vorschaubilder bleiben unabhängig davon.
+
 Serien lassen sich über ihr Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Metadaten und Quellenbeobachtungen werden sechs Stunden gespeichert. Der Dienst prüft höchstens eine Serie je Durchlauf, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Bei Fehlern folgt ein erneuter Versuch frühestens nach fünf Minuten. Die begrenzte Quellenprüfung nutzt nur aktivierte Serienanbieter SerienStream, AniWorld, OHA und VIXSTREAM, ohne Playback oder Hosterauflösung. Anbieterangaben zu Deutsch/Multi sind kein Nachweis der tatsächlichen Tonspur; fehlende Treffer bedeuten deshalb „keine deutschen Quellen bestätigt“. Manuelle Quellenprüfung läuft separat bis zu 20 Sekunden. Abonnements und Radio-Vorgaben bleiben gerätelokal.
 
 Radio bietet einen Kodi-Alarm für 15–120 Minuten sowie Abschalten. Er beendet ausschließlich den beim Setzen laufenden xVAULT-Radiosender, niemals eine andere Audio- oder Videowiedergabe; beim Senderwechsel endet der Timer. Favoriten sind direkt über „Mein xVAULT“ erreichbar. Im Sender-Kontextmenü kann einer der sieben Visuals-Modi oder die globale Vorgabe gespeichert werden. Die vorhandene Ein/Aus-Einstellung und Plattformprüfung gelten weiterhin; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben.
@@ -222,6 +224,20 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.10.2
+
+- Mein xVAULT nach Medienart gliedern: Filme fortsetzen zeigt nur angefangene Filme; Serien fortsetzen bündelt je Serie die unterbrochene oder nächste ausgestrahlte ungesehene Folge. Der bisherige gemischte Sammelpunkt entfällt.
+
+- Eine unterbrochene Serienfolge sofort aus dem lokalen Verlauf anbieten und ihre genaue Staffel, Folge und gespeicherte Position erhalten. Nach Abschluss folgt die nächste Folge. Veraltete Vorschläge werden bei geändertem Verlauf zurückgehalten; auch Specials und Serien ohne TMDb-ID bleiben lokal fortsetzbar.
+
+- Fünf eigene transparente Listen-Icons im schlichten Estuary-Stil: Filme fortsetzen, Serien fortsetzen, Serien-Radar, Meine Radiofavoriten und Zuletzt gehörte Sender. Die großen Vorschaubilder und Senderlogos bleiben unabhängig davon.
+
+- Startseiten-Vorschau, einzeln schaltbare Anzeigeoptionen und Ausblenden-Kontextaktion an die getrennten Bereiche anpassen. Bestehende Einstellungswerte und Fortschrittsdaten bleiben erhalten. README, Downloadseite und Handbuch entsprechend aktualisieren; historische Hinweise bleiben erhalten.
+
+- 96 gezielte automatische Tests vor dem Build bestanden; Regressionstests für Film-/Serientrennung, Specials, lokale Wiederaufnahme ohne Cache, veraltete Folgevorschläge, genau einen Eintrag je Serie, fehlende TMDb-ID, ausgeblendete Titel und Positionsreset ergänzt.
+
+- Live in den installierten Kodi-Versionen auf Windows-PC, Android-Smartphone per USB-ADB und Fire TV per Netzwerk-ADB mit isolierten Testdaten geprüft: fünf native Listen-Icons, getrennte Film-/Serienlisten, tatsächliche lokale Testvideo-Wiederaufnahme bei 10:00 und anschließender Vorschlag S02E04 nach Abschluss von S02E03. Kein neuer vollständiger Wiedergabetest externer Hoster; die gemeldeten Serien-Streamabbrüche sind separat zu untersuchen.
 
 #### Nightly 2026.12.07.2
 

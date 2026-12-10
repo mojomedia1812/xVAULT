@@ -72,6 +72,73 @@ class PersonalTests(unittest.TestCase):
             item.setProperty.assert_called_with('IsPlayable', 'true')
 
 
+    def continuation_fixture(self):
+        state=types.ModuleType('resources.lib.playback_state')
+        state.hidden=lambda meta: False
+        self.modules['resources.lib.playback_state']=state
+        movie=dict(title='Film',year='2020',position_seconds=300,duration_seconds=3600,completed=False)
+        episode=dict(title='Serie',year='2020',season=2,episode=3,position_seconds=420,duration_seconds=2400,
+                     completed=False,extra={'tmdb_id':'123'})
+        return movie,episode
+
+    def test_list_icon_fallback_keeps_the_independent_large_preview(self):
+        item=Mock()
+        self.control.addonFanart=lambda:'large-fanart.jpg'
+        self.control.artPath=lambda:'/addon/resources/media'
+        with patch.dict(sys.modules,dict(self.modules,xbmcgui=types.SimpleNamespace(ListItem=Mock(return_value=item)),
+                                       xbmcplugin=types.SimpleNamespace(addDirectoryItem=Mock()))),\
+             patch.object(sys,'argv',['plugin://plugin.video.xvault/','7','']):
+            self.module.add('Filme fortsetzen','personalContinue',folder=True,icon='continue.png')
+        art=item.setArt.call_args.args[0]
+        self.assertEqual(art['thumb'],art['icon'])
+        self.assertTrue(art['icon'].replace('\\','/').endswith('/personal/continue.png'))
+        self.assertEqual(art['poster'],'DefaultTVShows.png')
+        self.assertEqual(art['fanart'],'large-fanart.jpg')
+
+    def test_film_continuations_exclude_regular_episodes_and_specials(self):
+        movie,episode=self.continuation_fixture()
+        with patch.dict(sys.modules,self.modules):
+            special=dict(episode,season=0)
+            self.assertEqual(self.module.continuing([episode,movie,special],mediatype='movie'),[movie])
+
+    def test_unfinished_series_uses_current_episode_without_waiting_for_cache(self):
+        movie,episode=self.continuation_fixture()
+        with patch.dict(sys.modules,self.modules),patch.object(self.module,'cached',return_value={}):
+            rows=self.module.series_continuations([episode,movie])
+        self.assertEqual(len(rows),1)
+        self.assertTrue(rows[0]['resume'])
+        self.assertEqual((rows[0]['meta']['season'],rows[0]['meta']['episode']),(2,3))
+        self.assertEqual(rows[0]['last']['position_seconds'],420)
+
+    def test_series_cache_must_match_latest_watched_episode(self):
+        _,episode=self.continuation_fixture()
+        episode=dict(episode,completed=True)
+        next_value=dict(last=[2,2,True],episode={'season_number':2,'episode_number':3},
+                        meta={'title':'Serie','season':2,'episode':3})
+        with patch.dict(sys.modules,self.modules),patch.object(self.module,'cached',return_value={'123':next_value}):
+            self.assertEqual(self.module.series_continuations([episode])[0]['cache'],{})
+            next_value.update(last=[2,3,True],episode={'season_number':2,'episode_number':4})
+            row=self.module.series_continuations([episode])[0]
+            self.assertFalse(row['resume'])
+            self.assertEqual(row['cache']['episode']['episode_number'],4)
+
+    def test_series_list_keeps_one_latest_entry_and_supports_missing_tmdb(self):
+        _,episode=self.continuation_fixture()
+        earlier=dict(episode,episode=2,completed=True)
+        unknown=dict(episode,title='Ohne TMDb',extra={})
+        with patch.dict(sys.modules,self.modules),patch.object(self.module,'cached',return_value={}):
+            rows=self.module.series_continuations([episode,earlier,unknown])
+        self.assertEqual(len(rows),2)
+        self.assertTrue(all(row['resume'] for row in rows))
+
+    def test_hidden_series_and_reset_positions_are_respected(self):
+        _,episode=self.continuation_fixture()
+        with patch.dict(sys.modules,self.modules),patch.object(self.module,'cached',return_value={}):
+            self.assertFalse(self.module.series_continuations([dict(episode,progress_reset=True)])[0]['resume'])
+            self.modules['resources.lib.playback_state'].hidden=lambda meta:True
+            self.assertEqual(self.module.series_continuations([episode]),[])
+
+
 class SleepTests(unittest.TestCase):
     def setUp(self):
         self.props, self.audio, self.target = {}, True, 'https://radio.example/live'

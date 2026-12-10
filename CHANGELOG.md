@@ -1,5 +1,14 @@
 # Changelog
 
+## [2026.12.10.2] - 2026-12-10 (Nightly)
+
+- Mein xVAULT nach Medienart gliedern: Filme fortsetzen zeigt nur angefangene Filme; Serien fortsetzen bündelt je Serie die unterbrochene oder nächste ausgestrahlte ungesehene Folge. Der bisherige gemischte Sammelpunkt entfällt.
+- Eine unterbrochene Serienfolge sofort aus dem lokalen Verlauf anbieten und ihre genaue Staffel, Folge und gespeicherte Position erhalten. Nach Abschluss folgt die nächste Folge. Veraltete Vorschläge werden bei geändertem Verlauf zurückgehalten; auch Specials und Serien ohne TMDb-ID bleiben lokal fortsetzbar.
+- Fünf eigene transparente Listen-Icons im schlichten Estuary-Stil: Filme fortsetzen, Serien fortsetzen, Serien-Radar, Meine Radiofavoriten und Zuletzt gehörte Sender. Die großen Vorschaubilder und Senderlogos bleiben unabhängig davon.
+- Startseiten-Vorschau, einzeln schaltbare Anzeigeoptionen und Ausblenden-Kontextaktion an die getrennten Bereiche anpassen. Bestehende Einstellungswerte und Fortschrittsdaten bleiben erhalten. README, Downloadseite und Handbuch entsprechend aktualisieren; historische Hinweise bleiben erhalten.
+- 96 gezielte automatische Tests vor dem Build bestanden; Regressionstests für Film-/Serientrennung, Specials, lokale Wiederaufnahme ohne Cache, veraltete Folgevorschläge, genau einen Eintrag je Serie, fehlende TMDb-ID, ausgeblendete Titel und Positionsreset ergänzt.
+- Live in den installierten Kodi-Versionen auf Windows-PC, Android-Smartphone per USB-ADB und Fire TV per Netzwerk-ADB mit isolierten Testdaten geprüft: fünf native Listen-Icons, getrennte Film-/Serienlisten, tatsächliche lokale Testvideo-Wiederaufnahme bei 10:00 und anschließender Vorschlag S02E04 nach Abschluss von S02E03. Kein neuer vollständiger Wiedergabetest externer Hoster; die gemeldeten Serien-Streamabbrüche sind separat zu untersuchen.
+
 ## [2026.12.07.2] - 2026-12-07 (Nightly)
 
 - GER-SUB und ENG-SUB gleichzeitig erhalten: Die Dublettenprüfung berücksichtigt die genaue Link- und Sprach-ID der Episodenreferenz sowie die Untertitelsprache. Verschiedene Varianten oder Uploads desselben Hosters werden nicht mehr versehentlich zusammengefasst.

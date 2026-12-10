@@ -24,6 +24,13 @@ class DocumentationFixture(unittest.TestCase):
         for name in ('default.py','service.py'):
             (self.root/name).write_text('# test fixture\n')
         self.original={name:docs.read(self.root,name) for name in docs.DOCS}
+        self.baseline_source=docs.source_version(docs.ROOT)
+        self.baseline_nightly=re.search(docs.VERSION,docs.marked(self.original['README.md'],'nightly-current')[1])[0]
+        self.baseline_stable=re.search(docs.VERSION,docs.marked(self.original['README.md'],'stable-current')[1])[0]
+        # Documentation may already describe an unbuilt candidate. These are
+        # unsigned synthetic references, not modified production signatures.
+        for selected,version in [('release',self.baseline_stable),('nightly',self.baseline_nightly)]:
+            (self.root/'docs/updates'/(selected+'.json')).write_text(json.dumps({'payload':{'release':{'version':version}}}),encoding='utf-8')
         self.nightly=(self.root/'docs/updates/nightly.json').read_bytes()
         self.select_version('2026.12.08.1')
 
@@ -43,8 +50,8 @@ class DocumentationFixture(unittest.TestCase):
 
 class ReleaseDocumentationTests(DocumentationFixture):
     def test_existing_tree_check_does_not_create_a_fake_review(self):
-        self.select_version('2026.12.07.2')
-        self.assertEqual(docs.check(self.root)['stable'],'2026.12.07.1')
+        self.select_version(self.baseline_source)
+        self.assertEqual(docs.check(self.root)['stable'],self.baseline_stable)
         self.assertFalse((self.root/docs.REVIEW).exists())
         with self.assertRaises(docs.DocumentationError):docs.check(self.root,require_review=True)
 
@@ -57,7 +64,7 @@ class ReleaseDocumentationTests(DocumentationFixture):
         self.assertEqual(len(new_history),len(old_history)+3)
         self.assertEqual((self.root/'docs/updates/nightly.json').read_bytes(),self.nightly)
         for name in ('README.md','docs/index.html'):
-            self.assertIn('plugin.video.xvault-2026.12.07.2.zip',current[name])
+            self.assertIn('plugin.video.xvault-'+self.baseline_nightly+'.zip',current[name])
         self.assertIn('2026.10.28.1',current['README.md'])
         self.assertIn('Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit',current['docs/handbuch/index.html'])
         # The old scope remains only as an explicitly historical original.
@@ -98,7 +105,7 @@ class ReleaseDocumentationTests(DocumentationFixture):
     def test_release_older_than_nightly_keeps_numerical_order(self):
         self.select_version('2026.12.07.1');self.prepare()
         versions=[m[1].replace('-','.') for m in docs._cards(docs.read(self.root,'docs/index.html'))]
-        self.assertEqual(versions[:2],['2026.12.07.2','2026.12.07.1'])
+        self.assertLess(versions.index('2026.12.07.2'),versions.index('2026.12.07.1'))
         self.assertIn('151 automatische Tests bestanden',docs.read(self.root,'docs/index.html'))
 
     def test_month_and_year_rollover_adds_sections_without_loss(self):
@@ -111,7 +118,7 @@ class ReleaseDocumentationTests(DocumentationFixture):
 
     def test_new_same_day_release_does_not_replace_nightly_card(self):
         self.select_version('2026.12.07.1');self.prepare()
-        self.assertEqual(len(docs._cards(docs.read(self.root,'docs/index.html'))),6)
+        self.assertEqual(len(docs._cards(docs.read(self.root,'docs/index.html'))),len(docs._cards(self.original['docs/index.html'])))
         self.assertEqual(docs.notes(self.root,'2026.12.07.2')[0][:7],'GER-SUB')
 
     def test_missing_review_blocks_before_package_signing(self):
@@ -180,7 +187,7 @@ class ReleaseDocumentationTests(DocumentationFixture):
         docs.check(self.root,require_review=True)
         page=docs.read(self.root,'docs/index.html')
         self.assertIn(hashlib.sha256(package.read_bytes()).hexdigest().upper(),page)
-        self.assertIn('plugin.video.xvault-2026.12.07.2.zip',page)
+        self.assertIn('plugin.video.xvault-'+self.baseline_nightly+'.zip',page)
         self.assertEqual((self.root/'docs/updates/nightly.json').read_bytes(),self.nightly)
 
     def test_legacy_changelog_parser_recognizes_release_channel_suffix(self):
@@ -256,7 +263,7 @@ class NightlyDocumentationTests(DocumentationFixture):
         self.assertIn('Nightly '+self.version,card)
         self.assertIn('Zweite Änderung vollständig erhalten.',card)
         self.assertIn(self.version+'.zip.sha256',card)
-        self.assertIn('Nightly-Dokumentationsstand 2026.12.07.2',manual)
+        self.assertIn('Nightly-Dokumentationsstand '+self.baseline_nightly,manual)
         docs.assert_history(self.root,{p:docs.read(self.root,p) for p in docs.DOCS})
 
     def test_nightly_prepare_idempotent_and_review_version_channel_bound(self):

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "version": "2026.12.10.2",
+  "channel": "nightly",
+  "reviewed_at": "2026-12-10T17:47:39.453296+00:00",
+  "note": "Fachlicher Abgleich unverändert; zusätzlich Estuary-Fallback im regulären Fire-TV-Menü live erkannt und korrigiert: kleines Icon und thumb erhalten das Glyph, vorherige große Vorschau bleibt als poster erhalten. Neue Regression für getrennte Artwork-Felder bestanden; Film-/Serientrennung und lokale Wiederaufnahme bereits auf Windows, Android und Fire TV geprüft. Noch unveröffentlichtes Paket wird mit expliziter Draft-Freigabe neu gebaut, danach erneute Original-/Menüprüfung.",
+  "fingerprints": {
+    "source_sha256": "e30a339965daf19372597312ea1a88a89f05a202594d3449ceb62a36c613fe93",
+    "documentation_sha256": "542cd762a0db04f61d1d410e327dc6867e23b3ce221c8911886d22e2bb303aa4"
+  }
+}

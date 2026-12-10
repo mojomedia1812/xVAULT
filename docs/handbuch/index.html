@@ -315,8 +315,8 @@
       <p data-release-version="2026.12.07.1">Abgeglichen am <time datetime="2026-12-07">07.12.2026</time> mit <strong>Release 2026.12.07.1</strong> und <strong>Nightly 2026.12.07.2</strong>. Release ist der stabile Kanal. Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit in der Nightly zur Verfügung; die Kapitel kennzeichnen diesen Unterschied.</p>
       <!-- stable-manual-scope:end -->
       <!-- nightly-manual-scope:start -->
-      <p data-nightly-version="2026.12.07.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.07.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
-      <!-- nightly-manual-scope:end -->
+<p data-nightly-version="2026.12.10.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.10.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
+<!-- nightly-manual-scope:end -->
       <p>Der rote Downloadbutton führt zum stabilen Release. Die aktuellen Downloads beider Kanäle stehen auf der <a class="plain-link" href="../#versionen">Downloadseite</a>. Die installierte Version und den gewählten Kanal zeigt <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong>.</p>
       <p>Das Handbuch ist nach demselben Ablauf wie README und Startseite gegliedert: installieren, Kompatibilität prüfen, Funktionen nutzen, Einstellungen und Updates verwalten, Hilfe finden. Die Browser-Suche mit <strong>Strg+F</strong> hilft bei einzelnen Begriffen. Alte Kapiteladressen bleiben gültig.</p>
       <p>Ersetzte Beschreibungen bleiben unter <a class="plain-link" href="#historische-hinweise">Historische Hinweise</a> erhalten. Sie gelten nicht als aktuelle Bedienungsanleitung.</p>
@@ -503,9 +503,9 @@
     <section class="panel manual-section" id="mein-xvault">
       <p class="section-kicker">Persönlicher Bereich</p>
       <h2>Mein xVAULT: persönlicher Startbereich</h2>
-      <p>Standardmäßig erscheint <strong>Mein xVAULT</strong> als eigener Hauptmenüpunkt, ohne zusätzliche Vorschau. Unter <strong>xVAULT-Einstellungen &gt; Mein xVAULT &gt; Persönlichen Startbereich anzeigen</strong> stehen <strong>Aus</strong>, <strong>Nur Mein xVAULT</strong> und <strong>Mit Startseiten-Vorschau</strong> zur Wahl. Weiterschauen, nächste Serienfolgen, Serien-Radar sowie Radioverlauf und Radiofavoriten sind einzeln schaltbar.</p>
-      <h3>Weiterschauen und Gerätewechsel</h3>
-      <p>Begonnene Filme und Folgen lassen sich aus dem gespeicherten Eintrag fortsetzen. Auch Specials verwenden den Serien-Suchpfad. Je nach Standard-Aktion öffnet sich erst die Quellenliste; die gespeicherte Position bleibt dabei erhalten und wird an die eigentliche Wiedergabe übergeben. Eine Quellenliste ist noch keine gestartete Wiedergabe.</p>
+      <p>Standardmäßig erscheint <strong>Mein xVAULT</strong> als eigener Hauptmenüpunkt, ohne zusätzliche Vorschau. Unter <strong>xVAULT-Einstellungen &gt; Mein xVAULT &gt; Persönlichen Startbereich anzeigen</strong> stehen <strong>Aus</strong>, <strong>Nur Mein xVAULT</strong> und <strong>Mit Startseiten-Vorschau</strong> zur Wahl. Filme fortsetzen, Serien fortsetzen, Serien-Radar sowie Radioverlauf und Radiofavoriten sind einzeln schaltbar.</p>
+      <h3>Filme und Serien getrennt fortsetzen</h3>
+      <p><strong>Nightly 2026.12.10.2:</strong> <strong>Filme fortsetzen</strong> zeigt nur angefangene Filme. <strong>Serien fortsetzen</strong> bündelt je Serie die unterbrochene Folge oder nach ihrem Abschluss die nächste ausgestrahlte ungesehene Folge. Eine unterbrochene Folge wird sofort aus dem lokalen Verlauf angeboten, auch ohne aktuelle Hintergrundprüfung und auch bei Specials. Die gespeicherte Position bleibt erhalten. Bei verändertem Verlauf wird ein nicht mehr passender Cachevorschlag zurückgehalten, bis die Hintergrundprüfung ihn aktualisiert. Je nach Standard-Aktion öffnet sich zuerst die Quellenliste. Eine Quellenliste ist noch keine gestartete Wiedergabe.</p>
       <p>Fortschritt wird auch ohne Konto lokal etwa alle 30 Sekunden gespeichert. Bei aktiviertem und angemeldetem Geräte-Sync wird vor der Wiedergabe abgeglichen. So kann ein anderes Gerät an der gespeicherten Position fortsetzen. Bei konkurrierenden Wiedergaben bleiben alternative Positionen auswählbar; ein Netzfehler erlaubt lokales Fortsetzen mit Hinweis.</p>
       <h3>Serien-Radar und nächste Folgen</h3>
       <p>Serien lassen sich im Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Radar-Vormerkungen bleiben gerätelokal.</p>
@@ -824,7 +824,7 @@
       <p>Manuelles Stoppen, ein reguläres Ende und der Start eines anderen Videos beenden die Wiederherstellung. Live-Streams und Quellen ohne bekannte Dauer werden nicht wiederaufgenommen; in den letzten zehn Sekunden beziehungsweise letzten zwei Prozent erfolgt ebenfalls kein Neustart. Ein abgelöster Player darf die neu gestartete Wiedergabe nicht steuern.</p>
       <p>Vor- und Zurückspulen setzen den Bezugspunkt der Stillstandsprüfung passend neu. Weiterlaufendes Video unterhalb einer zuvor erreichten Position gilt als Fortschritt und löst keinen falschen 90-Sekunden-Abbruch aus. Das verhindert den bekannten Überwachungsfehler; es garantiert nicht die Erreichbarkeit jedes externen Streams.</p>
       <h3 id="wiedergabedaten">Weiterschauen, Positionen und Gesehen-Status verwalten</h3>
-      <p>Die xVAULT-Kontextaktionen stehen in persönlichen Listen, Suche, Staffeln, Folgen, Collections und Quellen bereit: <strong>gesehen/ungesehen markieren</strong>, <strong>Aus Weiterschauen ausblenden (Position behalten)</strong> und <strong>Wiedergabeposition zurücksetzen …</strong>. Ausblenden betrifft nur dieses Gerät und Konto; ein bewusster erneuter Start kann den Titel wieder sichtbar machen. Ein Positionsreset lässt den Gesehen-Status bestehen.</p>
+      <p>Die xVAULT-Kontextaktionen stehen in persönlichen Listen, Suche, Staffeln, Folgen, Collections und Quellen bereit: <strong>gesehen/ungesehen markieren</strong>, <strong>Aus Fortsetzen ausblenden (Position behalten)</strong> und <strong>Wiedergabeposition zurücksetzen …</strong>. Ausblenden betrifft nur dieses Gerät und Konto; ein bewusster erneuter Start kann den Titel wieder sichtbar machen. Ein Positionsreset lässt den Gesehen-Status bestehen.</p>
       <p><strong>Werkzeuge &gt; Hilfe und Problembehebung &gt; Wiedergabedaten verwalten</strong> bietet das Wiederanzeigen ausgeblendeter Titel, das Zurücksetzen aller Positionen, das vollständige Zurücksetzen von Gesehen-Status und Positionen sowie das Löschen zuletzt gehörter Radiosender. Umfassende Änderungen werden bestätigt und sichern die betroffenen Wiedergabedateien lokal. Favoriten und Anmeldungen bleiben erhalten. Während Videos laufen, sind manuelle Änderungen gesperrt.</p>
       <p>Bei angemeldetem und aktiviertem Geräte-Sync werden Status- und Fortschrittsänderungen auch offline vorgemerkt und später abgeglichen. Veraltete Geräteänderungen bleiben als Konflikte nachvollziehbar. Ausgeblendete Titel und der Radioverlauf bleiben lokal.</p>
       <h3>Kodis Bibliotheksstatus abgleichen</h3>
@@ -1156,7 +1156,7 @@
       </div>
       <div class="setting-group">
         <h3>Mein xVAULT</h3>
-        <p>Persönlichen Startbereich auf Aus, Nur Mein xVAULT oder Mit Startseiten-Vorschau stellen; Weiterschauen, nächste Folgen, Radar und Radio einzeln schalten. Wiedergabedaten-Verwaltung öffnen.</p>
+        <p>Persönlichen Startbereich auf Aus, Nur Mein xVAULT oder Mit Startseiten-Vorschau stellen; Filme fortsetzen, Serien fortsetzen, Radar und Radio einzeln schalten. Wiedergabedaten-Verwaltung öffnen.</p>
       </div>
       <div class="setting-group">
         <h3>Wiedergabe</h3>
@@ -1645,6 +1645,8 @@
         </div>
         <p>Aktuelle Beschreibung: <a class="plain-link" href="#fehlerhilfe">Kapitel öffnen</a>.</p>
       </details>
+    <details class="legacy-note"><summary>Menübezeichnungen vor der Film-/Serientrennung vom 10.12.2026</summary><div class="legacy-content"><p>Weiterschauen, nächste Serienfolgen, Serien-Radar sowie Radioverlauf und Radiofavoriten sind einzeln schaltbar.</p><h3>Weiterschauen und Gerätewechsel</h3><p>Begonnene Filme und Folgen lassen sich aus dem gespeicherten Eintrag fortsetzen. Auch Specials verwenden den Serien-Suchpfad. Je nach Standard-Aktion öffnet sich erst die Quellenliste; die gespeicherte Position bleibt dabei erhalten und wird an die eigentliche Wiedergabe übergeben. Eine Quellenliste ist noch keine gestartete Wiedergabe.</p><p>Persönlichen Startbereich auf Aus, Nur Mein xVAULT oder Mit Startseiten-Vorschau stellen; Weiterschauen, nächste Folgen, Radar und Radio einzeln schalten. Wiedergabedaten-Verwaltung öffnen.</p><p><strong>Aus Weiterschauen ausblenden (Position behalten)</strong></p></div></details>
+    <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.07.2</summary><div class="legacy-content"><p data-nightly-version="2026.12.07.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.07.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     </section>
     <footer class="manual-footer">
       <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur xVAULT-Startseite</a>

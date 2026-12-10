@@ -81,11 +81,15 @@ Links und Pakete werden weder ersetzt noch gekürzt oder automatisch gelöscht.
    bindet sich an Version, Quellen, Changelogs und Dokumentationsinhalt; spätere
    Änderungen erfordern eine erneute fachliche Prüfung.
 5. `python -B tools/release_documentation.py check --require-review` und
-   `python -B -m unittest tools.tests.test_release_documentation tools.tests.test_release_updates tools.tests.test_native_delivery tools.tests.test_publication_check` ausführen.
+   `python -B -m unittest tools.tests.test_release_documentation tools.tests.test_release_updates tools.tests.test_native_delivery` sowie die zur Änderung passenden Funktionstests ausführen.
    Anschließend den etablierten signierten Build mit
    `python -B tools/build_kodi_zip.py` starten. Jeder Release- und Nightly-Build prüft die
    Dokumentation vor dem Signieren und nach dem Aktualisieren der Paketdaten.
    Fehlende oder veraltete Prüfung, Strukturverlust und gekürzte Historie brechen ab.
+   Nach dem Build zusätzlich `python -B -m unittest tools.tests.test_publication_check`
+   ausführen: Diese Prüfungen benötigen den fertig gebauten, lokal konsistenten
+   Dokumentations-/Feed-/Paketstand. Ein halb vorbereiteter Kandidat mit noch
+   altem Feed ist kein abgeschlossener Build und wird zu Recht zurückgewiesen.
 6. Diff prüfen: Download und Paketdaten des veröffentlichten Kanals sowie die
    README-Versionshistorie und der zugehörige Handbuchstand müssen passen.
    Stabile Builds pflegen Release-Download und -Prüfsumme sowie die stabile
