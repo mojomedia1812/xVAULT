@@ -1,6 +1,18 @@
 {
   "schema": 1,
   "entries": {
+    "readme:Nightly 2026.12.12.7": {
+      "text": {
+        "bbdb2a8592c339ed8d01710caeac067f81a03047693f24a8df28858b7d0e3d32": 1,
+        "89bf5ca44d6c69c846879e45efaabba0fb2e981e4348af7b08dd1712b91dff9c": 1,
+        "13a56158c5f6ddc94861eb21ae4bd248e83239b3488ca8554d8823e80b7f83c8": 1,
+        "2b626cb068787ac1c3119638787e5f63817847175f48ade3e456a5f1d9856b68": 1,
+        "67956d0c8e3444d890bc8083dba1c11a39a66b82471594b7fe6939a1cff91b17": 1,
+        "f4b431c7a583ba0780cec1d672a2c90b750fb594f6dda36632ee6220f0e7d9ed": 1,
+        "5e543e77fd4dc5c9b8791540382d36a8914e2e1fc945a9d2871f6128f7536391": 1
+      },
+      "links": {}
+    },
     "readme:Nightly 2026.12.12.2": {
       "text": {
         "589051182138e397a362820c04bca45aa9cf0dc80ca6316889d3a027f34ae006": 1,
@@ -222,6 +234,28 @@
       },
       "links": {}
     },
+    "page:2026-12-12-7": {
+      "text": {
+        "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
+        "54b721527d01bc7f6ebf98b5a29f4fd0470addaf857720523d7d8a3e76e9038c": 1,
+        "5cf74b73fb3766699591ae870f3fc14d1fb2f398eb3944a7d9de382f9676f478": 1,
+        "5f20ddd1e7819e0566c6e25ac5b14fd798eae5460bb107ba24d293fca5454987": 1,
+        "9e38c2532d60034ad1e1baa2921386ffcf3e13980454a5ee54dce6d1d81c0fc6": 1,
+        "5ac5334daf1ac73657752c508e78df395be9b421909358f60ca04c5b55caa8d9": 1,
+        "cb9b034f7b5b8cd901f6d475da0edc36c58dea269511c41ac77fe004f5051ed7": 1,
+        "1207cc4e349092258fa2ceabfb4ddb22c1b2484deae00fa6a31eddb165490959": 1,
+        "0a0c7b204954245f68c6a2a1da2384fc34e3c70b5a6a0ed769ae81a234da5a15": 1,
+        "154dfacb60756663fb2ba4137ce2bdeca182cd1e8dbe5279dd59fb95a27043d2": 1,
+        "c0dcfc2ecb170615971b751cffc85c2ccf105937a0bc09ec8450ab07aa50b938": 1,
+        "68e39c733be0f7061ff94fbfc17aed46710ea4e96600dffcf657a4746af958b7": 1,
+        "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+      },
+      "links": {
+        "downloads/plugin.video.xvault-2026.12.12.7.zip": 1,
+        "downloads/plugin.video.xvault-2026.12.12.7.zip.sha256": 1
+      }
+    },
     "page:2026-12-12-2": {
       "text": {
         "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
@@ -239,11 +273,15 @@
         "4397ad055f88efa45b9299f4bbf0c3cd92a10b94a681f65784a6d3707a84adf2": 1,
         "3e037c271685f07d3df7eed26fe4a3ed9df0cf2afeab4c6c96db826a70da069e": 1,
         "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
-        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 2,
+        "c0e29f208e943e75d02938c5d962eb64776698504d7f57ef707e3502471f8027": 1,
+        "adc3f3e743aff779e2a5e746a8654daa0919f45deb92566d8f9df7bead9d1a16": 1,
+        "c5950b3925183c73c238845521fc2bf9877effcc4452868f3e91b15b48bb5cd3": 1,
+        "b4ace1a3fabc87d92deea43f02df11d0146741428badcb5aa43d1ed8e7263eab": 1
       },
       "links": {
         "downloads/plugin.video.xvault-2026.12.12.2.zip": 1,
-        "downloads/plugin.video.xvault-2026.12.12.2.zip.sha256": 1
+        "downloads/plugin.video.xvault-2026.12.12.2.zip.sha256": 2
       }
     },
     "page:2026-12-10-2": {
@@ -673,6 +711,15 @@
         "35dc7427bb6bb73377a025b15abea7f5b7e622702345d11bdcde503f9be0c1cf": 1,
         "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
         "9d2d4325bf550f561b92888d8fc610408eceeb7158e4e88d804a1e6fb5ee2e61": 1,
+        "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
+      },
+      "links": {}
+    },
+    "manual:b8e64dcb7f374be3a94356515c54419dc46ed36309db9470a797d43ff6899033": {
+      "text": {
+        "b8e64dcb7f374be3a94356515c54419dc46ed36309db9470a797d43ff6899033": 1,
+        "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
+        "1c712bb13b94e7f35ed9173b0675401b51e912502a78d5c3460b89ecfeeef1ed": 1,
         "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
       },
       "links": {}

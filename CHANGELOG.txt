@@ -1,3 +1,13 @@
+xVAULT 2026.12.12.7 (Nightly)
+
+- „Serien fortsetzen“ nutzt den indizierten Wiedergabeverlauf, statt ihn für jeden Eintrag erneut einzulesen und zu durchsuchen. Das verkürzt besonders auf dem Fire TV den Listenaufbau.
+- Serien mit bestätigtem Stand ohne weitere ausgestrahlte ungesehene Folge werden ausgeblendet. Wenn die Hintergrundprüfung eine neue Folge findet, erscheint die Serie wieder. Begonnene Folgen bleiben an der gespeicherten Position verfügbar.
+- Serienbilder aus dem Cache verwenden, auch wenn der gespeicherte Vorschlag für die nächste Folge veraltet ist. Fehlende TMDb-IDs und Poster älterer Verlaufseinträge im Hintergrund ergänzen, sofern sich die Serie eindeutig zuordnen lässt.
+- FilmFans und SerienFans begrenzen ihre Anfragezeit und lesen jeden benötigten Indexbuchstaben einmal. Bei einer verweigerten Suchanfrage werden die Anbieter vorübergehend zurückgestellt. Bereits gefundene Quellen bleiben auch bei einem späteren Abruffehler erhalten. Beide Dienste verlangten beim Live-Test auf dem Fire TV weiterhin eine Cloudflare-Browserprüfung und lieferten dort keine Treffer.
+- Die Anbieterprüfung unterscheidet vorübergehende Serverantworten und DNS-Verbindungsprobleme. Veraltete StreamCloud-Standardadressen werden migriert.
+- Startmenü und persönlicher Bereich übergeben ihre Metadaten über Kodis aktuelle Videoschnittstelle. Kodi übernimmt die gespeicherte Episodenansicht. Die Positionswiederherstellung fokussiert nur sichtbare Steuerelemente. Deutsche Benachrichtigungen verwenden korrekte Umlaute.
+- 249 gezielte automatisierte Tests bestanden. Im isolierten Windows-Kodi 22 RC1 wurden die Einträge beim Ausblenden und Wiedererscheinen, Serienbilder, gespeicherte Wiedergabepositionen und Anbieterfehler live geprüft. Für erfolgreiche FilmFans- und SerienFans-Treffer wurden kontrollierte Testantworten verwendet. Auf dem Fire TV mit Kodi 21.3 wurden Listenaufbau, Cachebilder, TMDb-Hintergrundabruf und Zugriffsfehler beider Anbieter mit echten Antworten geprüft. Die beobachteten Fehler im Android-Videodecoder sind unabhängig von dieser Nightly weiterhin reproduzierbar.
+
 xVAULT 2026.12.12.2 (Nightly)
 
 - „Serien fortsetzen“ und die Startseiten-Vorschau überspringen alle bereits gesehenen Folgen derselben Serie. Ein alter Cachevorschlag erscheint auch bei einem fehlgeschlagenen Hintergrundabruf nicht erneut. Eine begonnene Folge bleibt an der gespeicherten Position fortsetzbar.

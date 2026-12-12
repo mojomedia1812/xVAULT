@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.12.2",
+  "version": "2026.12.12.7",
   "channel": "nightly",
-  "reviewed_at": "2026-12-12T17:22:18.708821+00:00",
-  "note": "Geprüft gegen den zusammengeführten Code und die unveränderten Einstellungsnamen: bereits gesehene Folgen einschließlich alter Vorschläge, Wiederaufnahme und 437 erfolgreiche Vorabtests, Quellen/Resolver, Sync, Downloads, LiveTV, Metadaten und Updateprüfung. README und Page enthalten die belegten Windows-Kodi-Tests und Plattformgrenzen. Handbuch-Anleitung ergänzt; stabile Version und historische Einträge erhalten.",
+  "reviewed_at": "2026-12-12T19:48:58.561320+00:00",
+  "note": "Nightly 2026.12.12.7: Versionshistorie, Menüpfade in Mein xVAULT, Serienfortsetzung und Poster, StreamCloud-Migration, FilmFans- und SerienFans-Wartezeit und Fire-TV-Abrufgrenze mit Quellcode, Einstellungen und 249 Tests abgeglichen. Die Seiten unterscheiden Windows-Kodi-Funktionsprüfung und Fire-TV-Liveabruf. Stabile Downloadfelder und historische Inhalte geprüft.",
   "fingerprints": {
-    "source_sha256": "7373e474c6dffd29080e030c13ed41dd8f8a0fc9650e37ed63ce87bdb62eb044",
-    "documentation_sha256": "f458f98e08a39f7d8fd8d4a835d60dc92a5560183dd15fa18225b50a33014bdd"
+    "source_sha256": "c93feca8efe073130aed2828b1b8ca573c9ea936945945d02c5cf8c620d2d283",
+    "documentation_sha256": "f0e6b15a9ebaccf6d633fd122fcf9937c1657973775e74399049c4afe58289e2"
   }
 }

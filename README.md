@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.12.2` (`plugin.video.xvault-2026.12.12.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.12.7` (`plugin.video.xvault-2026.12.12.7.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.12.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.12.7.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -185,6 +185,8 @@ Der persönliche Startbereich zeigt begonnene Filme/Folgen, die nächste ausgest
 
 **Nightly 2026.12.12.2:** „Serien fortsetzen“ berücksichtigt alle bekannten Gesehen-Markierungen derselben Serie. Wenn du eine frühere Folge erneut ansiehst, bleiben bereits gesehene spätere Folgen ausgeblendet. Alte Vorschläge werden bei der nächsten Hintergrundprüfung aktualisiert.
 
+**Nightly 2026.12.12.7:** „Serien fortsetzen“ baut die Liste aus einem indizierten Verlauf auf. Serien ohne weitere ausgestrahlte ungesehene Folge erscheinen wieder, sobald die Hintergrundprüfung eine neue Folge findet. Serienbilder kommen aus dem Cache. Eindeutige TMDb-Zuordnungen und fehlende Bilder älterer Verlaufseinträge werden im Hintergrund ergänzt.
+
 Serien lassen sich über ihr Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Metadaten und Quellenbeobachtungen werden sechs Stunden gespeichert. Der Dienst prüft höchstens eine Serie je Durchlauf, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Bei Fehlern folgt ein erneuter Versuch frühestens nach fünf Minuten. Die begrenzte Quellenprüfung nutzt nur aktivierte Serienanbieter SerienStream, AniWorld, OHA und VIXSTREAM, ohne Playback oder Hosterauflösung. Anbieterangaben zu Deutsch/Multi sind kein Nachweis der tatsächlichen Tonspur; fehlende Treffer bedeuten deshalb „keine deutschen Quellen bestätigt“. Manuelle Quellenprüfung läuft separat bis zu 20 Sekunden. Abonnements und Radio-Vorgaben bleiben gerätelokal.
 
 Radio bietet einen Kodi-Alarm für 15–120 Minuten sowie Abschalten. Er beendet ausschließlich den beim Setzen laufenden xVAULT-Radiosender, niemals eine andere Audio- oder Videowiedergabe; beim Senderwechsel endet der Timer. Favoriten sind direkt über „Mein xVAULT“ erreichbar. Im Sender-Kontextmenü kann einer der sieben Visuals-Modi oder die globale Vorgabe gespeichert werden. Die vorhandene Ein/Aus-Einstellung und Plattformprüfung gelten weiterhin; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben.
@@ -226,6 +228,22 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.12.7
+
+- „Serien fortsetzen“ nutzt den indizierten Wiedergabeverlauf, statt ihn für jeden Eintrag erneut einzulesen und zu durchsuchen. Das verkürzt besonders auf dem Fire TV den Listenaufbau.
+
+- Serien mit bestätigtem Stand ohne weitere ausgestrahlte ungesehene Folge werden ausgeblendet. Wenn die Hintergrundprüfung eine neue Folge findet, erscheint die Serie wieder. Begonnene Folgen bleiben an der gespeicherten Position verfügbar.
+
+- Serienbilder aus dem Cache verwenden, auch wenn der gespeicherte Vorschlag für die nächste Folge veraltet ist. Fehlende TMDb-IDs und Poster älterer Verlaufseinträge im Hintergrund ergänzen, sofern sich die Serie eindeutig zuordnen lässt.
+
+- FilmFans und SerienFans begrenzen ihre Anfragezeit und lesen jeden benötigten Indexbuchstaben einmal. Bei einer verweigerten Suchanfrage werden die Anbieter vorübergehend zurückgestellt. Bereits gefundene Quellen bleiben auch bei einem späteren Abruffehler erhalten. Beide Dienste verlangten beim Live-Test auf dem Fire TV weiterhin eine Cloudflare-Browserprüfung und lieferten dort keine Treffer.
+
+- Die Anbieterprüfung unterscheidet vorübergehende Serverantworten und DNS-Verbindungsprobleme. Veraltete StreamCloud-Standardadressen werden migriert.
+
+- Startmenü und persönlicher Bereich übergeben ihre Metadaten über Kodis aktuelle Videoschnittstelle. Kodi übernimmt die gespeicherte Episodenansicht. Die Positionswiederherstellung fokussiert nur sichtbare Steuerelemente. Deutsche Benachrichtigungen verwenden korrekte Umlaute.
+
+- 249 gezielte automatisierte Tests bestanden. Im isolierten Windows-Kodi 22 RC1 wurden die Einträge beim Ausblenden und Wiedererscheinen, Serienbilder, gespeicherte Wiedergabepositionen und Anbieterfehler live geprüft. Für erfolgreiche FilmFans- und SerienFans-Treffer wurden kontrollierte Testantworten verwendet. Auf dem Fire TV mit Kodi 21.3 wurden Listenaufbau, Cachebilder, TMDb-Hintergrundabruf und Zugriffsfehler beider Anbieter mit echten Antworten geprüft. Die beobachteten Fehler im Android-Videodecoder sind unabhängig von dieser Nightly weiterhin reproduzierbar.
 
 #### Nightly 2026.12.12.2
 
