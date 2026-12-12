@@ -11,9 +11,11 @@ import time
 from urllib.parse import urlencode
 
 from resources.lib import control, watch_progress
+from resources.lib.movie_identity import imdb_value, title_key, year_value
 
 CACHE_TTL = 6 * 3600
 WORK_BUDGET = 25
+IDENTITY_PREFIX = 'series-identity:'
 _worker = None
 
 
@@ -124,15 +126,29 @@ def _resumable(item):
             and watch_progress.should_store_resume(item.get('position_seconds'), item.get('duration_seconds')))
 
 
-def last_episodes(items, include_unidentified=False):
+def _series_identity(meta, cache):
+    identifier = str(meta.get('tmdb_id') or '')
+    if identifier or not _series_title(meta):
+        return identifier, {}
+    key = imdb_value(meta.get('imdb_id')) or json.dumps([_series_title(meta), year_value(meta.get('year'))])
+    key = IDENTITY_PREFIX + key
+    resolved = cache.get(key, {}).get('identity') or {}
+    return resolved.get('tmdb_id') or key, resolved
+
+
+def last_episodes(items, cache):
+    """Group current history by the known or locally resolved series ID."""
     result = {}
     for item in items:
+        if _episode_number(item) is None:
+            continue
         meta = item_meta(item)
-        identifier = str(meta.get('tmdb_id') or '')
-        if not identifier and include_unidentified:
-            identifier = str(meta.get('imdb_id') or (str(meta.get('title') or '').casefold()+'|'+str(meta.get('year') or '0')))
-        if meta.get('mediatype') == 'episode' and identifier and identifier not in result:
-            result[identifier] = item
+        identifier, resolved = _series_identity(meta, cache)
+        if not identifier or identifier in result:
+            continue
+        if resolved:
+            meta = with_series_art(dict(meta, tmdb_id=identifier), resolved)
+        result[identifier] = item, meta
     return result
 
 
@@ -147,6 +163,13 @@ def _series_title(meta):
     return str(meta.get('tvshowtitle') or meta.get('title') or '').strip().casefold()
 
 
+def with_series_art(meta, cached_meta):
+    """Use cached series art without taking its episode or playback metadata."""
+    art = {key: control.selectArtwork((cached_meta[key], meta.get(key)))
+           for key in ('poster', 'fanart') if cached_meta.get(key)}
+    return dict(meta, **art) if art else meta
+
+
 def _series_keys(meta):
     for field in ('tmdb_id', 'imdb_id'):
         if meta.get(field):
@@ -156,7 +179,7 @@ def _series_keys(meta):
         yield 'title', title
 
 
-def _episode_history(items):
+def _episode_history(items, cache=None):
     """Index series aliases while preserving newest-first playback order."""
     index = defaultdict(list)
     for order, item in enumerate(items):
@@ -164,6 +187,10 @@ def _episode_history(items):
         if number is None:
             continue
         meta = item_meta(item)
+        if cache and not meta.get('tmdb_id'):
+            identifier, resolved = _series_identity(meta, cache)
+            if resolved:
+                meta['tmdb_id'] = identifier
         watched = item.get('watch_state') != 'unwatched' and (
             item.get('completed') or item.get('watch_state') == 'watched')
         for key in _series_keys(meta):
@@ -203,20 +230,22 @@ def series_continuations(items=None):
     """Offer unfinished episodes and series with a next episode or a pending check."""
     from resources.lib import playback_state
     items = progress_items() if items is None else list(items)
-    latest = last_episodes(items, include_unidentified=True)
-    if not latest:
+    if not items:
         return []
     cache = cached()
-    history = _episode_history(items)
+    latest = last_episodes(items, cache)
+    if not latest:
+        return []
+    history = _episode_history(items, cache)
     is_hidden = playback_state.hidden_filter()
     result = []
-    for last in latest.values():
-        meta = item_meta(last)
+    for identifier, (last, meta) in latest.items():
         if is_hidden(meta):
             continue
         watched = _watched_episodes(history, meta)
         resume = _episode_number(last) not in watched and _resumable(last)
-        value = cache.get(str(meta.get('tmdb_id') or ''), {})
+        value = cache.get(identifier, {}) if meta.get('tmdb_id') else {}
+        meta = with_series_art(meta, value.get('meta') or {})
         marker = [last.get('season'), last.get('episode'), last.get('completed')]
         if not _cache_matches(value, marker, watched):
             value = {}
@@ -224,6 +253,8 @@ def series_continuations(items=None):
         # explicit null episode means the series was confirmed caught up.
         if not resume and 'episode' in value and value['episode'] is None:
             continue
+        if value:
+            value = dict(value, meta=with_series_art(value.get('meta') or meta, meta))
         result.append({'meta': meta, 'last': last, 'resume': resume, 'cache': value})
     return result
 
@@ -244,16 +275,48 @@ def next_episode(episodes, last, watched=()):
     return None
 
 
-def fetch(path, deadline):
+def fetch(path, deadline, **params):
     from resources.lib.requestHandler import cRequestHandler
     from resources.lib.tmdb import cTMDB
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise TimeoutError('Radar budget exhausted')
     api = cTMDB()
-    query = urlencode({'api_key': api.api_key, 'language': 'de-DE'})
+    query = urlencode(dict(params, api_key=api.api_key, language='de-DE'))
     return json.loads(cRequestHandler(api.URL + path + '?' + query, caching=False).request_bounded(
         timeout=min(4, remaining), budget=remaining, limit=2 * 1024 * 1024))
+
+
+def _tmdb_art(data):
+    sizes = {'poster': ('poster_path', 'w342'), 'fanart': ('backdrop_path', 'w1280')}
+    return {key: 'https://image.tmdb.org/t/p/' + size + data[field]
+            for key, (field, size) in sizes.items() if str(data.get(field) or '').startswith('/')}
+
+
+def resolve_series_identity(meta):
+    """Resolve legacy series with a unique IMDb or exact TMDb name match."""
+    deadline = time.monotonic() + 4
+    imdb = imdb_value(meta.get('imdb_id'))
+    if imdb:
+        data = fetch('find/' + imdb, deadline, external_source='imdb_id')
+        matches = data.get('tv_results') or []
+    else:
+        name = meta.get('tvshowtitle') or meta.get('title')
+        year = year_value(meta.get('year'))
+        query = {'query': name}
+        if year:
+            query['first_air_date_year'] = year
+        data = fetch('search/tv', deadline, **query)
+        if data.get('total_pages', 1) > 1:
+            return {}
+        wanted = title_key(name)
+        matches = [show for show in data.get('results') or []
+                   if wanted and wanted in (title_key(show.get('name')), title_key(show.get('original_name')))
+                   and (not year or year_value(show.get('first_air_date')) == year)]
+    if len(matches) != 1:
+        return {}
+    identifier = str(matches[0].get('id') or '')
+    return dict(_tmdb_art(matches[0]), tmdb_id=identifier) if identifier.isdigit() else {}
 
 
 def refresh_one(meta, last=None, watched=()):
@@ -261,10 +324,7 @@ def refresh_one(meta, last=None, watched=()):
     identifier = str(meta['tmdb_id'])
     detail = fetch('tv/' + identifier, deadline)
     meta = dict(meta, number_of_seasons=detail.get('number_of_seasons', 0))
-    if not meta.get('poster') and detail.get('poster_path'):
-        meta['poster'] = 'https://image.tmdb.org/t/p/w342' + detail['poster_path']
-    if not meta.get('fanart') and detail.get('backdrop_path'):
-        meta['fanart'] = 'https://image.tmdb.org/t/p/w1280' + detail['backdrop_path']
+    meta.update(_tmdb_art(detail))
     seasons = [s for s in detail.get('seasons', []) if s.get('season_number', 0) > 0 and s.get('air_date') and s['air_date'] <= datetime.date.today().isoformat()]
     start = int(last.get('season') or 1) if last else (seasons[-1]['season_number'] if seasons else 1)
     episodes = []
@@ -305,24 +365,25 @@ def worker():
         try:
             cache = cached()
             items = progress_items()
-            history = last_episodes(items)
-            episode_history = _episode_history(items)
+            history = last_episodes(items, cache)
+            episode_history = _episode_history(items, cache)
             subscriptions_by_id = {str(m['tmdb_id']): m for m in subscriptions()}
             shows = dict(subscriptions_by_id)
             # Completed episodes also populate the next-episode section without subscription.
-            shows.update({key: item_meta(item) for key, item in history.items() if key not in shows})
+            shows.update({key: meta for key, (_, meta) in history.items() if key not in shows})
             for identifier, meta in shows.items():
                 if monitor.abortRequested() or update_maintenance.requested():
                     return
-                last = history.get(identifier)
+                last, _ = history.get(identifier, (None, None))
                 marker = [last.get('season'), last.get('episode'), last.get('completed')] if last else None
                 old = cache.get(identifier, {})
-                watched = _watched_episodes(episode_history, meta)
-                cache_matches = _cache_matches(old, marker, watched)
+                needs_identity = identifier.startswith(IDENTITY_PREFIX)
+                watched = () if needs_identity else _watched_episodes(episode_history, meta)
+                cache_matches = needs_identity or _cache_matches(old, marker, watched)
                 if request != 'force' and time.time() - old.get('checked', 0) < CACHE_TTL and cache_matches:
                     continue
                 try:
-                    value = refresh_one(meta, last, watched)
+                    value = {'identity': resolve_series_identity(meta)} if needs_identity else refresh_one(meta, last, watched)
                     if value.get('episode') and identifier in subscriptions_by_id:
                         from resources.lib.radar_probe import probe
                         value['source_status'] = probe(value['meta'], budget=12)
@@ -354,6 +415,8 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
     target = url(action, **({'sysmeta': json.dumps(meta)} if meta else {}))
     item = xbmcgui.ListItem(label=label, offscreen=True)
     art = {'thumb': (meta or {}).get('poster') or 'DefaultTVShows.png', 'fanart': (meta or {}).get('fanart') or control.addonFanart()}
+    if meta and meta.get('poster'):
+        art['poster'] = art['thumb']
     if icon:
         # Estuary's small ListItem.Icon prefers thumb. Keep the existing large
         # artwork as poster, which its preview panel prefers over thumb.

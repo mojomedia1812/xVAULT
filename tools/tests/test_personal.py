@@ -28,6 +28,7 @@ class PersonalTests(unittest.TestCase):
         self.control.dataPath = self.temp.name
         self.control.infoDialog = Mock()
         self.control.execute = Mock()
+        self.control.selectArtwork = lambda candidates: next((art for art in candidates if art), '')
         self.win = types.SimpleNamespace(setProperty=self.props.__setitem__, getProperty=lambda k: self.props.get(k, ''), clearProperty=lambda k: self.props.pop(k, None))
         self.modules = {'resources.lib.control': self.control,
                         'resources.lib.bookmarkDB': types.ModuleType('resources.lib.bookmarkDB'),
@@ -228,6 +229,73 @@ class PersonalTests(unittest.TestCase):
             self.assertEqual(self.module.series_continuations([finished])[0]['cache'], {})
             cache['123'] = {'last': [2, 3, True], 'error': 'TimeoutError'}
             self.assertFalse(self.module.series_continuations([finished])[0]['resume'])
+
+    def test_resume_uses_cached_poster_even_when_next_episode_cache_is_stale(self):
+        _, episode = self.continuation_fixture()
+        poster = 'https://image.tmdb.org/t/p/w342/poster.jpg'
+        cache = {'123': {'last': [2, 4, True], 'episode': {'season_number': 2, 'episode_number': 5},
+                         'meta': {'season': 2, 'episode': 5, 'title': 'Cache', 'poster': poster}}}
+        with patch.dict(sys.modules, self.modules), patch.object(self.module, 'cached', return_value=cache):
+            row, = self.module.series_continuations([episode])
+        self.assertTrue(row['resume'])
+        self.assertEqual(row['last']['position_seconds'], 420)
+        self.assertEqual(row['cache'], {})
+        self.assertEqual((row['meta']['title'], row['meta']['episode'], row['meta']['poster']), ('Serie', 3, poster))
+
+    def test_legacy_resolution_runs_in_worker_and_is_reused_by_menu(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True, extra={}, year='0')
+        monitor = types.SimpleNamespace(waitForAbort=Mock(side_effect=[False, True]), abortRequested=lambda: False)
+        xbmc = types.SimpleNamespace(Monitor=lambda: monitor, Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
+                                     log=Mock(), LOGWARNING=2)
+        self.control.getSetting = lambda key, default: default
+        result = {'id': 123, 'original_name': 'Serie', 'first_air_date': '2020-01-03', 'poster_path': '/test.jpg'}
+        with patch.dict(sys.modules, dict(self.modules, xbmc=xbmc)), \
+                patch('resources.lib.update_maintenance.requested', return_value=False), \
+                patch.object(self.module, 'progress_items', return_value=[last]), \
+                patch.object(self.module, 'fetch', return_value={'results': [result]}) as fetch:
+            row, = self.module.series_continuations()
+            self.assertNotIn('tmdb_id', row['meta'])
+            fetch.assert_not_called()
+            self.module.request_refresh()
+            self.module.worker()
+            fetch.assert_called_once()
+            self.assertEqual(fetch.call_args.args[0], 'search/tv')
+            self.assertEqual(fetch.call_args.kwargs, {'query': 'Serie'})
+            row, = self.module.series_continuations()
+            fetch.assert_called_once()
+        self.assertEqual(row['meta']['tmdb_id'], '123')
+        self.assertTrue(row['meta']['poster'].endswith('/test.jpg'))
+        self.assertEqual(row['meta']['episode'], 3)
+        self.assertEqual(last['extra'], {})
+
+    def test_identity_matching_rejects_ambiguous_titles_and_respects_year_or_imdb(self):
+        older = {'id': 11, 'name': 'Serie', 'first_air_date': '2000-02-01'}
+        newer = {'id': 12, 'original_name': 'Serie', 'first_air_date': '2020-04-04'}
+        with patch.object(self.module, 'fetch', return_value={'results': [older, newer]}) as fetch:
+            self.assertEqual(self.module.resolve_series_identity({'title': 'Serie'}), {})
+            self.assertEqual(self.module.resolve_series_identity({'title': 'Serie', 'year': '2020'}), {'tmdb_id': '12'})
+            self.assertEqual(fetch.call_args.kwargs, {'query': 'Serie', 'first_air_date_year': '2020'})
+            fetch.return_value = {'total_pages': 2, 'results': [older]}
+            self.assertEqual(self.module.resolve_series_identity({'title': 'Serie'}), {})
+            fetch.return_value = {'tv_results': [newer]}
+            self.assertEqual(self.module.resolve_series_identity({'title': 'Serie', 'imdb_id': 'tt0123456'}), {'tmdb_id': '12'})
+            self.assertEqual(fetch.call_args.args[0], 'find/tt0123456')
+
+    def test_resolved_alias_uses_same_watched_episodes_and_keeps_art_on_timeout(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True, extra={}, year='0')
+        seen = dict(last, title='Originaltitel', episode=4)
+        poster = 'https://image.tmdb.org/t/p/w342/poster.jpg'
+        cache = {self.module.IDENTITY_PREFIX + json.dumps([title, '']): {
+            'identity': {'tmdb_id': '123', 'poster': poster}} for title in ('serie', 'originaltitel')}
+        cache['123'] = {'last': [2, 3, True], 'episode': {'season_number': 2, 'episode_number': 4}}
+        with patch.dict(sys.modules, self.modules), patch.object(self.module, 'cached', return_value=cache):
+            row, = self.module.series_continuations([last, seen])
+            self.assertEqual(row['cache'], {})
+            cache['123'] = {'last': [2, 3, True], 'meta': {'title': 'Serie'}, 'error': 'TimeoutError'}
+            row, = self.module.series_continuations([last, seen])
+            self.assertEqual(row['cache']['meta']['poster'], poster)
 
     def test_series_list_keeps_one_latest_entry_and_supports_missing_tmdb(self):
         _,episode=self.continuation_fixture()
