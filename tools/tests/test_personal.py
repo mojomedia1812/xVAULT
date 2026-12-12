@@ -122,6 +122,54 @@ class PersonalTests(unittest.TestCase):
             self.assertFalse(row['resume'])
             self.assertEqual(row['cache']['episode']['episode_number'],4)
 
+    def test_completed_later_simpsons_episode_is_skipped_in_cache_and_new_search(self):
+        self.continuation_fixture()
+        last = dict(title='Die Simpsons', year='1989', season=37, episode=14, completed=True,
+                    extra={'tmdb_id': '456', 'imdb_id': 'tt0096697'})
+        later = dict(last, episode=15)
+        ep15 = dict(season_number=37, episode_number=15, air_date='2020-01-01')
+        ep16 = dict(ep15, episode_number=16)
+        cache = {'456': dict(last=[37, 14, True], episode=ep15)}
+        with patch.dict(sys.modules, self.modules), patch.object(self.module, 'cached', return_value=cache):
+            self.assertEqual(self.module.series_continuations([last, later])[0]['cache'], {})
+        watched = self.module._watched_episodes(self.module._episode_history([last, later]), self.module.item_meta(last))
+        self.assertEqual(self.module.next_episode([ep15, ep16], last, watched), ep16)
+
+    def test_legacy_completion_and_newer_unwatch_apply_only_to_the_matching_series(self):
+        self.continuation_fixture()
+        last = dict(title='Serie', year='2020', season=2, episode=3, completed=True, extra={'tmdb_id': '123'})
+        legacy = dict(last, year='0', episode=4, extra={})
+        foreign = dict(last, episode=5, extra={'tmdb_id': '789'})
+        reopened = dict(last, episode=4, completed=False, watch_state='unwatched', progress_reset=True)
+        meta = self.module.item_meta(last)
+        history = self.module._episode_history([reopened, last, legacy, foreign])
+        self.assertEqual(self.module._watched_episodes(history, meta), {(2, 3)})
+        history = self.module._episode_history([last, legacy, foreign])
+        self.assertEqual(self.module._watched_episodes(history, meta), {(2, 3), (2, 4)})
+
+    def test_recent_watched_cache_is_refreshed_and_failure_does_not_restore_it(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True)
+        later = dict(last, episode=4)
+        cached = {'123': dict(last=[2, 3, True], checked=self.module.time.time(),
+                              episode={'season_number': 2, 'episode_number': 4})}
+        monitor = types.SimpleNamespace(waitForAbort=Mock(side_effect=[False, True]), abortRequested=lambda: False)
+        xbmc = types.SimpleNamespace(Monitor=lambda: monitor, Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
+                                     log=Mock(), LOGWARNING=2)
+        self.control.getSetting = lambda key, default: default
+        self.props['xvault.personal.refresh'] = 'pending'
+        with patch.dict(sys.modules, dict(self.modules, xbmc=xbmc)), \
+             patch('resources.lib.update_maintenance.requested', return_value=False), \
+             patch.object(self.module, 'progress_items', return_value=[last, later]), \
+             patch.object(self.module, 'cached', return_value=cached), \
+             patch.object(self.module, 'refresh_one', side_effect=TimeoutError) as refresh:
+            self.module.worker()
+        refresh.assert_called_once()
+        failure = self.module.cached()['123']
+        self.assertEqual(failure['last'], [2, 3, True])
+        self.assertEqual(failure['error'], 'TimeoutError')
+        self.assertNotIn('episode', failure)
+
     def test_series_list_keeps_one_latest_entry_and_supports_missing_tmdb(self):
         _,episode=self.continuation_fixture()
         earlier=dict(episode,episode=2,completed=True)
