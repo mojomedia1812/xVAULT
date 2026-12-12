@@ -200,7 +200,7 @@ def _cache_matches(value, marker, watched):
 
 
 def series_continuations(items=None):
-    """One entry per watched series; local unfinished episodes beat stale next-cache."""
+    """Offer unfinished episodes and series with a next episode or a pending check."""
     from resources.lib import playback_state
     items = progress_items() if items is None else list(items)
     latest = last_episodes(items, include_unidentified=True)
@@ -220,6 +220,10 @@ def series_continuations(items=None):
         marker = [last.get('season'), last.get('episode'), last.get('completed')]
         if not _cache_matches(value, marker, watched):
             value = {}
+        # A failed check may retain a previous successful result. Only an
+        # explicit null episode means the series was confirmed caught up.
+        if not resume and 'episode' in value and value['episode'] is None:
+            continue
         result.append({'meta': meta, 'last': last, 'resume': resume, 'cache': value})
     return result
 
@@ -477,7 +481,7 @@ def show(action):
                 description='Quellenangaben sind Anbieterangaben, keine bestätigte Tonspur. Stand: %s' %
                 (time.strftime('%d.%m.%Y %H:%M', time.localtime(value['checked'])) if value else 'noch nicht geprüft'))
         if not rows:
-            add('Serien über ihr Kontextmenü vormerken' if action == 'seriesRadar' else 'Noch kein Serienverlauf vorhanden', 'personalInfo')
+            add('Serien über ihr Kontextmenü vormerken' if action == 'seriesRadar' else 'Aktuell keine Serien zum Fortsetzen', 'personalInfo')
         add('Serienprüfung im Hintergrund anfordern', 'radarRefresh')
     xbmcplugin.setPluginCategory(int(sys.argv[1]), 'Mein xVAULT / ' + {'seriesRadar': 'Serien-Radar', 'personalNext': 'Serien fortsetzen', 'personalContinue': 'Filme fortsetzen'}[action])
     xbmcplugin.addSortMethod(int(sys.argv[1]), xbmcplugin.SORT_METHOD_UNSORTED)

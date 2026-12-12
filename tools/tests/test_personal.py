@@ -188,6 +188,47 @@ class PersonalTests(unittest.TestCase):
         self.assertEqual(failure['error'], 'TimeoutError')
         self.assertNotIn('episode', failure)
 
+    def test_caught_up_series_stays_hidden_until_background_finds_next_episode(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True)
+        next_episode = {'season_number': 2, 'episode_number': 4, 'air_date': '2020-01-01'}
+        next_meta = dict(self.module.item_meta(last), episode=4)
+        monitor = types.SimpleNamespace(waitForAbort=Mock(side_effect=[False, True, False, True]),
+                                        abortRequested=lambda: False)
+        xbmc = types.SimpleNamespace(Monitor=lambda: monitor, Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
+                                     log=Mock(), LOGWARNING=2)
+        self.control.getSetting = lambda key, default: default
+        with patch.dict(sys.modules, dict(self.modules, xbmc=xbmc)), \
+                patch('resources.lib.update_maintenance.requested', return_value=False), \
+                patch.object(self.module, 'progress_items', return_value=[last]), \
+                patch.object(self.module, 'refresh_one', side_effect=[
+                    TimeoutError, {'episode': next_episode, 'meta': next_meta},
+                ]) as refresh:
+            self.module.save_cache('123', {'last': [2, 3, True], 'episode': None},
+                                   from_history=True, checked=0)
+            self.assertEqual(self.module.series_continuations(), [])
+            self.module.request_refresh()
+            self.module.worker()
+            self.assertEqual(self.module.cached()['123']['error'], 'TimeoutError')
+            self.assertEqual(self.module.series_continuations(), [])
+            self.module.request_refresh(force=True)
+            self.assertEqual(self.module.series_continuations(), [])
+            self.module.worker()
+            self.assertEqual(refresh.call_count, 2)
+            rows = self.module.series_continuations()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]['cache']['episode'], next_episode)
+
+    def test_empty_check_does_not_hide_unfinished_episode_or_unknown_result(self):
+        _, episode = self.continuation_fixture()
+        cache = {'123': {'last': [2, 3, False], 'episode': None}}
+        with patch.dict(sys.modules, self.modules), patch.object(self.module, 'cached', return_value=cache):
+            self.assertTrue(self.module.series_continuations([episode])[0]['resume'])
+            finished = dict(episode, completed=True)
+            self.assertEqual(self.module.series_continuations([finished])[0]['cache'], {})
+            cache['123'] = {'last': [2, 3, True], 'error': 'TimeoutError'}
+            self.assertFalse(self.module.series_continuations([finished])[0]['resume'])
+
     def test_series_list_keeps_one_latest_entry_and_supports_missing_tmdb(self):
         _,episode=self.continuation_fixture()
         earlier=dict(episode,episode=2,completed=True)
