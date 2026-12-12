@@ -1,4 +1,5 @@
 """Local-first start page and bounded series radar, using existing playback/sync."""
+from collections import defaultdict
 import contextlib
 import datetime
 import json
@@ -135,31 +136,99 @@ def last_episodes(items, include_unidentified=False):
     return result
 
 
+def _episode_number(item, season='season', episode='episode'):
+    try:
+        return int(item[season]), int(item[episode])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _series_title(meta):
+    return str(meta.get('tvshowtitle') or meta.get('title') or '').strip().casefold()
+
+
+def _series_keys(meta):
+    for field in ('tmdb_id', 'imdb_id'):
+        if meta.get(field):
+            yield field, str(meta[field])
+    title = _series_title(meta)
+    if title:
+        yield 'title', title
+
+
+def _episode_history(items):
+    """Index series aliases while preserving newest-first playback order."""
+    index = defaultdict(list)
+    for order, item in enumerate(items):
+        number = _episode_number(item)
+        if number is None:
+            continue
+        meta = item_meta(item)
+        watched = item.get('watch_state') != 'unwatched' and (
+            item.get('completed') or item.get('watch_state') == 'watched')
+        for key in _series_keys(meta):
+            index[key].append((number, order, meta, watched))
+    return index
+
+
+def _same_series(meta, other):
+    ids = [(str(meta[field]), str(other[field])) for field in ('tmdb_id', 'imdb_id')
+           if meta.get(field) and other.get(field)]
+    if ids:
+        return all(left == right for left, right in ids)
+    years = {str(m.get('year') or '0') for m in (meta, other)} - {'0'}
+    return _series_title(meta) == _series_title(other) and len(years) <= 1
+
+
+def _watched_episodes(history, meta):
+    latest = {}
+    for key in _series_keys(meta):
+        for number, order, other, watched in history.get(key, ()):
+            if (number not in latest or order < latest[number][0]) and _same_series(meta, other):
+                latest[number] = order, watched
+    return {number for number, (_, watched) in latest.items() if watched}
+
+
+def _cache_matches(value, marker, watched):
+    if value.get('last') != marker:
+        return False
+    episode = value.get('episode')
+    if not episode:
+        return True
+    number = _episode_number(episode, 'season_number', 'episode_number')
+    return number is not None and number not in watched
+
+
 def series_continuations(items=None):
     """One entry per watched series; local unfinished episodes beat stale next-cache."""
     from resources.lib import playback_state
-    latest = last_episodes(progress_items() if items is None else items, include_unidentified=True)
+    items = progress_items() if items is None else list(items)
+    latest = last_episodes(items, include_unidentified=True)
     if not latest:
         return []
     cache = cached()
+    history = _episode_history(items)
     is_hidden = playback_state.hidden_filter()
     result = []
     for last in latest.values():
         meta = item_meta(last)
         if is_hidden(meta):
             continue
+        watched = _watched_episodes(history, meta)
+        resume = _episode_number(last) not in watched and _resumable(last)
         value = cache.get(str(meta.get('tmdb_id') or ''), {})
         marker = [last.get('season'), last.get('episode'), last.get('completed')]
-        if value.get('last') != marker:
-            value = {}  # Never start an older cached suggestion after progress changed.
-        result.append({'meta': meta, 'last': last, 'resume': _resumable(last), 'cache': value})
+        if not _cache_matches(value, marker, watched):
+            value = {}
+        result.append({'meta': meta, 'last': last, 'resume': resume, 'cache': value})
     return result
 
 
-def next_episode(episodes, last):
+def next_episode(episodes, last, watched=()):
     """Use aired, unwatched regular episodes; handle season boundaries explicitly."""
     today = datetime.date.today().isoformat()
-    episodes = sorted((e for e in episodes if e.get('season_number', 0) > 0 and e.get('air_date') and e['air_date'] <= today),
+    episodes = sorted((e for e in episodes if e.get('season_number', 0) > 0 and e.get('air_date') and e['air_date'] <= today
+                       and _episode_number(e, 'season_number', 'episode_number') not in watched),
                       key=lambda e: (e['season_number'], e['episode_number']))
     if not last:
         return episodes[-1] if episodes else None
@@ -183,7 +252,7 @@ def fetch(path, deadline):
         timeout=min(4, remaining), budget=remaining, limit=2 * 1024 * 1024))
 
 
-def refresh_one(meta, last=None):
+def refresh_one(meta, last=None, watched=()):
     deadline = time.monotonic() + WORK_BUDGET
     identifier = str(meta['tmdb_id'])
     detail = fetch('tv/' + identifier, deadline)
@@ -198,7 +267,7 @@ def refresh_one(meta, last=None):
     # At most two seasons per check, including the next season after a finale.
     for season in [s for s in seasons if s['season_number'] >= start][:2]:
         episodes.extend(fetch('tv/%s/season/%s' % (identifier, season['season_number']), deadline).get('episodes', []))
-    episode = next_episode(episodes, last)
+    episode = next_episode(episodes, last, watched)
     value = {'meta': meta, 'episode': episode, 'source_status': 'nicht geprüft'}
     if episode:
         value['meta'] = dict(meta, mediatype='episode', season=episode['season_number'], episode=episode['episode_number'],
@@ -231,7 +300,9 @@ def worker():
             continue
         try:
             cache = cached()
-            history = last_episodes(progress_items())
+            items = progress_items()
+            history = last_episodes(items)
+            episode_history = _episode_history(items)
             subscriptions_by_id = {str(m['tmdb_id']): m for m in subscriptions()}
             shows = dict(subscriptions_by_id)
             # Completed episodes also populate the next-episode section without subscription.
@@ -242,10 +313,12 @@ def worker():
                 last = history.get(identifier)
                 marker = [last.get('season'), last.get('episode'), last.get('completed')] if last else None
                 old = cache.get(identifier, {})
-                if request != 'force' and time.time() - old.get('checked', 0) < CACHE_TTL and old.get('last') == marker:
+                watched = _watched_episodes(episode_history, meta)
+                cache_matches = _cache_matches(old, marker, watched)
+                if request != 'force' and time.time() - old.get('checked', 0) < CACHE_TTL and cache_matches:
                     continue
                 try:
-                    value = refresh_one(meta, last)
+                    value = refresh_one(meta, last, watched)
                     if value.get('episode') and identifier in subscriptions_by_id:
                         from resources.lib.radar_probe import probe
                         value['source_status'] = probe(value['meta'], budget=12)
@@ -255,7 +328,8 @@ def worker():
                     save_cache(identifier, value, from_history=last is not None)
                 except Exception as exc:
                     xbmc.log('xVAULT radar: ' + type(exc).__name__, xbmc.LOGWARNING)
-                    failed = dict(old, meta=old.get('meta') or meta, last=marker, error=type(exc).__name__)
+                    failed = dict(old if cache_matches else {}, last=marker, error=type(exc).__name__)
+                    failed['meta'] = failed.get('meta') or meta
                     save_cache(identifier, failed, from_history=last is not None, checked=time.time() - CACHE_TTL + 300)
                 # One bounded show per tick prevents long startup/network bursts.
                 break
