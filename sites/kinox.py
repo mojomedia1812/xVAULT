@@ -19,8 +19,8 @@ class source:
     def __init__(self):
         self.priority = 1
         self.language = ['de', 'en']
-        self.domains, self.base_link = self.getdomain()
-        self.search_link = self.base_link +'/Search.html?q=%s'
+        self.domains = []
+        self.base_link = None
         self.get_links_epi = '/aGET/MirrorByEpisode/?Addr=%s&SeriesID=%s&Season=%s&Episode=%s'
         self.mirror_link = '/aGET/Mirror/%s&Hoster=%s&Mirror=%s'
         self.checkHoster = False if getSetting('provider.kinox.checkHoster') == 'false' else True
@@ -43,13 +43,13 @@ class source:
                 if str(request.getStatus()) in ['200', '301']:
                     r = dom_parser.parse_dom(html, 'meta', attrs={'name': 'keywords'}, req='content')
                     if r and 'kinox.to' in r[0].attrs.get('content').lower():
-                        setSetting('provider.kinox.domain', urlparse(url).netloc)
-                        setSetting('kinox.base_link', url[:-1])
+                        host, base = urlparse(url).netloc, url.rstrip('/')
+                        setSetting('provider.kinox.domain', host)
+                        setSetting('kinox.base_link', base)
                         if check:
-                            self.domains = [urlparse(url).netloc]
-                            self.base_link = url[:-1]
-                            return self.domains, self.base_link
-                        return  [urlparse(url).netloc], url[:-1]
+                            self.domains = [host]
+                            self.base_link = base
+                        return [host], base
             except:
                 pass
 
@@ -127,17 +127,24 @@ class source:
         return unique
 
     def run(self, titles, year, season=0, episode=0, imdb='', hostDict=None):
+        if not self.base_link:
+            domain = self.getdomain()
+            if not domain:
+                return []
+            self.domains, self.base_link = domain
         matches = []
         t = [cleantitle.get(i) for i in set(titles) if i]
         for title in titles:
             try:
-                query = self.search_link % (quote_plus(title))
+                query = self.base_link + '/Search.html?q=' + quote_plus(title)
                 oRequest = cRequestHandler(query)
                 sHtmlContent = oRequest.request()
                 if not sHtmlContent:
-                    self.getdomain(True)
-                    query = self.search_link % (quote_plus(title))
-                    sHtmlContent = cRequestHandler(query).request()
+                    domain = self.getdomain(True)
+                    if domain:
+                        self.domains, self.base_link = domain
+                        query = self.base_link + '/Search.html?q=' + quote_plus(title)
+                        sHtmlContent = cRequestHandler(query).request()
                 results = self._parseSearchResults(sHtmlContent, season, year)
                 results = [i for i in results if cleantitle.get(i[1]) in t and self._wantedLanguage(i[2])]
                 if len(results) == 0:
