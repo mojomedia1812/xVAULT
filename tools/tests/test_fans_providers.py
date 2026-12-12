@@ -13,7 +13,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import quote_plus, urljoin
 
-from sites._fans_requests import FansTemporarilyUnavailable
+from resources.lib.fans_requests import FansTemporarilyUnavailable
 
 
 ROOT = Path(__file__).resolve().parents[2]

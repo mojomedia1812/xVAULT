@@ -6,7 +6,7 @@ from resources.lib.control import getSetting, quote_plus, urljoin
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.utils import isBlockedHoster
 from scrapers.modules import cleantitle, source_utils
-from sites._fans_requests import FansTemporarilyUnavailable, read_provider, read_release_data
+from resources.lib.fans_requests import FansTemporarilyUnavailable, read_provider, read_release_data
 
 try:
     from html import unescape as html_unescape

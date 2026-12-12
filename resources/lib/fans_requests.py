@@ -1,4 +1,4 @@
-"""First-party FilmFans and SerienFans reads and temporary access errors."""
+"""Bounded FilmFans and SerienFans requests and temporary access errors."""
 import json
 from http.client import HTTPException
 from urllib.error import HTTPError, URLError
