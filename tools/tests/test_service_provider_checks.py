@@ -55,6 +55,72 @@ class ProviderHealthTests(unittest.TestCase):
         self.assertEqual(writes['provider.example.domain'], 'example.test')
         self.assertEqual(calls, [])
 
+    def test_temporary_http_status_preserves_provider_without_doh_and_closes_response(self):
+        for status in (405, 429, 503):
+            with self.subTest(status=status):
+                scope, writes, _ = service_functions({'bypassDNSlock.enabled': 'false'})
+                closing = []
+                class Response:
+                    status_code = status
+                    def __enter__(self):
+                        return self
+                    def __exit__(self, *exc):
+                        closing.append(True)
+                urllib3 = types.SimpleNamespace(disable_warnings=lambda: None)
+                requests = types.SimpleNamespace(head=lambda *a, **k: Response(),
+                                                  packages=types.SimpleNamespace(urllib3=urllib3))
+                with patch.dict(sys.modules, {'requests': requests}):
+                    scope['_checkdomain']('example.test', 'demo')
+                self.assertEqual(writes, {'provider.demo.check': 'true', 'provider.demo.domain': 'example.test'})
+                self.assertEqual(closing, [True])
+
+    def test_service_settings_follow_external_profile_update(self):
+        from functools import lru_cache
+        import os
+        import tempfile
+        import xml.etree.ElementTree as ET
+        source = Path(__file__).resolve().parents[2] / 'service.py'
+        functions = [n for n in ast.parse(source.read_text(encoding='utf-8-sig')).body
+                     if isinstance(n, ast.FunctionDef) and n.name in ('_settings_xml_values', '_parse_settings_xml')]
+        scope = dict(lru_cache=lru_cache, ET=ET, os=os)
+        exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), scope)
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder) / 'settings.xml'
+            update = Path(folder) / 'settings-new.xml'
+            profile.write_text('<settings><setting id="provider.one">true</setting></settings>')
+            update.write_text('<settings><setting id="provider.one">false</setting></settings>')
+            read = scope['_settings_xml_values']
+            self.assertEqual(read(str(profile)), {'provider.one': 'true'})
+            os.replace(update, profile)
+            self.assertEqual(read(str(profile)), {'provider.one': 'false'})
+
+    def test_domain_checks_complete_with_at_most_six_workers(self):
+        from queue import Empty, Queue
+        import time
+        source = Path(__file__).resolve().parents[2] / 'service.py'
+        function = next(n for n in ast.parse(source.read_text()).body
+                        if isinstance(n, ast.FunctionDef) and n.name == 'check_domains')
+        active, peak, checked = 0, 0, []
+        lock = threading.Lock()
+        def verify(domain, provider):
+            nonlocal active, peak
+            with lock:
+                active += 1
+                peak = max(peak, active)
+            time.sleep(.015)
+            with lock:
+                active -= 1
+                checked.append(provider)
+        domains = [{'domain': 'example.test', 'provider': 'provider-%02d' % n} for n in range(24)]
+        monitor = types.SimpleNamespace(waitForAbort=lambda delay: time.sleep(delay))
+        scope = dict(_stopping=lambda: False, _getPluginData=lambda: domains,
+                     _checkdomain=verify, _monitor=monitor, threading=threading, Empty=Empty,
+                     Queue=Queue, DOMAIN_CHECK_WORKERS=6)
+        exec(compile(ast.Module(body=[function], type_ignores=[]), str(source), 'exec'), scope)
+        scope['check_domains']()
+        self.assertEqual(sorted(checked), [item['provider'] for item in domains])
+        self.assertLessEqual(peak, 6)
+
     def test_enabled_doh_recovers_a_failed_direct_check(self):
         writes, calls = self.request_failure('true', (True, 'mirror.test', '200'))
         self.assertEqual(writes['provider.example.check'], 'true')

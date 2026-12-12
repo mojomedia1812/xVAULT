@@ -96,6 +96,7 @@ def remove_favorite(channel_id):
 
 def _show_channels(channels, category_label, favorite_context=False):
     handle = _handle()
+    favorite_ids = set() if favorite_context else {str(item.get("id") or "") for item in _load_favorites()}
     for channel in sorted(channels, key=lambda item: _sort_key(item.get("name"))):
         item = control.item(channel.get("name") or "LiveTV lite", offscreen=True)
         item.setProperty("IsPlayable", "true")
@@ -106,7 +107,8 @@ def _show_channels(channels, category_label, favorite_context=False):
             "mediatype": "video",
         })
         item.setArt(_art(channel))
-        item.addContextMenuItems(_context_menu(channel, favorite_context), True)
+        is_favorite = favorite_context or str(channel.get("id") or "") in favorite_ids
+        item.addContextMenuItems(_context_menu(channel, is_favorite), True)
         control.addItem(handle, _url({"action": "liveTVLitePlay", "id": channel.get("id")}), item, False)
     _end(category_label, cache=False)
 
@@ -417,13 +419,8 @@ def _channel_by_id(channels, channel_id):
     return None
 
 
-def _context_menu(channel, favorite_context=False):
-    if favorite_context:
-        return [
-            ("Aus TV Favoriten entfernen", "RunPlugin(%s)" % _url({"action": "liveTVLiteFavoriteRemove", "id": channel.get("id")})),
-        ]
-    favorites = _load_favorites()
-    if _channel_by_id(favorites, channel.get("id")):
+def _context_menu(channel, is_favorite):
+    if is_favorite:
         label = "Aus TV Favoriten entfernen"
         action = "liveTVLiteFavoriteRemove"
     else:
@@ -554,11 +551,7 @@ def _read_json(path, default):
 
 def _write_json(path, data):
     try:
-        directory = os.path.dirname(path)
-        if directory and not os.path.exists(directory):
-            os.makedirs(directory)
-        with open(path, "w", encoding="utf-8", newline="\n") as handle:
-            json.dump(data, handle, ensure_ascii=False, indent=2)
+        linear_tv._write_json(path, data)
     except Exception as exc:
         log_utils.log("LiveTV lite JSON write failed for %s: %s" % (path, str(exc)), log_utils.LOGWARNING)
 

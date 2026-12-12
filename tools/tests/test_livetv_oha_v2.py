@@ -1,5 +1,9 @@
 """Regression tests for OHA's October 2026 switch to the manifest v2 API."""
 import ast
+import calendar
+from functools import lru_cache
+import gzip
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +12,8 @@ import tempfile
 import time
 import types
 import unittest
+import xml.etree.ElementTree as ET
+from unittest.mock import Mock
 from urllib.parse import urlparse, urlunparse
 
 
@@ -45,7 +51,7 @@ class OhaProtocolTests(unittest.TestCase):
             self.calls.append((url, kwargs))
             return self.replies.pop(0)
         progress = types.SimpleNamespace(create=lambda *a: None, update=lambda *a: None, close=lambda: None, iscanceled=lambda: False)
-        scope = dict(re=re, os=os, json=json, time=time, urlparse=urlparse, urlunparse=urlunparse,
+        scope = dict(calendar=calendar, lru_cache=lru_cache, gzip=gzip, io=io, ET=ET, tempfile=tempfile, re=re, os=os, json=json, time=time, urlparse=urlparse, urlunparse=urlunparse,
                      control=types.SimpleNamespace(addonProfilePath=folder.name, getSetting=lambda key, default='': default,
                                                   infoDialog=lambda *a, **k: None, progressDialog=progress, addonName='xVAULT'),
                      log_utils=types.SimpleNamespace(log=lambda *a: None, LOGWARNING=2), requests=types.SimpleNamespace(get=get))
@@ -58,6 +64,10 @@ class OhaProtocolTests(unittest.TestCase):
                 for target in node.targets:
                     if isinstance(target, ast.Name):
                         scope[target.id] = value
+        required = {'LOGO_COUNTRY_SUFFIXES', '_XMLTV_TIME_RE', '_EPG_DROP_RE'}
+        expressions = [node for node in tree.body if isinstance(node, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id in required for target in node.targets)]
+        exec(compile(ast.Module(body=expressions, type_ignores=[]), str(SOURCE), 'exec'), scope)
         defs = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
         exec(compile(ast.Module(body=defs, type_ignores=[]), str(SOURCE), 'exec'), scope)
         scope['CATALOG_FILE'] = str(self.folder / 'catalog.json')
@@ -146,6 +156,53 @@ class OhaProtocolTests(unittest.TestCase):
         channels = [{'id': '1', 'name': 'ARD'}, {'id': '2', 'name': 'ARD'}]
         self.scope['_retain_channel_aliases'](channels, [{'id': 'old', 'name': 'ARD'}])
         self.assertIsNone(self.scope['_channel_by_id'](channels, 'old'))
+
+
+    def test_epg_accepts_plain_and_compressed_xml_with_namespaces(self):
+        now = int(time.time())
+        start = time.strftime('%Y%m%d%H%M%S +0000', time.gmtime(now - 300))
+        stop = time.strftime('%Y%m%d%H%M%S +0000', time.gmtime(now + 600))
+        xml = f'''<tv xmlns="urn:xmltv">
+        <channel id="ARD.de"><display-name>Das Erste</display-name>
+          <icon src="https://example.test/ard.png"/></channel>
+        <programme channel="ARD.de" start="{start}" stop="{stop}">
+          <title>Nachrichten</title><sub-title>Abendausgabe</sub-title><desc>Deutschland</desc></programme>
+        <programme channel="ARD.de" start="20200101000000 +0000" stop="20200101003000 +0000">
+          <title>Alt</title></programme>
+        </tv>'''.encode()
+        for raw in (xml, gzip.compress(xml)):
+            data = self.scope['_parse_epg'](raw)
+            self.assertEqual(data['alias_to_id']['daserste'], 'ARD.de')
+            self.assertEqual(data['channels']['ARD.de']['logos'], ['https://example.test/ard.png'])
+            self.assertEqual(data['programmes']['ARD.de'], [
+                dict(title='Nachrichten', subtitle='Abendausgabe', desc='Deutschland',
+                     start=now - 300, stop=now + 600)])
+
+    def test_channel_listing_uses_one_logo_lookup_even_when_unavailable(self):
+        channels = [{'name': 'Das Erste', 'id': 'a'}, {'name': 'Zweites', 'id': 'b'}]
+        self.scope.update(_handle=lambda: 1, _epg_enabled=lambda: False, _add_folder=Mock(), _end=Mock(),
+                          _logo_data=Mock(return_value={}), _url=Mock(return_value='plugin://test'),
+                          _load_favorites=Mock(return_value=[{'id': 'old', 'legacy_ids': ['a']}]))
+        added = []
+        self.scope['control'].item = Mock(side_effect=lambda *a, **k: Mock())
+        self.scope['control'].addItem = lambda handle, url, item, folder: added.append(item)
+        self.scope['control'].sortLabel = Mock()
+        self.scope['_show_channels'](channels, 'Test')
+        self.scope['_logo_data'].assert_called_once_with()
+        self.scope['_load_favorites'].assert_called_once_with()
+        self.assertIn('entfernen', added[0].addContextMenuItems.call_args.args[0][0][0])
+        self.assertIn('hinzufügen', added[1].addContextMenuItems.call_args.args[0][0][0])
+        for item in added:
+            item.setArt.assert_not_called()
+
+    def test_failed_json_write_preserves_previous_cache(self):
+        path = self.folder / 'existing.json'
+        old = '{"channels": ["existing"]}'
+        path.write_text(old)
+        with self.assertRaises(TypeError):
+            self.scope['_write_json'](str(path), {'channels': ['new', object()]})
+        self.assertEqual(path.read_text(), old)
+        self.assertFalse(list(self.folder.glob('*.tmp')))
 
 
 if __name__ == '__main__':

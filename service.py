@@ -5,8 +5,9 @@
 import sys, os, threading
 import xbmc
 import xml.etree.ElementTree as ET
+from functools import lru_cache
+from queue import Empty, Queue
 from random import choice
-# from resources.lib.requestHandler import cRequestHandler
 try:
     from resources.lib.tools import logger
     isLogger=True
@@ -52,6 +53,7 @@ addonProfilePath = translatePath('special://profile/addon_data/%s/' % _ADDON_INF
 addonVersion = addonInfo('version')
 _settingsLock = threading.Lock()
 _monitor = xbmc.Monitor()
+DOMAIN_CHECK_WORKERS = 6
 
 
 def _stopping():
@@ -85,9 +87,17 @@ PROVIDER_DOMAIN_REPLACEMENTS = {
 }
 
 def _settings_xml_values(path, defaults=False):
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return {}
+    stamp = (stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, stat.st_ino)
+    return _parse_settings_xml(path, defaults, stamp)
+
+
+@lru_cache(maxsize=8)
+def _parse_settings_xml(path, defaults, _stamp):
     values = {}
-    if not path or not os.path.exists(path):
-        return values
     try:
         root = ET.parse(path).getroot()
         for node in root.findall('.//setting'):
@@ -218,29 +228,33 @@ def check_domains():
     if _stopping():
         return
     domains = _getPluginData()
-    threads = []
-    try:
-        for item in domains:
-            if _stopping():
-                break
-            _domain = item['domain']
-            _provider = item['provider']
-            t = threading.Thread(target=_checkdomain, args=(_domain, _provider),
-                                 name='xvault-domain-' + _provider, daemon=True)
-            threads += [t]
-            t.start()
-    except:
-        pass
-    while any(t.is_alive() for t in threads):
+    pending = Queue()
+    for item in domains:
+        pending.put(item)
+
+    def verify():
+        while not _stopping():
+            try:
+                item = pending.get_nowait()
+            except Empty:
+                return
+            _checkdomain(item['domain'], item['provider'])
+
+    workers = []
+    for index in range(min(DOMAIN_CHECK_WORKERS, len(domains))):
         if _stopping():
             return
-        _monitor.waitForAbort(.1)
+        worker = threading.Thread(target=verify, name='xvault-domain-%d' % index, daemon=True)
+        worker.start()
+        workers.append(worker)
+    while any(worker.is_alive() for worker in workers):
+        if _stopping() or _monitor.waitForAbort(.1):
+            return
 
 def RandomUA():
     #Random User Agents aktualisiert 08.06.2025
     FF_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:139.0) Gecko/20100101 Firefox/139.0'
     OPERA_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36 OPR/119.0.0.0'
-    ANDROID_USER_AGENT = 'Mozilla/5.0 (Linux; Android 15; SM-S931U Build/AP3A.240905.015.A2; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/132.0.6834.163 Mobile Safari/537.36'
     EDGE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36 Edg/134.0.0.0'
     CHROME_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36'
     SAFARI_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7_6) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15'
@@ -277,16 +291,22 @@ def _check_moflix_domain(domain, base_link, headers):
     try:
         import requests
         probe_url = base_link.rstrip('/') + '/search/terminator'
-        r = requests.get(probe_url, verify=False, headers=headers, timeout=3)
-        status = r.status_code
-        real_domain = urlparse(r.url or base_link).hostname or domain
-        content = r.text or ''
-        if status in (200, 301, 302) and 'window.bootstrapData' in content:
-            return 'true', real_domain, status
-        return 'false', real_domain, status
+        with requests.get(probe_url, verify=False, headers=headers, timeout=3) as response:
+            status = response.status_code
+            real_domain = urlparse(response.url or base_link).hostname or domain
+            if status in (200, 301, 302) and 'window.bootstrapData' in response.text:
+                return 'true', real_domain, status
+            if _transient_probe_status(status):
+                return '', domain, status
+            return 'false', real_domain, status
     except Exception as exc:
         if isLogger: logger.warning(' -> [service]: MoFlix domain check failed for %s: %s' % (domain, str(exc)))
-    return 'false', domain, None
+    return '', domain, None
+
+
+def _transient_probe_status(status):
+    return status in (405, 408, 425, 429) or 500 <= status < 600
+
 
 def _checkdomain(_domain, _provider):
     if _stopping():
@@ -308,18 +328,20 @@ def _checkdomain(_domain, _provider):
             if _provider == 'moflix':
                 check, domain, status_code = _check_moflix_domain(domain, base_link, headers)
             else:
-                r = requests.head(base_link, verify=False, headers=headers, timeout=3)
-                status_code = r.status_code
-                if 300 <= status_code <= 400:
-                    from urllib.parse import urljoin
-                    url = urljoin(base_link, r.headers.get('Location', ''))
-                    domain = urlparse(url).hostname
-                    check = 'true' if domain else 'false'
-                elif status_code == 200:
-                    domain = urlparse(base_link).hostname
-                    check = 'true'
-                else:
-                    check = 'false'
+                with requests.head(base_link, verify=False, headers=headers, timeout=3) as response:
+                    status_code = response.status_code
+                    if 300 <= status_code < 400 and response.headers.get('Location'):
+                        from urllib.parse import urljoin
+                        url = urljoin(base_link, response.headers['Location'])
+                        domain = urlparse(url).hostname or domain
+                        check = 'true'
+                    elif status_code == 200:
+                        domain = urlparse(base_link).hostname
+                        check = 'true'
+                    elif _transient_probe_status(status_code):
+                        check = ''
+                    else:
+                        check = 'false'
         except Exception as exc:
             check = ''
             if isLogger: logger.warning(' -> [service]: Provider domain check failed for %s: %s' % (domain, str(exc)))

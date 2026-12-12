@@ -8,8 +8,6 @@ import json
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib import control, log_utils
 
-_params = dict(control.parse_qsl(sys.argv[2].replace('?', ''))) if len(sys.argv) > 1 else dict()
-
 #TV-Film
 # {"genres":[{"id":10759,"name":"Action & Adventure"},{"id":16,"name":"Animation"},{"id":35,"name":"Komödie"},{"id":80,"name":"Krimi"},{"id":99,"name":"Dokumentarfilm"},{"id":18,"name":"Drama"},{"id":10751,"name":"Familie"},{"id":10762,"name":"Kids"},{"id":9648,"name":"Mystery"},{"id":10763,"name":"News"},{"id":10764,"name":"Reality"},{"id":10765,"name":"Sci-Fi & Fantasy"},{"id":10766,"name":"Soap"},{"id":10767,"name":"Talk"},{"id":10768,"name":"War & Politics"},{"id":37,"name":"Western"}]}
 
@@ -87,19 +85,17 @@ class listings:
 		return self.list
 
 	def movieGenres(self):
-		without = '99,16'
 		self.media_type = 'movie'
 		for i in _genresMovie:
-			if i['id'] == 16: without = '99'
+			without = '99' if i['id'] == 16 else '99,16'
 			self.list.append({'name': i['name'], 'url': 'with_genres=%s&without_genres=%s&sort_by=vote_count.desc' % (str(i['id']), without), 'image': 'genres.png', 'action': 'listings'})
 		self.addDirectory(self.list)
 		return self.list
 
 	def tvGenres(self):
-		without = '99,10762,10767,10766,16' # doku, kids, Talk, Soap, Animation
 		self.media_type = 'tv'
 		for i in _genresTv:
-			if i['id'] == 16 or i['id'] == 10762: without = '99,10767,10766'
+			without = '99,10767,10766' if i['id'] in (16, 10762) else '99,10762,10767,10766,16'
 			self.list.append({'name': i['name'], 'url': 'with_genres=%s&without_genres=%s&sort_by=vote_count.desc' % (str(i['id']), without), 'image': 'genres.png', 'action': 'listings'})
 		self.addDirectory(self.list)
 		return self.list

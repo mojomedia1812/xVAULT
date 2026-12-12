@@ -1,11 +1,13 @@
 import calendar
 import concurrent.futures
+from functools import lru_cache
 import gzip
 import io
 import json
 import os
 import re
 import sys
+import tempfile
 import time
 import uuid
 import xml.etree.ElementTree as ET
@@ -409,6 +411,7 @@ def play(channel_id, pvr=False):
         "plotoutline": _plot(playback_channel, programmes),
         "mediatype": "video",
     })
+    _enrich_channel_logos([playback_channel])
     _set_channel_art(item, playback_channel)
     _configure_stream(item, stream_url)
     item.setPath(stream_url)
@@ -454,7 +457,7 @@ def export_pvr_playlist(output=None):
     output_path = _pvr_output_path(output, PVR_PLAYLIST_FILE)
     epg = _epg_data(refresh=True) if _epg_enabled() else {}
     channels = _pvr_channels(epg)
-    changed = _write_text(output_path, _pvr_playlist(channels, epg))
+    changed = _write_text(output_path, _pvr_playlist(channels))
     action = "exported" if changed else "unchanged"
     log_utils.log("LiveTV PVR playlist %s: %s (%d Sender)" % (action, output_path, len(channels)), log_utils.LOGINFO)
     return output_path
@@ -669,11 +672,6 @@ def _addon_details(addon_id):
         return None
 
 
-def _addon_enabled(addon_id):
-    details = _addon_details(addon_id)
-    return bool(details and details.get("enabled"))
-
-
 def _addon_available(addon_id):
     try:
         return bool(xbmc.getCondVisibility("System.HasAddon(%s)" % addon_id))
@@ -682,17 +680,15 @@ def _addon_available(addon_id):
 
 
 def _pvr_channels(epg=None):
-    channels = _catalog()
-    if epg:
-        channels = _enrich_channel_logos(channels, epg)
+    channels = _enrich_channel_logos(_catalog(), epg)
     return sorted(channels, key=lambda item: _sort_key(item.get("name")))
 
 
-def _pvr_playlist(channels, epg=None):
+def _pvr_playlist(channels):
     lines = ["#EXTM3U"]
     for index, channel in enumerate(channels, 1):
         name = channel.get("name") or "LiveTV"
-        logo = _channel_logo(channel, epg) or channel.get("logo") or ""
+        logo = _logo_value(channel.get("logo"))
         group = channel.get("category") or "LiveTV"
         lines.append(
             '#EXTINF:-1 tvg-id="%s" tvg-chno="%d" tvg-name="%s" tvg-logo="%s" group-title="%s",%s'
@@ -721,7 +717,7 @@ def _write_pvr_epg(output_path, channels, epg):
         channel_elem = ET.SubElement(root, "channel", {"id": channel_id})
         display_name = ET.SubElement(channel_elem, "display-name")
         display_name.text = _xml_text(channel.get("name") or "LiveTV")
-        logo = _channel_logo(channel, epg)
+        logo = _logo_value(channel.get("logo"))
         if logo:
             ET.SubElement(channel_elem, "icon", {"src": logo})
 
@@ -827,12 +823,18 @@ def _write_bytes(path, content):
 
 def _show_channels(channels, title, favorites=False):
     handle = _handle()
-    epg = _epg_data(refresh=True) if _epg_enabled() else {}
+    epg_enabled = _epg_enabled()
+    epg = _epg_data(refresh=True) if epg_enabled else {}
     channels = _enrich_channel_logos(channels, epg)
+    favorite_ids = set()
+    if not favorites:
+        for record in _load_favorites():
+            favorite_ids.add(str(record.get("id") or ""))
+            favorite_ids.update(record.get("legacy_ids") or ())
     _add_folder(handle, "Senderliste auf Funktion prüfen", {"action": "liveTVHealthCheck"}, True, "Prüft alle aktuell sichtbaren Sender und blendet nicht erreichbare Sender bis zum nächsten xVAULT-Hauptstart aus.")
     for channel in sorted(channels, key=lambda item: _sort_key(item.get("name"))):
         programmes = _programme_pair(channel, epg=epg)
-        plot = _plot(channel, programmes, include_empty_epg=_epg_enabled())
+        plot = _plot(channel, programmes, include_empty_epg=epg_enabled)
         item = control.item(channel.get("name") or "LiveTV", offscreen=True)
         item.setProperty("IsPlayable", "true")
         item.setInfo("video", {
@@ -841,8 +843,9 @@ def _show_channels(channels, title, favorites=False):
             "plotoutline": plot,
             "mediatype": "video",
         })
-        _set_channel_art(item, channel, epg)
-        item.addContextMenuItems(_context_menu(channel, favorites), True)
+        _set_channel_art(item, channel)
+        is_favorite = favorites or str(channel.get("id") or "") in favorite_ids
+        item.addContextMenuItems(_context_menu(channel, is_favorite), True)
         url = _url({"action": "liveTVPlay", "id": channel.get("id")})
         try:
             item.setPath(url)
@@ -1585,15 +1588,9 @@ def _visible_channels(channels):
     return result
 
 
-def _context_menu(channel, favorite_context=False):
+def _context_menu(channel, is_favorite):
     check_entry = ("Senderliste auf Funktion prüfen", "RunPlugin(%s)" % _url({"action": "liveTVHealthCheck"}))
-    if favorite_context:
-        return [
-            ("Aus TV Favoriten entfernen", "RunPlugin(%s)" % _url({"action": "liveTVFavoriteRemove", "id": channel.get("id")})),
-            check_entry,
-        ]
-    favorites = _load_favorites()
-    if _channel_by_id(favorites, channel.get("id")):
+    if is_favorite:
         label = "Aus TV Favoriten entfernen"
         action = "liveTVFavoriteRemove"
     else:
@@ -1657,15 +1654,9 @@ def _plot(channel, programmes=None, include_empty_epg=False):
     return "[CR]".join([line for line in lines if line])
 
 
-def _current_programme(channel, refresh=False):
-    return _programme_pair(channel, refresh=refresh)[0]
-
-
 def _programme_pair(channel, epg=None, refresh=False):
-    if not _epg_enabled():
-        return None, None
-
-    epg = epg if epg is not None else _epg_data(refresh=refresh)
+    if epg is None:
+        epg = _epg_data(refresh=refresh) if _epg_enabled() else {}
     if not epg:
         return None, None
 
@@ -1696,8 +1687,8 @@ def _normalise_programme_pair(programmes):
     return programmes, None
 
 
-def _set_channel_art(item, channel, epg=None):
-    logo = _channel_logo(channel, epg)
+def _set_channel_art(item, channel):
+    logo = _logo_value(channel.get("logo"))
     if not logo:
         return
     item.setArt({
@@ -1823,10 +1814,11 @@ def _download_epg():
     progress.create(control.addonName, "LiveTV-EPG wird geladen")
     progress.update(5)
     try:
-        response = requests.get(EPG_URL, headers=_epg_headers(), timeout=45)
-        response.raise_for_status()
+        with requests.get(EPG_URL, headers=_epg_headers(), timeout=45) as response:
+            response.raise_for_status()
+            raw = response.content
         progress.update(30, "LiveTV-EPG wird ausgewertet")
-        return _parse_epg(response.content)
+        return _parse_epg(raw)
     except Exception as exc:
         log_utils.log("LiveTV EPG failed: %s" % str(exc), log_utils.LOGWARNING)
         return {}
@@ -1838,18 +1830,14 @@ def _download_epg():
 
 
 def _parse_epg(raw):
-    try:
-        xml_data = gzip.decompress(raw)
-    except Exception:
-        xml_data = raw
-
+    timestamp = lru_cache(maxsize=2048)(_xmltv_timestamp)
     now = int(time.time())
     window_start = now - (EPG_LOOKBEHIND_HOURS * 3600)
     window_end = now + (EPG_LOOKAHEAD_HOURS * 3600)
     channels = {}
     programmes = {}
 
-    for event, elem in _iter_xmltv(xml_data):
+    for elem in _iter_xmltv(raw):
         tag = _xml_tag(elem.tag)
         if tag == "channel":
             channel_id = elem.attrib.get("id") or ""
@@ -1860,11 +1848,10 @@ def _parse_epg(raw):
                     "aliases": sorted(_epg_aliases(channel_id, names)),
                     "logos": _channel_icons(elem),
                 }
-            elem.clear()
         elif tag == "programme":
             channel_id = elem.attrib.get("channel") or ""
-            start = _xmltv_timestamp(elem.attrib.get("start"))
-            stop = _xmltv_timestamp(elem.attrib.get("stop"))
+            start = timestamp(elem.attrib.get("start"))
+            stop = timestamp(elem.attrib.get("stop"))
             if channel_id and start and stop and stop > window_start and start < window_end:
                 title = _child_text(elem, "title")
                 if title:
@@ -1875,7 +1862,6 @@ def _parse_epg(raw):
                         "start": start,
                         "stop": stop,
                     })
-            elem.clear()
 
     alias_to_id = {}
     for channel_id, meta in channels.items():
@@ -1903,8 +1889,22 @@ def _parse_epg(raw):
     }
 
 
-def _iter_xmltv(xml_data):
-    return ET.iterparse(io.BytesIO(xml_data), events=("end",))
+def _iter_xmltv(raw):
+    with io.BytesIO(raw) as buffer:
+        stream = gzip.GzipFile(fileobj=buffer) if raw.startswith(b"\x1f\x8b") else buffer
+        with stream:
+            depth = 0
+            root = None
+            for event, elem in ET.iterparse(stream, events=("start", "end")):
+                if event == "start":
+                    if depth == 0:
+                        root = elem
+                    depth += 1
+                else:
+                    depth -= 1
+                    if depth == 1:
+                        yield elem
+                        root.remove(elem)
 
 
 def _display_names(elem):
@@ -1995,42 +1995,11 @@ def _enrich_channel_logos(channels, epg=None):
         existing = _logo_value(channel.get("logo"))
         if existing and not _logo_should_replace(existing):
             continue
-        logo = _logo_for_aliases(_live_channel_aliases(channel), fallback_logos) or _logo_for_aliases(_live_channel_aliases(channel), alias_to_logo)
+        aliases = _live_channel_aliases(channel)
+        logo = _logo_for_aliases(aliases, fallback_logos) or _logo_for_aliases(aliases, alias_to_logo)
         if logo and logo != existing:
             channel["logo"] = logo
     return channels
-
-
-def _channel_logo(channel, epg=None):
-    logo = _logo_value(channel.get("logo"))
-    aliases = _live_channel_aliases(channel)
-
-    if logo and _logo_should_replace(logo):
-        fallback = _logo_for_aliases(aliases, _logo_data().get("logos", {}))
-        if fallback:
-            channel["logo"] = fallback
-            return fallback
-
-    if logo:
-        return logo
-
-    alias_to_logo = {}
-    for channel_id, meta in (epg or {}).get("channels", {}).items():
-        for logo in meta.get("logos", []):
-            if not logo:
-                continue
-            for alias in meta.get("aliases") or _epg_aliases(channel_id, meta.get("names", [])):
-                alias_to_logo.setdefault(alias, logo)
-    if alias_to_logo:
-        logo = _logo_for_aliases(aliases, alias_to_logo)
-        if logo:
-            channel["logo"] = logo
-            return logo
-
-    logo = _logo_for_aliases(aliases, _logo_data().get("logos", {}))
-    if logo:
-        channel["logo"] = logo
-    return logo
 
 
 def _logo_should_replace(logo):
@@ -2432,13 +2401,22 @@ def _read_json(path, default):
 
 
 def _write_json(path, data):
-    with open(path, "w", encoding="utf-8") as handle:
-        json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
+    directory = os.path.dirname(os.path.abspath(path))
+    os.makedirs(directory, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=directory,
+                                         suffix=".tmp", delete=False) as handle:
+            temporary = handle.name
+            json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None and os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def _ensure_profile():
-    if not os.path.exists(control.addonProfilePath):
-        os.makedirs(control.addonProfilePath)
+    os.makedirs(control.addonProfilePath, exist_ok=True)
 
 
 def _clean_name(name):
