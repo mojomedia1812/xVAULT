@@ -2,7 +2,7 @@
 
 #2021-07-05
 
-import sys, ast
+import ast
 import threading
 from contextlib import contextmanager
 from os import path, stat
@@ -66,13 +66,6 @@ def batch_updates():
         _sync_batch.filename = None
         connection.close()
 
-def _getParams(_params):
-    for key, value in _params.items():
-        try:
-            exec("%s = %s" % (key, value))
-        except:
-            exec ("%s = '%s'" % (key, value))
-
 def _createSql(table): # IF NOT EXISTS - kÃ¶nnte man auch entfernen
     sql = ''
     if table == 'movie':
@@ -116,11 +109,12 @@ if not exists(playcountDB) or stat(playcountDB).st_size == 0: # size DB
 def getPlaycount(mediatype, column_names, column_value, season=None, episode=None):
     conn = _get_connection(playcountDB)
     cursor = conn.cursor()
-    sql_get  = _get(mediatype, column_names, column_value, season, episode)
-    cursor.execute(sql_get)
-    match = cursor.fetchone()
-    cursor.close()
-    conn.close()
+    try:
+        cursor.execute(*_get(mediatype, column_names, column_value, season, episode))
+        match = cursor.fetchone()
+    finally:
+        cursor.close()
+        conn.close()
     playcount = match['playcount'] if match else None
     return playcount
 
@@ -299,20 +293,25 @@ def _dict_factory(cursor, row):
     return d
 
 def _get(mediatype, column_names, column_value, season, episode):
+    if column_names not in ('title', 'name', 'imdb_id'):
+        raise ValueError('Unknown playcount lookup column')
+    params = (column_value,)
     if mediatype == 'movie':
-        sql_get = 'SELECT playcount FROM movie WHERE %s="%s"' % (column_names, column_value)
+        table, suffix = 'movie', ''
     elif _has_value(season) and _has_value(episode):
-        sql_get = 'SELECT playcount FROM episode WHERE %s="%s" and season=%s and episode=%s' % (column_names, column_value, season, episode)
+        table, suffix = 'episode', ' AND season = ? AND episode = ?'
+        params += (season, episode)
     elif _has_value(season):
-        sql_get = 'SELECT playcount FROM season WHERE %s = "%s" and season = %s' % (column_names, column_value, season)
+        table, suffix = 'season', ' AND season = ?'
+        params += (season,)
     else:
-        sql_get = 'SELECT playcount FROM tvshow WHERE %s = "%s"' % (column_names, column_value)
-    return sql_get
+        table, suffix = 'tvshow', ''
+    return 'SELECT playcount FROM %s WHERE %s = ?%s' % (table, column_names, suffix), params
 
 
 def createEntry(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode):
     if mediatype == 'movie':
-        _createEntry(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode, column_names = 'name')
+        return _createEntry(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode, column_names='name')
     if _has_value(season) and _has_value(episode):
         _createEntry(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode)
         name = name[:-3]
@@ -331,15 +330,14 @@ def _createEntry(mediatype, title, name, imdb, number_of_seasons, season, number
     column_value = title if column_names == 'title' else name
     conn = _get_connection(playcountDB)  # dict
     cursor = conn.cursor()
-    sql = _get(mediatype, column_names, column_value, season, episode)
-    cursor.execute(sql)
-    match = cursor.fetchone()
-    if match is None:
-        sql_insert, sql_value  = _sql_insert(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode)
-        cursor.execute(sql_insert , sql_value)
-        conn.commit()
-    cursor.close()
-    conn.close()
+    try:
+        cursor.execute(*_get(mediatype, column_names, column_value, season, episode))
+        if cursor.fetchone() is None:
+            cursor.execute(*_sql_insert(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode))
+            conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
 
 def _sql_insert(mediatype, title, name, imdb, number_of_seasons, season, number_of_episodes, episode):
     if mediatype == 'movie':
@@ -355,14 +353,6 @@ def _sql_insert(mediatype, title, name, imdb, number_of_seasons, season, number_
         sql_insert = 'INSERT INTO tvshow (title, name, imdb_id, number_of_seasons, playcount) Values (?, ?, ?, ?, ?)'
         sql_value = (title, name, imdb, number_of_seasons, 0)
     return sql_insert, sql_value
-
-def __insert_from_dict(table, size):
-    ''' Create a SQL Insert statement with dictionary values '''
-    sql = 'INSERT INTO %s ' % table
-    format = ', '.join('?' * size)
-    sql_insert = sql + 'Values (%s)' % format
-    return sql_insert
-
 
 def UpdatePlaycount(params): # for context menu
     mediatype = systitle = sysname = imdb_id = number_of_seasons = season = number_of_episodes = episode = playCount = ''
@@ -397,8 +387,7 @@ def _updatePlaycount(mediatype, title, name, id, number_of_seasons, season, numb
     conn = _connect(playcountDB)
     cursor = conn.cursor()
     try:
-        sql  = _sql_update(mediatype, title, name, id, season, episode, playcount)
-        cursor.execute(sql)
+        cursor.execute(*_sql_update(mediatype, name, id, season, episode, playcount))
         _refresh_parent_status(cursor, mediatype, title, name, id, number_of_seasons, season, number_of_episodes, episode, playcount)
         conn.commit()
     finally:
@@ -512,15 +501,15 @@ def _set_tvshow_playcount(cursor, title, name, id, number_of_seasons, playcount)
         )
 
 
-def _sql_update(table, title, name, id, season, episode, playcount):
+def _sql_update(table, name, id, season, episode, playcount):
     if table == 'movie':
-        sql_update = 'UPDATE movie SET playcount = %s WHERE imdb_id = "%s"' % (playcount, id)
+        return 'UPDATE movie SET playcount = ? WHERE imdb_id = ?', (playcount, id)
     elif _has_value(season) and _has_value(episode):
-        sql_update = 'UPDATE episode SET playcount = %s WHERE name = "%s"' % (playcount, name)
+        table = 'episode'
     elif _has_value(season):
-        sql_update = 'UPDATE season SET playcount = %s WHERE name = "%s"' % (playcount, name)
+        table = 'season'
     else:
-        sql_update = 'UPDATE tvshow SET playcount = %s WHERE name = "%s"' % (playcount, name)
-    return sql_update
+        table = 'tvshow'
+    return 'UPDATE %s SET playcount = ? WHERE name = ?' % table, (playcount, name)
 
 

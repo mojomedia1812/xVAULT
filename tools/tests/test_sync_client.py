@@ -9,7 +9,7 @@ import sys
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import parse_qsl
 
 from tools.tests.test_sync_protocol import LocalAPI
@@ -258,6 +258,84 @@ class DeviceClientTests(unittest.TestCase):
         self.assertIn('Imported local favorite', self.favorites.read_favourites())
         key = self.binge._bookmark_id('Local history (2026)', '2026')
         self.assertEqual(self.bookmarks.get_query(key, 'bookmarks')[1], '900')
+
+    def test_first_login_retries_bootstrap_after_offline_exchange(self):
+        self.add_favorite('Already on server')
+        self.engine.synchronize()
+        self.activate('F')
+        self.storage.save_login(self.api.email, self.api.login('F'))
+        self.add_favorite('Local before first exchange')
+        old_item = dict(item_key='old-identity', title='Local offline history',
+                        name='Local offline history (2026)', year='2026',
+                        position_seconds=900, duration_seconds=7200, completed=False,
+                        provider='xvault', extra={'mediatype': 'movie', 'tmdb_id': '5555'})
+        self.storage.write_json(self.binge.FILENAME, {'items': [old_item]})
+        unavailable = types.SimpleNamespace(exchange=Mock(side_effect=TimeoutError('offline')))
+        with self.assertRaises(TimeoutError):
+            self.engine.synchronize(client=unavailable)
+        self.assertIn('Local before first exchange', self.favorites.read_favourites())
+        self.assertTrue(self.engine.synchronize())
+        self.activate('B')
+        self.engine.synchronize()
+        self.assertIn('Already on server', self.favorites.read_favourites())
+        self.assertIn('Local before first exchange', self.favorites.read_favourites())
+        key = self.binge._bookmark_id('Local offline history (2026)', '2026')
+        self.assertEqual(self.bookmarks.get_query(key, 'bookmarks')[1], '900')
+
+    def test_failed_atomic_replacement_keeps_favorites_and_history(self):
+        self.add_favorite('Existing favorite')
+        favorite = self.favorites.read_favourites()
+        old_state = {'items': [{'title': 'Existing history'}]}
+        self.assertTrue(self.storage.write_json(self.binge.FILENAME, old_state))
+        with patch.object(self.storage.os, 'replace', side_effect=OSError('disk error')):
+            with self.assertRaises(OSError):
+                self.favorites.write_favourites('<favourites />\n')
+            self.assertFalse(self.storage.write_json(self.binge.FILENAME, {'items': []}))
+        self.assertEqual(self.favorites.read_favourites(), favorite)
+        self.assertEqual(self.storage.read_json(self.binge.FILENAME), old_state)
+        self.assertEqual(list(Path(self.control.dataPath).glob('*.tmp')), [])
+
+    def test_playback_base_does_not_change_queued_conflict_resolution(self):
+        key = 'movie-conflict'
+        with self.engine.database() as (conn, state):
+            state['entities'] = [{'kind': 'progress', 'key': key, 'revision': 10}]
+            self.engine.enqueue(conn, state, 'progress', key, {'value': {}}, resolves='conflict')
+        self.engine.record({'item_key': key, 'position_seconds': 400}, base_revision=3)
+        with self.engine.database() as (conn, state):
+            self.engine._capture(conn, state)
+            resolution, progress = [json.loads(raw) for raw, in conn.execute('SELECT data FROM outbox ORDER BY rowid')]
+        self.assertEqual(resolution['base_revision'], 10)
+        self.assertEqual(progress['base_revision'], 3)
+
+    def test_history_keeps_same_title_records_with_conflicting_ids(self):
+        first = {'title': 'Same Title', 'year': 2026, 'mediatype': 'movie', 'tmdb_id': '44', 'imdb_id': 'tt7777777'}
+        second = dict(first, tmdb_id='45')
+        # A shared IMDb alias must not erase the contradictory TMDb identity.
+        self.binge.save_items([self.binge._manual_watch_item(first, True),
+                               self.binge._manual_watch_item(second, False)])
+        self.assertEqual({row['extra']['tmdb_id'] for row in self.binge.load_items()}, {'44', '45'})
+        self.assertTrue(self.binge.is_movie_watched(first))
+        self.assertFalse(self.binge.is_movie_watched(second))
+
+        # Without stable IDs the title is ambiguous; retain the local record
+        # separately instead of choosing one of the two films arbitrarily.
+        legacy = self.binge._manual_watch_item({'title': 'Same Title', 'year': 2026}, False)
+        self.binge.save_items([legacy])
+        self.assertEqual(len(self.binge.load_items()), 3)
+
+    def test_history_upgrades_one_unambiguous_legacy_title_without_losing_position(self):
+        legacy = self.binge._manual_watch_item({'title': 'Legacy Title', 'year': 2026}, False)
+        legacy.update(position_seconds=500, duration_seconds=3000, updated_at='2026-01-02')
+        identified = self.binge._manual_watch_item({
+            'title': 'Legacy Title', 'year': 2026, 'tmdb_id': '44', 'imdb_id': 'tt7777777'}, False)
+        identified['updated_at'] = '2026-01-01'
+        self.binge.save_items([legacy])
+        self.binge.save_items([identified])
+        saved, = self.binge.load_items()
+        self.assertEqual(saved['position_seconds'], 500)
+        self.assertEqual(saved['extra']['tmdb_id'], '44')
+        self.assertEqual(saved['extra']['imdb_id'], 'tt7777777')
+        self.assertEqual(saved['item_key'], legacy['item_key'])
 
     def test_independent_additions_do_not_echo_remote_sort_order_as_local_edits(self):
         self.add_favorite('A')

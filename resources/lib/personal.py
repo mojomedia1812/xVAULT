@@ -39,11 +39,16 @@ def cached():
         return {row[0]: dict(json.loads(row[1]), checked=row[2]) for row in conn.execute('SELECT id,value,checked FROM cache')}
 
 
-def save_cache(identifier, value):
+def save_cache(identifier, value, *, from_history=False, checked=None):
+    identifier = str(identifier)
+    row = (identifier, json.dumps(value), time.time() if checked is None else checked)
     with database() as conn:
-        # A removed subscription must not be resurrected by a running check.
-        if conn.execute('SELECT 1 FROM shows WHERE id=?', (str(identifier),)).fetchone():
-            conn.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)', (str(identifier), json.dumps(value), time.time()))
+        if from_history:
+            conn.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)', row)
+        else:
+            # Test the subscription in the same statement as the write.
+            conn.execute('INSERT OR REPLACE INTO cache SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM shows WHERE id=?)',
+                         row + (identifier,))
 
 
 def toggle(meta):
@@ -96,9 +101,26 @@ def progress_items():
 
 def continuing(items=None, mediatype=None):
     from resources.lib import playback_state
-    return [i for i in (progress_items() if items is None else items)
-            if (mediatype is None or item_meta(i).get('mediatype') == mediatype)
-            and not i.get('progress_reset') and not playback_state.hidden(item_meta(i)) and not i.get('completed') and watch_progress.should_store_resume(i.get('position_seconds'), i.get('duration_seconds'))][:30]
+    result = []
+    is_hidden = None
+    for item in progress_items() if items is None else items:
+        if not _resumable(item):
+            continue
+        meta = item_meta(item)
+        if mediatype is not None and meta.get('mediatype') != mediatype:
+            continue
+        if is_hidden is None:
+            is_hidden = playback_state.hidden_filter()
+        if not is_hidden(meta):
+            result.append(item)
+            if len(result) == 30:
+                break
+    return result
+
+
+def _resumable(item):
+    return (not item.get('progress_reset') and not item.get('completed')
+            and watch_progress.should_store_resume(item.get('position_seconds'), item.get('duration_seconds')))
 
 
 def last_episodes(items, include_unidentified=False):
@@ -116,18 +138,21 @@ def last_episodes(items, include_unidentified=False):
 def series_continuations(items=None):
     """One entry per watched series; local unfinished episodes beat stale next-cache."""
     from resources.lib import playback_state
+    latest = last_episodes(progress_items() if items is None else items, include_unidentified=True)
+    if not latest:
+        return []
     cache = cached()
+    is_hidden = playback_state.hidden_filter()
     result = []
-    for last in last_episodes(progress_items() if items is None else items, include_unidentified=True).values():
+    for last in latest.values():
         meta = item_meta(last)
-        if playback_state.hidden(meta):
+        if is_hidden(meta):
             continue
-        resume = bool(continuing([last]))
         value = cache.get(str(meta.get('tmdb_id') or ''), {})
         marker = [last.get('season'), last.get('episode'), last.get('completed')]
         if value.get('last') != marker:
             value = {}  # Never start an older cached suggestion after progress changed.
-        result.append({'meta': meta, 'last': last, 'resume': resume, 'cache': value})
+        result.append({'meta': meta, 'last': last, 'resume': _resumable(last), 'cache': value})
     return result
 
 
@@ -178,7 +203,6 @@ def refresh_one(meta, last=None):
     if episode:
         value['meta'] = dict(meta, mediatype='episode', season=episode['season_number'], episode=episode['episode_number'],
                              episode_title=episode.get('name', ''), episode_premiered=episode.get('air_date', ''))
-    save_cache(identifier, value)
     return value
 
 
@@ -208,7 +232,8 @@ def worker():
         try:
             cache = cached()
             history = last_episodes(progress_items())
-            shows = {str(m['tmdb_id']): m for m in subscriptions()}
+            subscriptions_by_id = {str(m['tmdb_id']): m for m in subscriptions()}
+            shows = dict(subscriptions_by_id)
             # Completed episodes also populate the next-episode section without subscription.
             shows.update({key: item_meta(item) for key, item in history.items() if key not in shows})
             for identifier, meta in shows.items():
@@ -221,19 +246,17 @@ def worker():
                     continue
                 try:
                     value = refresh_one(meta, last)
-                    if value.get('episode') and identifier in {str(s['tmdb_id']) for s in subscriptions()}:
+                    if value.get('episode') and identifier in subscriptions_by_id:
                         from resources.lib.radar_probe import probe
                         value['source_status'] = probe(value['meta'], budget=12)
                         value['source_checked'] = time.time()
                     value['last'] = marker
                     # cache also supports recently watched, non-subscribed shows
-                    with database() as conn:
-                        conn.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)', (identifier, json.dumps(value), time.time()))
+                    save_cache(identifier, value, from_history=last is not None)
                 except Exception as exc:
                     xbmc.log('xVAULT radar: ' + type(exc).__name__, xbmc.LOGWARNING)
                     failed = dict(old, meta=old.get('meta') or meta, last=marker, error=type(exc).__name__)
-                    with database() as conn:
-                        conn.execute('INSERT OR REPLACE INTO cache VALUES (?,?,?)', (identifier, json.dumps(failed), time.time() - CACHE_TTL + 300))
+                    save_cache(identifier, failed, from_history=last is not None, checked=time.time() - CACHE_TTL + 300)
                 # One bounded show per tick prevents long startup/network bursts.
                 break
         except Exception as exc:
@@ -279,9 +302,11 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
 
 
 def render_preview():
-    for item in (continuing(mediatype='movie')[:3] if enabled('continue') else []):
+    show_movies, show_series = enabled('continue'), enabled('next')
+    history = progress_items() if show_movies or show_series else []
+    for item in (continuing(history, mediatype='movie')[:3] if show_movies else []):
         add('Filme fortsetzen · %s · %s' % (item.get('name') or item['title'], watch_progress.format_time(item['position_seconds'])), 'personalPlay', item_meta(item))
-    for row in (series_continuations()[:3] if enabled('next') else []):
+    for row in (series_continuations(history)[:3] if show_series else []):
         entry = row['cache']
         if row['resume']:
             meta, last = row['meta'], row['last']
@@ -289,8 +314,9 @@ def render_preview():
         elif entry.get('episode'):
             meta = entry['meta']
             add('Serien fortsetzen · %s · S%02dE%02d' % (meta['title'], int(meta['season']), int(meta['episode'])), 'personalPlay', meta)
-    subscribed = {str(m['tmdb_id']) for m in subscriptions()}
-    for key, entry in (list(cached().items()) if enabled('radar') else []):
+    radar_enabled = enabled('radar')
+    subscribed = {str(m['tmdb_id']) for m in subscriptions()} if radar_enabled else set()
+    for key, entry in (cached().items() if subscribed else []):
         if key in subscribed and entry.get('episode'):
             meta = entry['meta']
             add('Serien-Radar · %s · S%02dE%02d · %s' % (meta['title'], int(meta['season']), int(meta['episode']), entry.get('source_status', 'nicht geprüft')), 'personalPlay', meta)
@@ -341,9 +367,12 @@ def show(action):
         if not rows:
             add('Noch keine begonnenen Filme', 'personalInfo')
     else:
-        cache = cached()
-        rows = ([{'meta': meta, 'cache': cache.get(str(meta.get('tmdb_id')), {}), 'resume': False}
-                 for meta in subscriptions()] if action == 'seriesRadar' else series_continuations())
+        if action == 'seriesRadar':
+            cache = cached()
+            rows = [{'meta': meta, 'cache': cache.get(str(meta.get('tmdb_id')), {}), 'resume': False}
+                    for meta in subscriptions()]
+        else:
+            rows = series_continuations()
         for row in rows:
             meta, value = row['meta'], row['cache']
             if row['resume']:
@@ -387,7 +416,13 @@ def play(meta):
     # Fetch the latest account position before the existing source/player path.
     from resources.lib.sync import storage, engine
     if storage.is_enabled() and storage.is_logged_in():
-        if not engine.synchronize(active=True):
+        synced = False
+        try:
+            synced = engine.synchronize(active=True)
+        except Exception as exc:
+            from resources.lib import log_utils
+            log_utils.log('xVAULT personal sync: ' + type(exc).__name__, log_utils.LOGWARNING)
+        if not synced:
             control.infoDialog('Abgleich derzeit nicht erreichbar; lokaler Wiedergabestand wird verwendet.', time=5000)
     from resources.lib.sources import sources
     return sources().play({'sysmeta': json.dumps(meta)})

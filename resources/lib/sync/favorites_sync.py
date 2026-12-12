@@ -434,11 +434,7 @@ def write_favourites(raw_xml, backup=False):
         raw_xml = '<favourites />\n'
     if backup:
         backup_current()
-    path = favourites_path()
-    parent = os.path.dirname(path)
-    if parent and not os.path.exists(parent):
-        os.makedirs(parent)
-    with open(path, 'w', encoding='utf-8') as handle:
+    with storage.atomic_text(favourites_path()) as handle:
         handle.write(raw_xml)
 
 

@@ -1,7 +1,7 @@
+from contextlib import contextmanager
 import json
 import os
 import re
-import threading
 import time
 import uuid
 
@@ -112,47 +112,42 @@ def read_json(filename, default=None):
 
 
 def write_json(filename, data):
-    path = profile_path(filename)
-    tmp = '%s.%s.%s.%s.tmp' % (path, os.getpid(), threading.current_thread().ident, uuid.uuid4().hex)
     try:
-        directory = os.path.dirname(path)
-        if directory and not os.path.exists(directory):
-            os.makedirs(directory)
-        with open(tmp, 'w', encoding='utf-8') as handle:
+        with atomic_text(profile_path(filename)) as handle:
             json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        _replace_file(tmp, path)
         return True
     except Exception as exc:
         log_utils.log('xVAULT sync: failed to write %s: %s' % (filename, exc), log_utils.LOGWARNING)
-        try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except Exception:
-            pass
         return False
 
 
+@contextmanager
+def atomic_text(path):
+    """Write beside the destination so readers always see one complete file."""
+    tmp = '%s.%s.tmp' % (path, uuid.uuid4().hex)
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    try:
+        with open(tmp, 'w', encoding='utf-8') as handle:
+            yield handle
+        _replace_file(tmp, path)
+    finally:
+        try:
+            os.remove(tmp)
+        except FileNotFoundError:
+            pass
+
+
 def _replace_file(source, destination):
-    last_error = None
     for attempt in range(50):
         try:
             os.replace(source, destination)
             return
         except OSError as exc:
-            last_error = exc
-            if getattr(exc, 'winerror', None) != 5 and not isinstance(exc, PermissionError):
-                break
+            if attempt == 49 or (getattr(exc, 'winerror', None) != 5 and not isinstance(exc, PermissionError)):
+                raise
             time.sleep(0.05)
-
-    try:
-        if os.path.exists(destination):
-            os.remove(destination)
-        os.rename(source, destination)
-        return
-    except Exception:
-        if last_error:
-            raise last_error
-        raise
 
 
 def _auth_data():

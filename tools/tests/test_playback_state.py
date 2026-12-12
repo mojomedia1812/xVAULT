@@ -100,6 +100,34 @@ class PlaybackStateTests(unittest.TestCase):
         self.assertFalse(any('UpdatePlayCount' in command for _, command in actions))
         self.assertTrue(all('sysmeta=' in command for _, command in actions[1:]))
 
+    def test_playcount_handles_double_quotes_in_media_names(self):
+        title = 'The "Quoted" Show'
+        name = title + ' S00E01'
+        self.playcounts.createEntry('episode', title, name, '', None, 0, None, 1)
+        self.playcounts.updatePlaycount('episode', title, name, '', None, 0, None, 1, 1)
+        self.assertEqual(self.playcounts.getPlaycount('episode', 'title', title, 0, 1), 1)
+        self.playcounts.updatePlaycount('episode', title, name, '', None, 0, None, 1, 0)
+        self.assertEqual(self.playcounts.getPlaycount('episode', 'title', title, 0, 1), 0)
+
+    def test_decoration_observes_replaced_progress_and_distinct_profile(self):
+        state = self.state()
+        item = Mock()
+        tag = item.getVideoInfoTag.return_value
+        meta = self.meta()
+        saved = self.binge._manual_watch_item(meta, False)
+        saved.update(position_seconds=500, duration_seconds=3000)
+        self.storage.write_json(self.binge.FILENAME, {'items': [saved]})
+        state.decorate(item, meta)
+        tag.setResumePoint.assert_called_once_with(500.0, 3000.0)
+        saved['position_seconds'] = 800
+        self.storage.write_json(self.binge.FILENAME, {'items': [saved]})
+        state.decorate(item, meta)
+        tag.setResumePoint.assert_called_with(800.0, 3000.0)
+        self.activate('B')
+        tag.reset_mock()
+        state.decorate(item, meta)
+        tag.setResumePoint.assert_not_called()
+
 
 class LibraryIdentityTests(unittest.TestCase):
     def setUp(self):

@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 import uuid
+from functools import lru_cache
 from urllib.parse import urlencode
 
 from resources.lib import control
@@ -37,12 +38,15 @@ def probe(meta):
     return binge_sync._manual_watch_item(normalize(meta), False)
 
 
+def _compatible_ids(left, right):
+    a, b = left.get('extra') or {}, right.get('extra') or {}
+    return not any(a.get(k) and b.get(k) and str(a[k]) != str(b[k]) for k in ('imdb_id', 'tmdb_id'))
+
+
 def matches(left, right):
     from resources.lib.sync import binge_sync
-    a, b = left.get('extra') or {}, right.get('extra') or {}
-    if any(a.get(k) and b.get(k) and str(a[k]) != str(b[k]) for k in ('imdb_id', 'tmdb_id')):
-        return False
-    return bool(set(binge_sync._candidate_keys(left)).intersection(binge_sync._candidate_keys(right)))
+    return _compatible_ids(left, right) and bool(
+        set(binge_sync._candidate_keys(left)).intersection(binge_sync._candidate_keys(right)))
 
 
 @contextlib.contextmanager
@@ -61,9 +65,21 @@ def views():
 
 
 def hidden(meta):
-    item = probe(meta)
+    return hidden_filter()(meta)
+
+
+def hidden_filter():
+    """Capture device-local visibility once for a rendered list."""
     with views() as (conn, scope):
-        return any(matches(item, json.loads(raw)) for raw, in conn.execute('SELECT meta FROM hidden WHERE scope=?', (scope,)))
+        entries = [json.loads(raw) for raw, in conn.execute('SELECT meta FROM hidden WHERE scope=?', (scope,))]
+
+    def is_hidden(meta):
+        if not entries:
+            return False
+        item = probe(meta)
+        return bool(item) and any(matches(item, entry) for entry in entries)
+
+    return is_hidden
 
 
 def hide(meta):
@@ -100,14 +116,45 @@ def merge_context(items, meta):
     return [(label, command) for label, command in items if 'action=UpdatePlayCount' not in command] + context_items(meta)
 
 
+@lru_cache(maxsize=1)
+def _progress_index(path, stamp):
+    from resources.lib.sync import binge_sync
+    with open(path, encoding='utf-8') as handle:
+        snapshot = json.load(handle)
+    index = {}
+    for ordinal, state in enumerate(snapshot.get('items') or []):
+        if not isinstance(state, dict):
+            continue
+        # Retain only the values Kodi reads when decorating a directory entry.
+        view = {key: state.get(key) for key in ('updated_at', 'completed', 'progress_reset', 'position_seconds', 'duration_seconds')}
+        extra = state.get('extra') or {}
+        view['extra'] = {key: extra.get(key) for key in ('imdb_id', 'tmdb_id')}
+        for key in binge_sync._candidate_keys(state):
+            index.setdefault(key, []).append((ordinal, view))
+    return index
+
+
 def decorate(item, meta):
     """Give every renderer the same explicit watch/resume state."""
-    from resources.lib.sync import binge_sync
+    from resources.lib.sync import binge_sync, storage
     wanted = probe(meta)
-    states = [i for i in binge_sync.load_items() if matches(wanted, i)]
-    if not states:
+    if not wanted:
         return
-    state = max(states, key=lambda i: i.get('updated_at') or '')
+    path = storage.profile_path(binge_sync.FILENAME)
+    try:
+        stat = os.stat(path)
+        # Another Kodi interpreter can replace this file. Cache only the
+        # profile and file version seen by this interpreter.
+        stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+        index = _progress_index(path, stamp)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return
+    candidates = (entry for key in binge_sync._candidate_keys(wanted) for entry in index.get(key, ()))
+    latest = max((entry for entry in candidates if _compatible_ids(wanted, entry[1])),
+                 key=lambda entry: (entry[1].get('updated_at') or '', -entry[0]), default=None)
+    if latest is None:
+        return
+    state = latest[1]
     tag = item.getVideoInfoTag()
     tag.setPlaycount(1 if state.get('completed') else 0)
     position = 0 if state.get('completed') or state.get('progress_reset') else float(state.get('position_seconds') or 0)

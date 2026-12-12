@@ -1,4 +1,5 @@
 import hashlib
+from itertools import chain
 import time
 
 from resources.lib import bookmarkDB, control, playcountDB, watch_progress
@@ -143,18 +144,34 @@ def save_items(items):
 def _merge_items(existing_items, incoming_items):
     merged = {}
     aliases = {}
-    for item in list(existing_items or []) + list(incoming_items or []):
+    identities = {}
+    for item in chain(existing_items or (), incoming_items or ()):
         if not isinstance(item, dict):
             continue
         keys = _candidate_keys(item)
         if not keys:
             continue
-        key = next((aliases.get(candidate) for candidate in keys if aliases.get(candidate)), keys[0])
-        current = merged.get(key)
-        if current is None or is_newer(item, current):
-            merged[key] = item
+        ids = _media_ids(item.get('extra') or {})
+        group = None
         for candidate in keys:
-            aliases[candidate] = key
+            matches = [index for index in aliases.get(candidate, ())
+                       if _compatible_ids(ids, identities[index])]
+            if len(matches) == 1:
+                group = matches[0]
+                break
+        if group is None:
+            group = len(merged)
+            identities[group] = {}
+        identities[group].update(ids)
+        current = merged.get(group)
+        latest = item if current is None or is_newer(item, current) else current
+        extra = latest.get('extra') or {}
+        missing_ids = {key: value for key, value in identities[group].items() if not extra.get(key)}
+        if missing_ids:
+            latest = dict(latest, extra=dict(extra, **missing_ids))
+        merged[group] = latest
+        for candidate in keys:
+            aliases.setdefault(candidate, set()).add(group)
     return merged
 
 
@@ -504,10 +521,14 @@ def apply_to_unwatched(item, strict=False):
 
 
 def is_movie_watched(meta):
+    wanted = _media_ids(meta)
     for item in completed_items():
         if _item_mediatype(item) != 'movie':
             continue
-        if _same_id(meta, item):
+        ids = _media_ids(item.get('extra') or {})
+        if not _compatible_ids(wanted, ids):
+            continue
+        if wanted.keys() & ids.keys():
             return True
         if _same_title_year(meta.get('title') or meta.get('originaltitle'), meta.get('year'), item):
             return True
@@ -519,12 +540,16 @@ def is_episode_watched(title, season, episode, meta=None):
     episode = _maybe_int(episode)
     if season is None or episode is None:
         return False
+    wanted = _media_ids(meta or {})
     for item in completed_items():
         if _item_mediatype(item) != 'episode':
             continue
         if _maybe_int(item.get('season')) != season or _maybe_int(item.get('episode')) != episode:
             continue
-        if meta and _same_id(meta, item):
+        ids = _media_ids(item.get('extra') or {})
+        if not _compatible_ids(wanted, ids):
+            continue
+        if wanted.keys() & ids.keys():
             return True
         if _norm_title(item.get('title')) == _norm_title(title):
             return True
@@ -595,15 +620,14 @@ def _item_mediatype(item):
     return mediatype or 'movie'
 
 
-def _same_id(meta, item):
-    extra = item.get('extra') or {}
-    meta_tmdb = str(meta.get('tmdb_id') or '')
-    item_tmdb = str(extra.get('tmdb_id') or '')
-    if meta_tmdb and item_tmdb and meta_tmdb == item_tmdb:
-        return True
-    meta_imdb = str(meta.get('imdb_id') or meta.get('imdbnumber') or meta.get('imdb') or '')
-    item_imdb = str(extra.get('imdb_id') or '')
-    return bool(meta_imdb and item_imdb and meta_imdb == item_imdb)
+def _media_ids(meta):
+    values = {'tmdb_id': meta.get('tmdb_id'),
+              'imdb_id': meta.get('imdb_id') or meta.get('imdbnumber') or meta.get('imdb')}
+    return {key: value for key, value in values.items() if value}
+
+
+def _compatible_ids(left, right):
+    return all(str(left[key]) == str(right[key]) for key in left.keys() & right.keys())
 
 
 def _same_title_year(title, year, item):

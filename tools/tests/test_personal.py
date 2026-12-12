@@ -43,6 +43,23 @@ class PersonalTests(unittest.TestCase):
             self.module.toggle({'tmdb_id': '123', 'title': 'Serie'})
             self.module.save_cache('123', {'episode': 'late worker'})
             self.assertEqual(self.module.cached(), {})
+            self.module.save_cache('123', {'episode': 'history'}, from_history=True)
+            self.assertEqual(self.module.cached()['123']['episode'], 'history')
+
+    def test_play_uses_local_progress_when_sync_exchange_times_out(self):
+        sync = types.ModuleType('resources.lib.sync')
+        sync.storage = types.SimpleNamespace(is_enabled=lambda: True, is_logged_in=lambda: True)
+        sync.engine = types.SimpleNamespace(synchronize=Mock(side_effect=TimeoutError('offline')))
+        source_play = Mock(return_value='opened')
+        sources = types.SimpleNamespace(sources=lambda: types.SimpleNamespace(play=source_play))
+        logs = types.SimpleNamespace(log=Mock(), LOGWARNING=2)
+        modules = dict(self.modules)
+        modules.update({'resources.lib.sync': sync, 'resources.lib.sources': sources, 'resources.lib.log_utils': logs})
+        meta = {'title': 'Movie', 'mediatype': 'movie'}
+        with patch.dict(sys.modules, modules):
+            self.assertEqual(self.module.play(meta), 'opened')
+        self.control.infoDialog.assert_called_once()
+        self.assertEqual(json.loads(source_play.call_args.args[0]['sysmeta']), meta)
 
     def test_finale_selects_next_season_but_never_future_or_special(self):
         episodes = [{'season_number': s, 'episode_number': e, 'air_date': date}
@@ -75,6 +92,7 @@ class PersonalTests(unittest.TestCase):
     def continuation_fixture(self):
         state=types.ModuleType('resources.lib.playback_state')
         state.hidden=lambda meta: False
+        state.hidden_filter=lambda: state.hidden
         self.modules['resources.lib.playback_state']=state
         movie=dict(title='Film',year='2020',position_seconds=300,duration_seconds=3600,completed=False)
         episode=dict(title='Serie',year='2020',season=2,episode=3,position_seconds=420,duration_seconds=2400,

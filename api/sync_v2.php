@@ -273,9 +273,12 @@ function sync2_exchange(PDO $pdo, array $user, array $data): array
         // A consistent full snapshot is deliberately used for small personal accounts.
         // The cursor is informational; the snapshot and revision share the same lock.
         $entities = array_map('sync2_entity', sync2_query($pdo, 'SELECT * FROM sync_entities WHERE user_id = ?', [$userId])->fetchAll());
-        $devices = sync2_query($pdo, 'SELECT device_id, name, last_seen_at, last_used_at, last_changed_at, acknowledged_revision FROM sync_devices WHERE user_id = ? ORDER BY last_used_at DESC, last_seen_at DESC', [$userId])->fetchAll();
+        $devices = sync2_query($pdo, 'SELECT d.device_id, d.name, d.last_seen_at, d.last_used_at,
+            d.last_changed_at, d.acknowledged_revision,
+            EXISTS (SELECT 1 FROM sync_sessions s WHERE s.user_id = d.user_id AND s.device_id = d.device_id) AS authenticated
+            FROM sync_devices d WHERE d.user_id = ? ORDER BY d.last_used_at DESC, d.last_seen_at DESC', [$userId])->fetchAll();
         foreach ($devices as &$registeredDevice) {
-            $registeredDevice['authenticated'] = (int)sync2_query($pdo, 'SELECT COUNT(*) FROM sync_sessions WHERE user_id = ? AND device_id = ?', [$userId, $registeredDevice['device_id']])->fetchColumn() > 0;
+            $registeredDevice['authenticated'] = (bool)$registeredDevice['authenticated'];
         }
         unset($registeredDevice);
         $activity = sync2_query($pdo, 'SELECT operation_id, device_id, revision, event_sequence, created_at, operation_json, result_json, resolved FROM sync_operations WHERE user_id = ? ORDER BY event_sequence DESC LIMIT 100', [$userId])->fetchAll();

@@ -60,9 +60,7 @@ def _entity(state, kind, key):
     return next((e for e in state.get('entities', []) if e['kind'] == kind and e['key'] == key), None)
 
 
-def enqueue(conn, state, kind, key, patch, deleted=False, resolves=None):
-    existing = _entity(state, kind, key)
-    base = existing['revision'] if existing else -1
+def enqueue(conn, state, kind, key, patch, deleted=False, resolves=None, base_revision=None):
     # Coalesce only operations that have never left the device. A timed-out
     # request retains its ID and exact payload until the server acknowledges it.
     for op_id, raw in conn.execute('SELECT id, data FROM outbox WHERE attempted=0').fetchall():
@@ -70,9 +68,14 @@ def enqueue(conn, state, kind, key, patch, deleted=False, resolves=None):
         if op['kind'] == kind and op['key'] == key and not op.get('resolves') and not resolves:
             op['patch'].update(patch)
             op['deleted'] = deleted
+            if base_revision is not None:
+                op['base_revision'] = base_revision
             conn.execute('UPDATE outbox SET data=? WHERE id=?', (json.dumps(op), op_id))
             return
-    op = {'id': str(uuid.uuid4()), 'kind': kind, 'key': key, 'base_revision': base, 'patch': patch, 'deleted': deleted}
+    if base_revision is None:
+        existing = _entity(state, kind, key)
+        base_revision = existing['revision'] if existing else -1
+    op = {'id': str(uuid.uuid4()), 'kind': kind, 'key': key, 'base_revision': base_revision, 'patch': patch, 'deleted': deleted}
     if resolves:
         op['resolves'] = resolves
     conn.execute('INSERT INTO outbox (id, data) VALUES (?, ?)', (op['id'], json.dumps(op)))
@@ -111,15 +114,9 @@ def _capture(conn, state):
     state['favorites'] = entries
     for event_id, raw in conn.execute('SELECT id, data FROM events ORDER BY rowid').fetchall():
         event = json.loads(raw)
-        enqueue(conn, state, event['kind'], event['key'], {'value': event['value']})
-        if event.get('base_revision') is not None:
-            # Playback is based on the state seen before playback began, not a
-            # snapshot pulled by the service while this session was playing.
-            for op_id, op_raw in conn.execute('SELECT id, data FROM outbox WHERE attempted=0').fetchall():
-                op = json.loads(op_raw)
-                if op['kind'] == event['kind'] and op['key'] == event['key']:
-                    op['base_revision'] = event['base_revision']
-                    conn.execute('UPDATE outbox SET data=? WHERE id=?', (json.dumps(op), op_id))
+        # A playback event is based on the state seen before its session began.
+        enqueue(conn, state, event['kind'], event['key'], {'value': event['value']},
+                base_revision=event.get('base_revision'))
         conn.execute('DELETE FROM events WHERE id=?', (event_id,))
 
 
@@ -137,7 +134,9 @@ def synchronize(client=None, apply_bookmarks=True, active=False):
         if lease and lease[1] > time.time():
             return False
         conn.execute('INSERT OR REPLACE INTO lease VALUES (1, ?, ?)', (owner, time.time() + 120))
-        first = state.get('favorites') is None
+        # A local favorites baseline is committed before the HTTP request.
+        # Only a successfully stored server snapshot completes bootstrap.
+        first = 'devices' not in state
         if first:
             from resources.lib.sync import binge_sync
             # Retain the pre-migration local copy for recovery. Only missing
