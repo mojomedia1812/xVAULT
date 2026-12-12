@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.10.2` (`plugin.video.xvault-2026.12.10.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.12.2` (`plugin.video.xvault-2026.12.12.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.10.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.12.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -183,6 +183,8 @@ Der persönliche Startbereich zeigt begonnene Filme/Folgen, die nächste ausgest
 
 **Nightly 2026.12.10.2:** „Filme fortsetzen“ enthält nur angefangene Filme. „Serien fortsetzen“ bündelt je Serie die unterbrochene Folge mit gespeicherter Position beziehungsweise die nächste ausgestrahlte ungesehene Folge. Eine unterbrochene Folge ist sofort aus dem lokalen Verlauf verfügbar; veraltete Vorschläge werden bei geändertem Verlauf nicht gestartet. Beide Bereiche bleiben einzeln schaltbar. Serien-Radar, Radiofavoriten und zuletzt gehörte Sender bleiben eigenständig. Die fünf Menüeinträge erhalten eigene transparente Listen-Icons im schlichten Estuary-Stil; große Vorschaubilder bleiben unabhängig davon.
 
+**Nightly 2026.12.12.2:** „Serien fortsetzen“ berücksichtigt alle bekannten Gesehen-Markierungen derselben Serie. Wenn du eine frühere Folge erneut ansiehst, bleiben bereits gesehene spätere Folgen ausgeblendet. Alte Vorschläge werden bei der nächsten Hintergrundprüfung aktualisiert.
+
 Serien lassen sich über ihr Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Metadaten und Quellenbeobachtungen werden sechs Stunden gespeichert. Der Dienst prüft höchstens eine Serie je Durchlauf, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Bei Fehlern folgt ein erneuter Versuch frühestens nach fünf Minuten. Die begrenzte Quellenprüfung nutzt nur aktivierte Serienanbieter SerienStream, AniWorld, OHA und VIXSTREAM, ohne Playback oder Hosterauflösung. Anbieterangaben zu Deutsch/Multi sind kein Nachweis der tatsächlichen Tonspur; fehlende Treffer bedeuten deshalb „keine deutschen Quellen bestätigt“. Manuelle Quellenprüfung läuft separat bis zu 20 Sekunden. Abonnements und Radio-Vorgaben bleiben gerätelokal.
 
 Radio bietet einen Kodi-Alarm für 15–120 Minuten sowie Abschalten. Er beendet ausschließlich den beim Setzen laufenden xVAULT-Radiosender, niemals eine andere Audio- oder Videowiedergabe; beim Senderwechsel endet der Timer. Favoriten sind direkt über „Mein xVAULT“ erreichbar. Im Sender-Kontextmenü kann einer der sieben Visuals-Modi oder die globale Vorgabe gespeichert werden. Die vorhandene Ein/Aus-Einstellung und Plattformprüfung gelten weiterhin; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben.
@@ -224,6 +226,26 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.12.2
+
+- „Serien fortsetzen“ und die Startseiten-Vorschau überspringen alle bereits gesehenen Folgen derselben Serie. Ein alter Cachevorschlag erscheint auch bei einem fehlgeschlagenen Hintergrundabruf nicht erneut. Eine begonnene Folge bleibt an der gespeicherten Position fortsetzbar.
+
+- Quellensuche und Wiedergabe: Ergebnisse abgeschlossener Suchaufgaben direkt übernehmen und verspätete Ergebnisse bei Abbruch oder Zeitlimit zurückhalten. Die Wiedergabe verwendet die URL des gewählten Auflösungsversuchs. KinoX prüft seine Domain erst bei einer eigenen Suche und nutzt nach einer Neuprüfung die aktualisierte Adresse.
+
+- LiveTV und LiveTV lite: EPG schrittweise einlesen, Logos und Favoriten pro Liste zusammen erfassen und gespeicherte Senderdaten atomar schreiben. Gleichzeitige Anbieterprüfungen im Kodi-Dienst begrenzen und vorübergehende HTTP-Fehler ohne Suchsperre behandeln. Genre-Filter gelten jeweils für den passenden Eintrag.
+
+- Mein xVAULT und Geräteabgleich: Wiedergabeverlauf und Sichtbarkeit für ganze Listen lesen. Ersten Abgleich nach einem Verbindungsfehler zuverlässig wiederholen und lokale Wiedergabestände beim Öffnen weiterhin nutzen. Gesehen-Status gleichnamiger Medien anhand ihrer IDs unterscheiden, Titel mit Anführungszeichen zuverlässig speichern und Favoriten und Profildateien gegen unvollständige Schreibvorgänge absichern.
+
+- Downloads und Netzwerk: Teilantworten und vollständige Zieldateien prüfen, laufende Antworten zuverlässig schließen und Wartezeiten pro Verbindung begrenzen. pyLoad verarbeitet Anfragen und Antworten unter Python 3 korrekt. JDownloader-Aufrufe haben eigene Zeitlimits. Cookie- und HTML-Dateien werden atomar gespeichert.
+
+- Metadaten und Updates: Suchtreffer beim TMDb-Rückfall ohne Jahr erhalten. Signierte Updatepakete beim Entpacken mit weniger Spitzenspeicher prüfen und die lokale Installationssperre auch bei fehlgeschlagenen Vorbereitungen freigeben. Inaktiven Remote-Debug-Eintrag entfernen.
+
+- Das Repository enthält auch die optimierte PHP-Geräteabfrage. Änderungen am laufenden Sync-Dienst benötigen eine gesonderte Serverbereitstellung.
+
+- 437 automatisierte Tests am zusammengeführten Stand bestanden. Ein Test für echte Datenbank-Zeilensperren erfordert MariaDB/MySQL.
+
+- Live im lokalen Windows-Kodi 22 RC1 mit isoliertem Profil geprüft: 14 Menürouten, Favoriten in LiveTV und LiveTV lite, lokale MP4-Wiedergabe und der aus dem Fire-TV-Verlauf nachgestellte Fall einer bereits gesehenen Simpsons-Folge. Der alte Vorschlag verschwindet und eine ungesehene Testfolge wird korrekt angeboten. Im Audit bestanden zusätzlich native Audio- und Presetprüfungen auf Windows und Fire TV ARMv7. Vollständige Wiedergabetests externer Hoster sowie Tests produktiver Sync- und Download-Konten stehen aus.
 
 #### Nightly 2026.12.10.2
 

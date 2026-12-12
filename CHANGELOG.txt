@@ -1,3 +1,15 @@
+xVAULT 2026.12.12.2 (Nightly)
+
+- „Serien fortsetzen“ und die Startseiten-Vorschau überspringen alle bereits gesehenen Folgen derselben Serie. Ein alter Cachevorschlag erscheint auch bei einem fehlgeschlagenen Hintergrundabruf nicht erneut. Eine begonnene Folge bleibt an der gespeicherten Position fortsetzbar.
+- Quellensuche und Wiedergabe: Ergebnisse abgeschlossener Suchaufgaben direkt übernehmen und verspätete Ergebnisse bei Abbruch oder Zeitlimit zurückhalten. Die Wiedergabe verwendet die URL des gewählten Auflösungsversuchs. KinoX prüft seine Domain erst bei einer eigenen Suche und nutzt nach einer Neuprüfung die aktualisierte Adresse.
+- LiveTV und LiveTV lite: EPG schrittweise einlesen, Logos und Favoriten pro Liste zusammen erfassen und gespeicherte Senderdaten atomar schreiben. Gleichzeitige Anbieterprüfungen im Kodi-Dienst begrenzen und vorübergehende HTTP-Fehler ohne Suchsperre behandeln. Genre-Filter gelten jeweils für den passenden Eintrag.
+- Mein xVAULT und Geräteabgleich: Wiedergabeverlauf und Sichtbarkeit für ganze Listen lesen. Ersten Abgleich nach einem Verbindungsfehler zuverlässig wiederholen und lokale Wiedergabestände beim Öffnen weiterhin nutzen. Gesehen-Status gleichnamiger Medien anhand ihrer IDs unterscheiden, Titel mit Anführungszeichen zuverlässig speichern und Favoriten und Profildateien gegen unvollständige Schreibvorgänge absichern.
+- Downloads und Netzwerk: Teilantworten und vollständige Zieldateien prüfen, laufende Antworten zuverlässig schließen und Wartezeiten pro Verbindung begrenzen. pyLoad verarbeitet Anfragen und Antworten unter Python 3 korrekt. JDownloader-Aufrufe haben eigene Zeitlimits. Cookie- und HTML-Dateien werden atomar gespeichert.
+- Metadaten und Updates: Suchtreffer beim TMDb-Rückfall ohne Jahr erhalten. Signierte Updatepakete beim Entpacken mit weniger Spitzenspeicher prüfen und die lokale Installationssperre auch bei fehlgeschlagenen Vorbereitungen freigeben. Inaktiven Remote-Debug-Eintrag entfernen.
+- Das Repository enthält auch die optimierte PHP-Geräteabfrage. Änderungen am laufenden Sync-Dienst benötigen eine gesonderte Serverbereitstellung.
+- 437 automatisierte Tests am zusammengeführten Stand bestanden. Ein Test für echte Datenbank-Zeilensperren erfordert MariaDB/MySQL.
+- Live im lokalen Windows-Kodi 22 RC1 mit isoliertem Profil geprüft: 14 Menürouten, Favoriten in LiveTV und LiveTV lite, lokale MP4-Wiedergabe und der aus dem Fire-TV-Verlauf nachgestellte Fall einer bereits gesehenen Simpsons-Folge. Der alte Vorschlag verschwindet und eine ungesehene Testfolge wird korrekt angeboten. Im Audit bestanden zusätzlich native Audio- und Presetprüfungen auf Windows und Fire TV ARMv7. Vollständige Wiedergabetests externer Hoster sowie Tests produktiver Sync- und Download-Konten stehen aus.
+
 xVAULT 2026.12.10.2 (Nightly)
 
 - Mein xVAULT nach Medienart gliedern: Filme fortsetzen zeigt nur angefangene Filme; Serien fortsetzen bündelt je Serie die unterbrochene oder nächste ausgestrahlte ungesehene Folge. Der bisherige gemischte Sammelpunkt entfällt.
