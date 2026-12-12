@@ -128,6 +128,33 @@ class PlaybackStateTests(unittest.TestCase):
         state.decorate(item, meta)
         tag.setResumePoint.assert_not_called()
 
+    def test_personal_rows_reuse_progress_index_and_match_episode_identity(self):
+        import sys
+        import types
+
+        state = self.state()
+        personal = importlib.import_module('resources.lib.personal')
+        self.control.addonFanart = lambda: ''
+        meta = dict(self.meta(), season=2, episode=3, mediatype='episode')
+        saved = state.probe(meta)
+        saved.update(position_seconds=500, duration_seconds=3000, updated_at='2026-12-10')
+        wrong_series = state.probe(dict(meta, tmdb_id='999'))
+        wrong_series.update(completed=True, updated_at='2026-12-11')
+        self.storage.write_json(self.binge.FILENAME, {'items': [saved, wrong_series]})
+        item = Mock()
+        tag = item.getVideoInfoTag.return_value
+        modules = {'xbmcgui': types.SimpleNamespace(ListItem=Mock(return_value=item)),
+                   'xbmcplugin': types.SimpleNamespace(addDirectoryItem=Mock())}
+        with patch.dict(sys.modules, modules), patch.object(sys, 'argv', ['', '7']), \
+                patch.object(state, 'open', wraps=open, create=True) as read_progress:
+            personal.add('Unterbrochene Folge', 'personalPlay', meta)
+            tag.setResumePoint.assert_called_once_with(500.0, 3000.0)
+            tag.reset_mock()
+            for episode in range(4, 24):
+                personal.add('Nächste Folge', 'personalPlay', dict(meta, episode=episode))
+            tag.setResumePoint.assert_not_called()
+            read_progress.assert_called_once()
+
 
 class LibraryIdentityTests(unittest.TestCase):
     def setUp(self):

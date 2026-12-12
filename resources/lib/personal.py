@@ -364,8 +364,7 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
     if meta:
         from resources.lib import playback_state
         context_items = playback_state.merge_context(context_items or [], meta)
-        from resources.lib.sync import binge_sync
-        state = next((i for i in progress_items() if playback_state.matches(playback_state.probe(meta), i)), None)
+        state = playback_state.progress_for(meta)
         if state:
             item.setInfo('video', {'mediatype': playback_state.normalize(meta)['mediatype'], 'playcount': 1 if state.get('completed') else 0})
             if not state.get('completed') and not state.get('progress_reset'):

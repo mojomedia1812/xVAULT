@@ -134,8 +134,8 @@ def _progress_index(path, stamp):
     return index
 
 
-def decorate(item, meta):
-    """Give every renderer the same explicit watch/resume state."""
+def progress_for(meta):
+    """Find the latest compatible watch state in the cached profile index."""
     from resources.lib.sync import binge_sync, storage
     wanted = probe(meta)
     if not wanted:
@@ -152,9 +152,14 @@ def decorate(item, meta):
     candidates = (entry for key in binge_sync._candidate_keys(wanted) for entry in index.get(key, ()))
     latest = max((entry for entry in candidates if _compatible_ids(wanted, entry[1])),
                  key=lambda entry: (entry[1].get('updated_at') or '', -entry[0]), default=None)
-    if latest is None:
+    return latest[1] if latest is not None else None
+
+
+def decorate(item, meta):
+    """Give every renderer the same explicit watch/resume state."""
+    state = progress_for(meta)
+    if state is None:
         return
-    state = latest[1]
     tag = item.getVideoInfoTag()
     tag.setPlaycount(1 if state.get('completed') else 0)
     position = 0 if state.get('completed') or state.get('progress_reset') else float(state.get('position_seconds') or 0)
