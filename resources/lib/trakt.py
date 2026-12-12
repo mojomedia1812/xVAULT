@@ -112,7 +112,7 @@ def authorize():
     if not client_id or not client_secret:
         control.dialog.ok(
             control.addonName,
-            'Die interne Trakt OAuth-Konfiguration ist unvollstaendig.'
+            'Die interne Trakt OAuth-Konfiguration ist unvollständig.'
         )
         return False
 
@@ -166,7 +166,7 @@ def authorize():
                 control.infoDialog('Trakt-Freigabe wurde abgelehnt.', icon='WARNING', time=6000)
                 return False
             if status in (404, 409, 410) or error_code in ('expired_token', 'invalid_grant', 'invalid_device_code'):
-                control.infoDialog('Trakt-Aktivierung ist abgelaufen oder ungueltig.', icon='WARNING', time=6000)
+                control.infoDialog('Trakt-Aktivierung ist abgelaufen oder ungültig.', icon='WARNING', time=6000)
                 return False
             if status in (401, 403):
                 control.infoDialog('Trakt-OAuth-Konfiguration wurde von Trakt abgelehnt.', icon='WARNING', time=6000)
@@ -371,7 +371,7 @@ def show_media_list(params):
     try:
         ids = _list_tmdb_ids(list_type, media_type)
         if not ids:
-            control.infoDialog('Keine Trakt-Eintraege gefunden.', icon='INFO')
+            control.infoDialog('Keine Trakt-Einträge gefunden.', icon='INFO')
             _empty_directory()
             return True
         _render_tmdb_ids(ids, media_type)
@@ -392,7 +392,7 @@ def rate_from_params(params):
     try:
         meta = json.loads(params.get('meta') or '{}')
     except Exception:
-        control.infoDialog('Bewertung nicht moeglich: Metadaten fehlen.', icon='WARNING')
+        control.infoDialog('Bewertung nicht möglich: Metadaten fehlen.', icon='WARNING')
         return False
     options = ['%s/10' % i for i in range(1, 11)]
     index = control.selectDialog(options, 'Trakt-Bewertung')
@@ -401,7 +401,7 @@ def rate_from_params(params):
     rating = index + 1
     payload = _rating_payload(meta, rating)
     if not payload:
-        control.infoDialog('Bewertung nicht moeglich: IDs fehlen.', icon='WARNING')
+        control.infoDialog('Bewertung nicht möglich: IDs fehlen.', icon='WARNING')
         return False
     try:
         _request('POST', '/sync/ratings', payload=payload, oauth=True, timeout=15)
@@ -436,7 +436,7 @@ def _scrobble(action, meta, current_time, total_time):
 
 def _request(method, path, params=None, payload=None, oauth=False, timeout=10, retry=True):
     if requests is None:
-        raise TraktError('Python requests ist nicht verfuegbar.')
+        raise TraktError('Python requests ist nicht verfügbar.')
     client_id = _client_id()
     if not client_id:
         raise TraktError('Trakt OAuth-Konfiguration fehlt.')
@@ -932,11 +932,11 @@ def _progress(current_time, total_time):
 def _status_message(response):
     mapping = {
         401: 'Trakt OAuth fehlt oder ist abgelaufen.',
-        403: 'Trakt API-Key ist ungueltig oder die App ist nicht freigegeben.',
+        403: 'Trakt API-Key ist ungültig oder die App ist nicht freigegeben.',
         409: 'Trakt meldet einen Konflikt/Duplikat.',
         420: 'Trakt Account-Limit erreicht.',
         422: 'Trakt konnte die Daten nicht verarbeiten.',
-        429: 'Trakt Rate-Limit erreicht. Bitte spaeter erneut versuchen.',
+        429: 'Trakt Rate-Limit erreicht. Bitte später erneut versuchen.',
     }
     message = mapping.get(response.status_code, 'Trakt Fehler %s' % response.status_code)
     retry_after = response.headers.get('Retry-After')

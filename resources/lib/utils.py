@@ -379,7 +379,7 @@ def _safeSetFocusPosition(pos, _name='', content='', timeout=3.0, settle_delay=0
             control_id = getInfoLabel('System.CurrentControlID')
             last_control_id = control_id
             control_id_int = int(control_id)
-            if control_id_int <= 0:
+            if control_id_int <= 0 or not xbmc.getCondVisibility('Control.IsVisible(%d)' % control_id_int):
                 monitor.waitForAbort(settle_delay)
                 continue
 
@@ -458,7 +458,7 @@ def restoreListPosition(pos, content='', _name=''):
                 continue
 
             control_id = int(getInfoLabel('System.CurrentControlID'))
-            if control_id <= 0:
+            if control_id <= 0 or not xbmc.getCondVisibility('Control.IsVisible(%d)' % control_id):
                 stable_checks = 0
                 monitor.waitForAbort(0.2)
                 continue

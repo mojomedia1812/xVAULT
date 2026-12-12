@@ -24,7 +24,7 @@ def activate():
     try:
         data = _unlock(code)
         if not data.get('success'):
-            control.infoDialog('Aktivierung nicht moeglich.', icon='WARNING', time=5000)
+            control.infoDialog('Aktivierung nicht möglich.', icon='WARNING', time=5000)
             return
 
         from resources.lib import updater as updater_module
@@ -84,7 +84,7 @@ def _confirm_deactivation():
     return control.yesnoDialog(
         'Plus deaktivieren und zu xVAULT wechseln?',
         'Die aktuelle Standard-Version wird heruntergeladen.',
-        'xVAULT danach bitte erneut oeffnen.',
+        'xVAULT danach bitte erneut öffnen.',
         heading=control.addonName,
         nolabel='Abbrechen',
         yeslabel='Deaktivieren'

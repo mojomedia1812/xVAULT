@@ -67,7 +67,7 @@ def inspect(root=None, profile=None, force=True):
     if result['kodibox']['detected']:
         basis = result['kodibox']['based_on']
         if result['integrity']['state'] == 'original':
-            result['summary'] = 'KodiBox-Umgebung erkannt – xVAULT-Originalpaket unveraendert'
+            result['summary'] = 'KodiBox-Umgebung erkannt – xVAULT-Originalpaket unverändert'
         else:
             result['summary'] = 'KodiBox-Kopie erkannt' + (' – basiert auf ' + basis if basis else '')
         result['summary'] += ' – eigene Updates ' + ('aktiviert' if result['updates_enabled'] else 'deaktiviert')
@@ -131,7 +131,7 @@ def checkpoint(source, rehash=False, notify=False):
             except ValueError:
                 previous = 0
             if now - previous > 300:
-                control.infoDialog(result.get('summary', 'Originalstatus nicht bestaetigt'), time=8000)
+                control.infoDialog(result.get('summary', 'Originalstatus nicht bestätigt'), time=8000)
                 control.window.setProperty(key, str(now))
     return result
 
@@ -145,12 +145,12 @@ def show_status():
     lines = [result['summary'], result.get('version_warning', ''), '',
              'Installiert: ' + result['kodibox']['claimed_version'],
              'Kanal: ' + updater.selected_channel(),
-             'Integritaet: ' + result['integrity']['state'],
-             'Berechneter SHA-256: ' + result['integrity'].get('installed_sha256', 'nicht verfuegbar'),
-             'Referenz-SHA-256: ' + result['integrity'].get('expected_sha256', 'nicht verfuegbar'),
-             'Updatepruefung: ' + state.get('message', 'Noch nicht ausgefuehrt'),
+             'Integrität: ' + result['integrity']['state'],
+             'Berechneter SHA-256: ' + result['integrity'].get('installed_sha256', 'nicht verfügbar'),
+             'Referenz-SHA-256: ' + result['integrity'].get('expected_sha256', 'nicht verfügbar'),
+             'Updateprüfung: ' + state.get('message', 'Noch nicht ausgeführt'),
              'Repository-Referenz abgeglichen: ' + str(state.get('repository_match', 'noch nicht erreichbar')),
-             '', 'Die lokale Pruefung erkennt Veraenderungen gegen eine signierte Referenz.']
+             '', 'Die lokale Prüfung erkennt Veränderungen gegen eine signierte Referenz.']
     if state.get('release'):
         lines.append('Zielversion: ' + state['release']['version'])
     for kind in ('changed', 'missing', 'extra'):

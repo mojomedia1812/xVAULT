@@ -149,6 +149,10 @@ class PlaybackStateTests(unittest.TestCase):
                 patch.object(state, 'open', wraps=open, create=True) as read_progress:
             personal.add('Unterbrochene Folge', 'personalPlay', meta)
             tag.setResumePoint.assert_called_once_with(500.0, 3000.0)
+            tag.setTitle.assert_called_once_with('Unterbrochene Folge')
+            tag.setMediaType.assert_called_once_with('episode')
+            tag.setPlaycount.assert_called_once_with(0)
+            item.setInfo.assert_not_called()
             tag.reset_mock()
             for episode in range(4, 24):
                 personal.add('Nächste Folge', 'personalPlay', dict(meta, episode=episode))

@@ -32,10 +32,10 @@ def verify_envelope(envelope, public_key=None):
         n, e = public_key or (PUBLIC_N, PUBLIC_E)
         size = (n.bit_length() + 7) // 8
         if envelope.get('algorithm') != 'RSA-PKCS1-SHA256' or len(signature) != size:
-            raise VerificationError('Unbekannte oder ungueltige Signatur')
+            raise VerificationError('Unbekannte oder ungültige Signatur')
         sig = int.from_bytes(signature, 'big')
         if sig >= n:
-            raise VerificationError('Ungueltige Signatur')
+            raise VerificationError('Ungültige Signatur')
         encoded = pow(sig, e, n).to_bytes(size, 'big')
         digest_info = bytes.fromhex('3031300d060960864801650304020105000420') + hashlib.sha256(canonical(payload)).digest()
         expected = b'\x00\x01' + b'\xff' * (size - len(digest_info) - 3) + b'\x00' + digest_info
@@ -45,7 +45,7 @@ def verify_envelope(envelope, public_key=None):
     except VerificationError:
         raise
     except Exception as exc:
-        raise VerificationError('Release-Referenz ist ungueltig') from exc
+        raise VerificationError('Release-Referenz ist ungültig') from exc
 
 
 def version_info(version):
@@ -88,7 +88,7 @@ def tree_digest(files):
 
 def safe_relative(name):
     if not isinstance(name, str) or not name or '\\' in name or ':' in name or '\x00' in name:
-        raise VerificationError('Ungueltiger Paketpfad')
+        raise VerificationError('Ungültiger Paketpfad')
     if any(p in ('', '.', '..') for p in name.split('/')) or name.startswith('/'):
         raise VerificationError('Unsicherer Paketpfad')
     return name
@@ -109,7 +109,7 @@ def validate_integrity_payload(payload):
     for name, digest in files.items():
         safe_relative(name)
         if name == INTEGRITY_FILE or not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
-            raise VerificationError('Ungueltiger Datei-Hash')
+            raise VerificationError('Ungültiger Datei-Hash')
     if payload.get('tree_sha256') != tree_digest(files):
         raise VerificationError('Paket-Dateimanifest stimmt nicht')
     return files
@@ -123,9 +123,9 @@ def inspect_tree(root, envelope=None):
         payload = verify_envelope(envelope)
         expected = validate_integrity_payload(payload)
     except FileNotFoundError:
-        return {'state': 'unverified', 'message': 'Originalstatus nicht pruefbar: keine signierte Referenz vorhanden.'}
+        return {'state': 'unverified', 'message': 'Originalstatus nicht prüfbar: keine signierte Referenz vorhanden.'}
     except (VerificationError, ValueError, OSError) as exc:
-        return {'state': 'invalid_reference', 'message': 'Originalstatus nicht bestaetigt: %s' % exc}
+        return {'state': 'invalid_reference', 'message': 'Originalstatus nicht bestätigt: %s' % exc}
     actual, missing, changed, extra = {}, [], [], []
     try:
         for name in expected:
@@ -146,11 +146,11 @@ def inspect_tree(root, envelope=None):
                 if rel not in expected and not is_runtime_file(rel):
                     extra.append(rel)
     except OSError as exc:
-        return {'state': 'unverified', 'message': 'Dateipruefung fehlgeschlagen: %s' % exc}
+        return {'state': 'unverified', 'message': 'Dateiprüfung fehlgeschlagen: %s' % exc}
     ok = not (missing or changed or extra)
     return {'state': 'original' if ok else 'modified', 'version': payload['version'],
             'channel': payload['channel'], 'build_id': payload['build_id'],
             'expected_sha256': payload['tree_sha256'], 'installed_sha256': tree_digest(actual),
             'changed': changed, 'missing': missing, 'extra': extra,
             'message': 'Originalpaket: SHA-256 und Release-Signatur stimmen.' if ok else
-                       'Kein unveraendertes Original-Add-on: Dateien wurden geaendert, entfernt oder hinzugefuegt.'}
+                       'Kein unverändertes Original-Add-on: Dateien wurden geändert, entfernt oder hinzugefügt.'}

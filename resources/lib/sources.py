@@ -332,7 +332,7 @@ class sources:
             'Stream-Sprache: Alle'
         )
         if choice < 0:
-            control.infoDialog('Autoplay ist bei Sprache Alle nicht moeglich.', icon='WARNING')
+            control.infoDialog('Autoplay ist bei Sprache Alle nicht möglich.', icon='WARNING')
             return None
 
         select = str(choice)

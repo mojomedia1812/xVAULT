@@ -27,7 +27,7 @@ def start(params):
         episodes = []
 
     if not episodes or start_index < 0 or start_index >= len(episodes):
-        control.infoDialog('Die Episodenliste ist nicht mehr verfuegbar.', sound=True, icon='WARNING')
+        control.infoDialog('Die Episodenliste ist nicht mehr verfügbar.', sound=True, icon='WARNING')
         return
 
     selected = episodes[start_index:]

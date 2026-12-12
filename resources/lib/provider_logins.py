@@ -165,7 +165,7 @@ def clear(provider_id):
     fallback_username, fallback_password = get_credentials(provider_id)
     if control.getSetting(provider['user_setting']) or control.getSetting(provider['pass_setting']) or fallback_username or fallback_password:
         _log('clear persist verify failed provider=%s' % provider_id, warning=True)
-        control.infoDialog('%s-Zugangsdaten konnten nicht vollstaendig geloescht werden.' % provider['name'], icon='WARNING')
+        control.infoDialog('%s-Zugangsdaten konnten nicht vollständig gelöscht werden.' % provider['name'], icon='WARNING')
         return False
     _log('clear saved provider=%s configured_after=False' % provider_id)
     control.infoDialog('%s-Zugangsdaten gelöscht.' % provider['name'], icon='INFO')

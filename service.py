@@ -84,7 +84,10 @@ PROVIDER_DOMAIN_REPLACEMENTS = {
     ('movie4k', 'www.movie4k.to'): 'movie4k.sx',
     ('serienstream', SERIENSTREAM_OLD_DOMAIN): 'serienstream.to',
     ('serienstream', 'www.' + SERIENSTREAM_OLD_DOMAIN): 'serienstream.to',
+    ('streamcloud', 'streamcloud.my'): 'streamcloud.date',
+    ('streamcloud', 'www.streamcloud.my'): 'streamcloud.date',
 }
+PROVIDER_BLOCK_DOMAINS = {'site-maps.cc', 'www.drei.at', 'notice.cuii.info'}
 
 def _settings_xml_values(path, defaults=False):
     try:
@@ -269,6 +272,7 @@ def _doh_enabled():
     return True
 
 def _checkdomain_with_doh(domain):
+    from urllib.error import HTTPError
     if _stopping():
         return False, domain, None
     try:
@@ -281,11 +285,13 @@ def _checkdomain_with_doh(domain):
         error_markers = ('SEITE NICHT ERREICHBAR', 'CLOUDFLARE-SCHUTZ AKTIV', 'URL FEHLER', 'TIMEOUT', 'DDOS GUARD SCHUTZ')
         if not content or content in error_markers:
             return False, domain, status
-        if status in ('200', '301', '302') or content:
+        if status in ('200', '301', '302'):
             return True, real_domain, status
-    except Exception as exc:
-        if isLogger: logger.warning(' -> [service]: DoH domain check failed for %s: %s' % (domain, str(exc)))
-    return False, domain, None
+        return False, domain, status
+    except HTTPError as exc:
+        return False, domain, str(exc.code)
+    except (OSError, ValueError) as exc:
+        return False, domain, type(exc).__name__
 
 def _check_moflix_domain(domain, base_link, headers):
     try:
@@ -305,7 +311,7 @@ def _check_moflix_domain(domain, base_link, headers):
 
 
 def _transient_probe_status(status):
-    return status in (405, 408, 425, 429) or 500 <= status < 600
+    return status in (401, 403, 405, 408, 425, 429) or 500 <= status < 600
 
 
 def _checkdomain(_domain, _provider):
@@ -313,9 +319,12 @@ def _checkdomain(_domain, _provider):
         return
     try:
         import requests
+        from urllib.parse import urljoin
         requests.packages.urllib3.disable_warnings()  # weil verify = False - ansonst Fehlermeldungen im kodi log
-        check=None
-        status_code=None
+        check = ''
+        status_code = None
+        request_status = None
+        read_timeout = False
         domain = getSetting('provider.'+ _provider +'.domain', _domain)
         domain = PROVIDER_DOMAIN_REPLACEMENTS.get((_provider, domain), domain)
         base_link = 'https://' + domain
@@ -331,48 +340,51 @@ def _checkdomain(_domain, _provider):
                 with requests.head(base_link, verify=False, headers=headers, timeout=3) as response:
                     status_code = response.status_code
                     if 300 <= status_code < 400 and response.headers.get('Location'):
-                        from urllib.parse import urljoin
-                        url = urljoin(base_link, response.headers['Location'])
-                        domain = urlparse(url).hostname or domain
-                        check = 'true'
+                        redirect = urlparse(urljoin(base_link, response.headers['Location']))
+                        if redirect.scheme in ('http', 'https') and redirect.hostname:
+                            domain = redirect.hostname.rstrip('.')
+                            check = 'true'
                     elif status_code == 200:
                         domain = urlparse(base_link).hostname
                         check = 'true'
-                    elif _transient_probe_status(status_code):
-                        check = ''
-                    else:
+                    elif not _transient_probe_status(status_code):
                         check = 'false'
+        except requests.exceptions.ReadTimeout:
+            request_status = 'ReadTimeout'
+            read_timeout = True
         except Exception as exc:
-            check = ''
-            if isLogger: logger.warning(' -> [service]: Provider domain check failed for %s: %s' % (domain, str(exc)))
+            request_status = type(exc).__name__
         if _stopping():
             return
-        wrongDomain = 'site-maps.cc', 'www.drei.at', 'notice.cuii.info'
-        doh_enabled = _doh_enabled()
-        if doh_enabled and (check != 'true' or domain in wrongDomain):
-            doh_domain = _domain if domain in wrongDomain else domain
+        blocked = domain in PROVIDER_BLOCK_DOMAINS
+        # An HTTP refusal or a read timeout occurs after contacting the host.
+        # Re-resolving DNS in the startup probe does not test scraper access.
+        try_doh = _doh_enabled() and (blocked or (check != 'true' and not read_timeout and status_code not in (401, 403)))
+        doh_status = None
+        if try_doh:
+            doh_domain = _domain if blocked else domain
             doh_check, doh_domain, doh_status = _checkdomain_with_doh(doh_domain)
-            if doh_check and doh_domain not in wrongDomain:
+            if doh_check and doh_domain not in PROVIDER_BLOCK_DOMAINS:
                 check = 'true'
                 domain = doh_domain
-                status_code = 'DoH:%s' % doh_status
-            elif domain not in wrongDomain:
-                check = 'true'
-        # Unknown reachability must not disable a provider. Kodi bool settings
-        # require a real boolean; an empty value causes warnings on every read.
-        if check not in ('true', 'false'):
-            check = 'true'
+            elif not blocked:
+                check = ''
+        # Keep the boolean eligibility setting separate from the probe result.
+        if domain in PROVIDER_BLOCK_DOMAINS:
+            check, domain = '', _domain
+        eligible = 'false' if check == 'false' else 'true'
         with _settingsLock:
             if _stopping():
                 return
-            if domain in wrongDomain:
-                setSetting('provider.' + _provider + '.check', 'true')
-                setSetting('provider.' + _provider + '.domain', _domain)
-            else:
-                setSetting('provider.' + _provider + '.check', check)
-                setSetting('provider.' + _provider + '.domain', domain)
-        if isLogger: logger.info(' -> [service]: Provider: %s / Statuscode: %s / Domain: %s, Check: %s' % (_provider, status_code, domain, check))
-    except: pass
+            setSetting('provider.' + _provider + '.check', eligible)
+            setSetting('provider.' + _provider + '.domain', domain)
+        if isLogger:
+            probe = {'true': 'bestätigt', 'false': 'fehlgeschlagen', '': 'offen'}[check]
+            logger.info(' -> [service]: Provider: %s / Domain: %s / Prüfung: %s / Direkt: %s / DoH: %s / Aktiv: %s'
+                        % (_provider, domain, probe, status_code or request_status, doh_status, eligible))
+    except Exception as exc:
+        if isLogger:
+            logger.warning(' -> [service]: Provider-Prüfung fehlgeschlagen: %s / %s' % (_provider, type(exc).__name__))
 
 def ensure_youtube_api_keys():
     """Write bundled YouTube API keys to api_keys.json if not already configured.

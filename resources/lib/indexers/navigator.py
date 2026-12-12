@@ -158,9 +158,14 @@ class navigator:
 		isMatch, sPlot = cParser.parseSingleResult(query, "plot'.*?'([^']+)")
 		if not isMatch: sPlot = '[COLOR blue]{0}[/COLOR]'.format(name)
 		if description is not None: sPlot = description
-		info = {'plot': control.unquote_plus(sPlot)}
-		if isFolder: info['overlay'] = 4
-		listitem.setInfo('video', info)
+		plot = control.unquote_plus(sPlot)
+		info = listitem.getVideoInfoTag()
+		if hasattr(info, 'setPlot'):
+			info.setPlot(plot)
+		else:
+			legacy = {'plot': plot}
+			if isFolder: legacy['overlay'] = 4
+			listitem.setInfo('video', legacy)
 		if isFolder:
 			listitem.setIsFolder(True)
 		else:

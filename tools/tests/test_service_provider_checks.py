@@ -5,14 +5,39 @@ import sys
 import threading
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from urllib.parse import urlparse
 
 
-def service_functions(settings, doh_result=(False, 'example.test', None)):
+class ProbeReadTimeout(TimeoutError):
+    pass
+
+
+def mocked_requests(head):
+    return types.SimpleNamespace(
+        head=head, exceptions=types.SimpleNamespace(ReadTimeout=ProbeReadTimeout),
+        packages=types.SimpleNamespace(urllib3=types.SimpleNamespace(disable_warnings=lambda: None)))
+
+
+class ProbeResponse:
+    def __init__(self, status, headers=None):
+        self.status_code = status
+        self.headers = headers or {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        pass
+
+
+def service_functions(settings, doh_result=(False, 'example.test', None), logger=None):
     source = Path(__file__).resolve().parents[2] / 'service.py'
     tree = ast.parse(source.read_text(encoding='utf-8-sig'))
-    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-                 and n.name in ('_doh_enabled', '_checkdomain')]
+    constants = {'SERIENSTREAM_OLD_DOMAIN', 'PROVIDER_DOMAIN_REPLACEMENTS', 'PROVIDER_BLOCK_DOMAINS'}
+    functions = {'_doh_enabled', '_checkdomain', '_transient_probe_status'}
+    nodes = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in functions)
+             or (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id in constants)]
     writes = {}
     calls = []
 
@@ -21,10 +46,10 @@ def service_functions(settings, doh_result=(False, 'example.test', None)):
         return doh_result
 
     scope = {'getSetting': lambda name, default='': settings.get(name, default),
-             'setSetting': writes.__setitem__, 'PROVIDER_DOMAIN_REPLACEMENTS': {},
-             '_settingsLock': threading.Lock(), 'isLogger': False,
-             '_stopping': lambda: False, 'RandomUA': lambda: 'test', '_checkdomain_with_doh': doh}
-    exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), scope)
+             'setSetting': writes.__setitem__, 'urlparse': urlparse, '_settingsLock': threading.Lock(),
+             'isLogger': logger is not None, 'logger': logger, '_stopping': lambda: False,
+             'RandomUA': lambda: 'test', '_checkdomain_with_doh': doh}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(source), 'exec'), scope)
     return scope, writes, calls
 
 
@@ -38,14 +63,7 @@ class ProviderHealthTests(unittest.TestCase):
 
     def request_failure(self, enabled, doh_result):
         scope, writes, calls = service_functions({'bypassDNSlock.enabled': enabled}, doh_result)
-        requests = types.ModuleType('requests')
-        requests.packages = types.SimpleNamespace(urllib3=types.SimpleNamespace(disable_warnings=lambda: None))
-
-        def head(*args, **kwargs):
-            raise TimeoutError('temporary network outage')
-
-        requests.head = head
-        with patch.dict(sys.modules, {'requests': requests}):
+        with patch.dict(sys.modules, {'requests': mocked_requests(Mock(side_effect=TimeoutError))}):
             scope['_checkdomain']('example.test', 'example')
         return writes, calls
 
@@ -66,13 +84,56 @@ class ProviderHealthTests(unittest.TestCase):
                         return self
                     def __exit__(self, *exc):
                         closing.append(True)
-                urllib3 = types.SimpleNamespace(disable_warnings=lambda: None)
-                requests = types.SimpleNamespace(head=lambda *a, **k: Response(),
-                                                  packages=types.SimpleNamespace(urllib3=urllib3))
-                with patch.dict(sys.modules, {'requests': requests}):
+                with patch.dict(sys.modules, {'requests': mocked_requests(lambda *a, **k: Response())}):
                     scope['_checkdomain']('example.test', 'demo')
                 self.assertEqual(writes, {'provider.demo.check': 'true', 'provider.demo.domain': 'example.test'})
                 self.assertEqual(closing, [True])
+
+    def test_denied_head_requests_leave_provider_eligible_without_doh(self):
+        for status in (401, 403):
+            with self.subTest(status=status):
+                logger = Mock()
+                scope, writes, calls = service_functions({'bypassDNSlock.enabled': 'true'}, logger=logger)
+                requests = mocked_requests(Mock(return_value=ProbeResponse(status)))
+                with patch.dict(sys.modules, {'requests': requests}):
+                    scope['_checkdomain']('example.test', 'demo')
+                self.assertEqual(writes, {'provider.demo.check': 'true', 'provider.demo.domain': 'example.test'})
+                self.assertEqual(calls, [])
+                self.assertIn('Prüfung: offen / Direkt: %s' % status, logger.info.call_args.args[0])
+                logger.warning.assert_not_called()
+
+    def test_read_timeout_does_not_repeat_the_request_through_doh(self):
+        scope, writes, calls = service_functions({'bypassDNSlock.enabled': 'true'})
+        requests = mocked_requests(Mock(side_effect=ProbeReadTimeout))
+        with patch.dict(sys.modules, {'requests': requests}):
+            scope['_checkdomain']('example.test', 'demo')
+        self.assertEqual(writes['provider.demo.check'], 'true')
+        self.assertEqual(calls, [])
+
+    def test_streamcloud_migrates_old_domains_and_preserves_a_custom_override(self):
+        for stored, effective in (('streamcloud.my', 'streamcloud.date'),
+                                  ('www.streamcloud.my', 'streamcloud.date'),
+                                  ('custom.test', 'custom.test')):
+            with self.subTest(stored=stored):
+                scope, writes, _ = service_functions({'provider.streamcloud.domain': stored})
+                head = Mock(return_value=ProbeResponse(200))
+                with patch.dict(sys.modules, {'requests': mocked_requests(head)}):
+                    scope['_checkdomain']('streamcloud.date', 'streamcloud')
+                self.assertEqual(head.call_args.args[0], 'https://' + effective)
+                self.assertEqual(writes['provider.streamcloud.domain'], effective)
+
+    def test_provider_redirect_updates_domain_but_a_block_redirect_does_not(self):
+        for redirect, expected, doh_calls in (
+                ('https://mirror.test/catalog', 'mirror.test', []),
+                ('https://notice.cuii.info./blocked', 'example.test', ['example.test'])):
+            with self.subTest(redirect=redirect):
+                scope, writes, calls = service_functions({'bypassDNSlock.enabled': 'true'})
+                head = Mock(return_value=ProbeResponse(302, {'Location': redirect}))
+                with patch.dict(sys.modules, {'requests': mocked_requests(head)}):
+                    scope['_checkdomain']('example.test', 'demo')
+                self.assertEqual(writes['provider.demo.domain'], expected)
+                self.assertEqual(writes['provider.demo.check'], 'true')
+                self.assertEqual(calls, doh_calls)
 
     def test_service_settings_follow_external_profile_update(self):
         from functools import lru_cache
@@ -131,13 +192,10 @@ class ProviderHealthTests(unittest.TestCase):
         scope, writes, calls = service_functions({'bypassDNSlock.enabled': 'true'})
         stopped = [False]
         scope['_stopping'] = lambda: stopped[0]
-        requests = types.ModuleType('requests')
-        requests.packages = types.SimpleNamespace(urllib3=types.SimpleNamespace(disable_warnings=lambda: None))
         def head(*args, **kwargs):
             stopped[0] = True
             raise TimeoutError('stopped')
-        requests.head = head
-        with patch.dict(sys.modules, {'requests': requests}):
+        with patch.dict(sys.modules, {'requests': mocked_requests(head)}):
             scope['_checkdomain']('example.test', 'example')
         self.assertEqual(writes, {})
         self.assertEqual(calls, [])

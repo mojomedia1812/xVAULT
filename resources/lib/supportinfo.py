@@ -196,7 +196,7 @@ def createSupportPackageAndUpload():
         progress.create(SUPPORT_TITLE, 'Lade Supportpaket hoch...')
         progress.update(20, 'Upload wird gestartet...')
         upload_result = _upload_support_zip(zip_path, zip_name, manifest.get('provider', {}))
-        progress.update(90, 'Loesche lokales ZIP...')
+        progress.update(90, 'Lösche lokales ZIP...')
         upload_result = _add_short_url(upload_result)
         _store_last_upload(support_uuid, zip_name, zip_size, upload_result)
         _delete_file(zip_path)
@@ -207,7 +207,7 @@ def createSupportPackageAndUpload():
         xbmcgui.Dialog().ok(
             SUPPORT_TITLE,
             'Upload erfolgreich.[CR]Service-ID: %s' % (
-                upload_result.get('short_id') or _short_url_service_id(upload_result.get('short_link', '')) or 'nicht verfuegbar'
+                upload_result.get('short_id') or _short_url_service_id(upload_result.get('short_link', '')) or 'nicht verfügbar'
             ),
         )
     except Exception as exc:
@@ -219,7 +219,7 @@ def createSupportPackageAndUpload():
         _log('Support upload failed for %s: %s' % (support_uuid, str(exc)), xbmc.LOGERROR)
         xbmcgui.Dialog().ok(
             SUPPORT_TITLE,
-            'Supportpaket konnte nicht hochgeladen werden.[CR]UUID: %s[CR]Fehler: %s[CR]Lokales ZIP wurde geloescht.' % (
+            'Supportpaket konnte nicht hochgeladen werden.[CR]UUID: %s[CR]Fehler: %s[CR]Lokales ZIP wurde gelöscht.' % (
                 support_uuid,
                 _short_error(exc),
             ),
@@ -248,12 +248,12 @@ def _build_support_workspace(workspace, support_uuid, zip_name, created_at):
         'provider': _provider_config(),
         'contains': [
             'Addon-/Kodi-/Python-Versionen',
-            'relevante Abhaengigkeiten',
+            'relevante Abhängigkeiten',
             'TMDbHelper-Integrationsstatus inklusive xVAULT-Player-Datei',
             'redigierte Plugin-Einstellungen',
             'xVAULT-bezogene Kodi-Logzeilen',
             'TMDbHelper- und alte xStream-bezogene Kodi-Logzeilen',
-            'Dateiliste mit Groessen und SHA256 fuer Addon-Quelldateien',
+            'Dateiliste mit Größen und SHA256 für Addon-Quelldateien',
             'Profil-Dateiliste ohne Datenbankinhalte',
             'Dateistatus verwandter Addon-Profile ohne Inhalte',
         ],
@@ -263,8 +263,8 @@ def _build_support_workspace(workspace, support_uuid, zip_name, created_at):
             'Suchverlauf und Favoriteninhalte',
             'lokale Datenbanken selbst',
             'Screenshots, Caches, Downloads',
-            'vollstaendige Kodi-Systemlogs',
-            'vollstaendige TMDbHelper-/xStream-Profile',
+            'vollständige Kodi-Systemlogs',
+            'vollständige TMDbHelper-/xStream-Profile',
         ],
     }
 
@@ -863,7 +863,7 @@ def _upload_0x0(zip_path, zip_name, provider):
             'management_token': response.headers.get('X-Token', ''),
             'expires': provider.get('expiry_label', ''),
         }
-    raise SupportUploadError('requests-Modul fehlt fuer 0x0.st Upload')
+    raise SupportUploadError('requests-Modul fehlt für 0x0.st Upload')
 
 
 def _post_multipart_json(url, fields, file_path, filename, params=None):
@@ -883,7 +883,7 @@ def _post_multipart_json(url, fields, file_path, filename, params=None):
         try:
             return response.json()
         except Exception:
-            raise SupportUploadError('Ungueltige Upload-Antwort: %s' % text[:200])
+            raise SupportUploadError('Ungültige Upload-Antwort: %s' % text[:200])
     return _urllib_post_multipart_json(url, fields, file_path, filename, params=params)
 
 
@@ -926,7 +926,7 @@ def _urllib_get_json(url, params):
     try:
         return json.loads(raw)
     except Exception:
-        raise SupportUploadError('Ungueltige Kurz-URL-Antwort: %s' % raw[:200])
+        raise SupportUploadError('Ungültige Kurz-URL-Antwort: %s' % raw[:200])
 
 
 def _urllib_get_text(url, params):
@@ -983,7 +983,7 @@ def _urllib_post_multipart_json(url, fields, file_path, filename, params=None):
     try:
         return json.loads(raw)
     except Exception:
-        raise SupportUploadError('Ungueltige Upload-Antwort: %s' % raw[:200])
+        raise SupportUploadError('Ungültige Upload-Antwort: %s' % raw[:200])
 
 
 def _store_last_upload(support_uuid, zip_name, zip_size, upload_result):

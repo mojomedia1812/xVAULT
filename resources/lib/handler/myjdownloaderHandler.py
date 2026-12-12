@@ -26,7 +26,7 @@ class cMyJDownloaderHandler:
             device = jd.get_device(self.__getDevice())
         except Exception as e:
             log('xVAULT -> [myjdownloaderHandler]: device not found: %s' % str(e), LOGNOTICE)
-            control.infoDialog('Geraet nicht gefunden: ' + self.__getDevice(), heading='My.JDownloader', icon='ERROR')
+            control.infoDialog('Gerät nicht gefunden: ' + self.__getDevice(), heading='My.JDownloader', icon='ERROR')
             return False
 
         log('xVAULT -> [myjdownloaderHandler]: sending link: %s' % sUrl, LOGNOTICE)

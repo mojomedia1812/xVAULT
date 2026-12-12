@@ -423,7 +423,14 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
         glyph = os.path.join(control.artPath(), 'personal', icon)
         art.update(poster=art['thumb'], icon=glyph, thumb=glyph)
     item.setArt(art)
-    item.setInfo('video', {'title': label, 'plot': description or (meta or {}).get('plot', '')})
+    info = item.getVideoInfoTag()
+    plot = description or (meta or {}).get('plot', '')
+    native = hasattr(info, 'setPlot')
+    if native:
+        info.setTitle(label)
+        info.setPlot(plot)
+    else:
+        item.setInfo('video', {'title': label, 'plot': plot})
     # personalPlay first performs source selection, just like a regular search
     # result. Advertising a playable item makes Kodi wait for a resolved video
     # even when the action only opens the source directory.
@@ -433,9 +440,15 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
         context_items = playback_state.merge_context(context_items or [], meta)
         state = playback_state.progress_for(meta)
         if state:
-            item.setInfo('video', {'mediatype': playback_state.normalize(meta)['mediatype'], 'playcount': 1 if state.get('completed') else 0})
-            if not state.get('completed') and not state.get('progress_reset'):
-                item.getVideoInfoTag().setResumePoint(float(state.get('position_seconds') or 0), float(state.get('duration_seconds') or 0))
+            mediatype = playback_state.normalize(meta)['mediatype']
+            playcount = 1 if state.get('completed') else 0
+            if native:
+                info.setMediaType(mediatype)
+                info.setPlaycount(playcount)
+            else:
+                item.setInfo('video', {'mediatype': mediatype, 'playcount': playcount})
+            if hasattr(info, 'setResumePoint') and not state.get('completed') and not state.get('progress_reset'):
+                info.setResumePoint(float(state.get('position_seconds') or 0), float(state.get('duration_seconds') or 0))
     if context_items:
         item.addContextMenuItems(context_items)
     xbmcplugin.addDirectoryItem(int(sys.argv[1]), target, item, folder)

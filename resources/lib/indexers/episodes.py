@@ -81,7 +81,6 @@ class episodes:
 
 
 	def Directory(self, items):
-		# if xbmc.getInfoLabel("Container.Viewmode") != 55: xbmc.executebuiltin( "Container.SetViewMode(%i)" % 55 )
 		if items == None or len(items) == 0:
 			control.idle()
 			sys.exit()
@@ -245,9 +244,7 @@ class episodes:
 
 		seriesqueue.store(queue_key, queue_items)
 		control.content(syshandle, 'movies')	# 'episodes' cpu last sehr hoch / movies
-		if control.skin == 'skin.estuary':
-			control.execute('Container.SetViewMode(%s)' % str(55))
-
+		# Kodi restores the saved view for this directory when it opens.
 		control.plugincategory(syshandle, control.addonVersion)
 		control.endofdirectory(syshandle, cacheToDisc=False)
 		control.sleep(0.2)

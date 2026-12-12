@@ -72,7 +72,7 @@ def select_mode(value=None):
     else:
         mode = normalize_mode(value, None)
         if mode is None:
-            control.infoDialog('Ungueltige Standard-Aktion.', icon='WARNING')
+            control.infoDialog('Ungültige Standard-Aktion.', icon='WARNING')
             return None
 
     set_mode(mode)

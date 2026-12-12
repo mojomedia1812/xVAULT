@@ -1113,9 +1113,9 @@ def playTrailer(tmdb_id, mediatype='movie', title='', year='', poster=''):
         if not has_yt_player:
             is_android = xbmc.getCondVisibility('System.Platform.Android')
             if is_android:
-                msg = 'Kein Trailer gefunden.\nSmartTube oder YouTube Add-on installieren fuer mehr Quellen.'
+                msg = 'Kein Trailer gefunden.\nSmartTube oder YouTube Add-on installieren für mehr Quellen.'
             else:
-                msg = 'Kein Trailer gefunden.\nYouTube Add-on installieren fuer mehr Quellen.'
+                msg = 'Kein Trailer gefunden.\nYouTube Add-on installieren für mehr Quellen.'
             xbmcgui.Dialog().ok('Trailer', msg)
         else:
             xbmcgui.Dialog().notification(

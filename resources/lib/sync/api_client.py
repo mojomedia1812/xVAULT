@@ -186,7 +186,7 @@ def _solve_hosting_challenge(raw):
         raise
     except Exception as exc:
         log_utils.log('xVAULT sync: hosting challenge failed: %s' % _safe_error(exc), log_utils.LOGWARNING)
-        raise ApiError('Synchronisation fehlgeschlagen: Hosting-Challenge konnte nicht geloest werden.', 'SYNC_HOST_CHALLENGE')
+        raise ApiError('Synchronisation fehlgeschlagen: Hosting-Challenge konnte nicht gelöst werden.', 'SYNC_HOST_CHALLENGE')
 
 
 def _candidate_bases():

@@ -139,7 +139,7 @@ if action is None or action == 'root':
         navigator.navigator().root()
     except Exception as exc:
         _log_startup_warning('root navigator: %s' % str(exc))
-        control.infoDialog('Startmenue konnte nicht geladen werden', icon='ERROR', time=4000)
+        control.infoDialog('Startmenü konnte nicht geladen werden', icon='ERROR', time=4000)
         _finish_action()
 
     try:
@@ -160,11 +160,11 @@ elif action in ('personalHome', 'personalContinue', 'personalNext', 'seriesRadar
         personal.toggle(json.loads(params.get('sysmeta') or '{}'))
     elif action == 'radarRefresh':
         personal.request_refresh(force=True)
-        control.infoDialog('SerienprÃ¼fung angefordert; Ergebnisse erscheinen im Hintergrund.')
+        control.infoDialog('Serienprüfung angefordert. Ergebnisse erscheinen im Hintergrund.')
     elif action == 'radarSources':
         personal.source_check(params.get('id'))
     else:
-        control.infoDialog('Fortschritt wird bei Wiedergabe gespeichert. Serien im Serien-KontextmenÃ¼ vormerken.')
+        control.infoDialog('Fortschritt wird bei Wiedergabe gespeichert. Serien im Kontextmenü vormerken.')
 
 elif action in ('systemCheck', 'systemNetwork', 'systemRepairDependencies'):
     from resources.lib import system_check
@@ -402,7 +402,7 @@ elif action in ('sendToJD', 'sendToJD2', 'sendToMyJD', 'sendToPyLoad'):
 elif action == 'mediaInfo':
     import xbmcgui
     dialog = xbmcgui.DialogProgress()
-    dialog.create('Medien-Info', 'LÃ¶se Stream-URL auf...')
+    dialog.create('Medien-Info', 'Löse Stream-URL auf …')
     dialog.update(0)
     from resources.lib import sources
     sources.sources().mediaInfo(source, dialog)

@@ -29,7 +29,7 @@ def station_id(value):
     try:
         return str(uuid.UUID(str(value)))
     except (ValueError, TypeError, AttributeError):
-        raise RadioError('Ungueltige Senderkennung')
+        raise RadioError('Ungültige Senderkennung')
 
 
 def web_url(value):
@@ -393,7 +393,7 @@ class Client:
 
     def _json(self, host, path, params=None, method='GET'):
         if not re.fullmatch(r'[a-z0-9-]+\.api\.radio-browser\.info', host):
-            raise RadioError('Ungueltiger Radio-Browser-Server')
+            raise RadioError('Ungültiger Radio-Browser-Server')
         with self.session.request(method, 'https://' + host + path, params=params,
                                   headers=self.headers, timeout=(3, 8), stream=True, allow_redirects=False) as response:
             response.raise_for_status()
@@ -427,7 +427,7 @@ class Client:
                 return self._json(host, path, params)
             except (self.http_error, ValueError, TypeError, RadioError):
                 continue
-        raise RadioError('Radio Browser ist derzeit nicht erreichbar. Bitte spaeter erneut versuchen.')
+        raise RadioError('Radio Browser ist derzeit nicht erreichbar. Bitte später erneut versuchen.')
 
     def catalog(self, cancelled=lambda: False, progress=lambda count: None):
         rows, identifiers = [], set()
@@ -437,7 +437,7 @@ class Client:
             batch = self.get('/json/stations/search', dict(countrycode='DE',
                              hidebroken='true', order='name', reverse='false', limit=PAGE_SIZE, offset=page * PAGE_SIZE))
             if not isinstance(batch, list):
-                raise RadioError('Ungueltige Senderliste')
+                raise RadioError('Ungültige Senderliste')
             for row in batch:
                 if isinstance(row, dict) and row.get('stationuuid') not in identifiers:
                     identifiers.add(row.get('stationuuid'))
@@ -445,13 +445,13 @@ class Client:
             progress(len(rows))
             if len(batch) < PAGE_SIZE:
                 return [row for row in rows if clean_station(row)]
-        raise RadioError('Senderliste unvollstaendig; keine Teilliste gespeichert')
+        raise RadioError('Senderliste unvollständig; keine Teilliste gespeichert')
 
     def station(self, identifier):
         identifier = station_id(identifier)
         rows = self.get('/json/stations/byuuid/' + identifier)
         if not isinstance(rows, list):
-            raise RadioError('Ungueltige Senderantwort')
+            raise RadioError('Ungültige Senderantwort')
         for raw in rows:
             station = clean_station(raw)
             if station and station['id'] == identifier:
@@ -465,9 +465,9 @@ class Client:
         try:
             result = self._json(self.servers[0], '/json/vote/' + identifier, method='POST')
         except (self.http_error, ValueError, TypeError, RadioError):
-            raise RadioError('Abstimmung nicht bestaetigt. Es wurde nicht automatisch erneut abgestimmt.')
+            raise RadioError('Abstimmung nicht bestätigt. Es wurde nicht automatisch erneut abgestimmt.')
         if not isinstance(result, dict) or not isinstance(result.get('ok'), bool):
-            raise RadioError('Ungueltige Antwort auf die Abstimmung')
+            raise RadioError('Ungültige Antwort auf die Abstimmung')
         return result
 
     def register_play(self, identifier):

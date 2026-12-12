@@ -143,7 +143,7 @@ def main(job_file):
             xbmc.log('xVAULT: Update-Sicherung konnte nicht bereinigt werden', xbmc.LOGWARNING)
         import xbmcgui
         xbmcgui.Dialog().notification('xVAULT Update',
-            'Version %s installiert. xVAULT bitte neu oeffnen.' % job['version'] if result['state'] == 'installed' else
+            'Version %s installiert. xVAULT bitte neu öffnen.' % job['version'] if result['state'] == 'installed' else
             'Update nicht installiert; bisherige Version bleibt erhalten.', time=7000)
 
 

@@ -100,7 +100,7 @@ def validate_catalog(envelope, channel, minimum_sequence=0):
         if not re.fullmatch('[0-9a-f]{64}', str(release.get(key, ''))):
             raise UpdateError('Fehlender SHA-256-Wert')
     if not isinstance(release.get('size'), int) or not 0 < release['size'] < 134217728:
-        raise UpdateError('Ungueltige Paketgroesse')
+        raise UpdateError('Ungültige Paketgröße')
     if release.get('build_id') != release['version'] + '-' + release['tree_sha256'][:16]:
         raise UpdateError('Build-ID stimmt nicht')
     return payload
@@ -113,12 +113,12 @@ def update_plan(installed_version, release, installed_integrity=None, channel=No
     warning = security.version_warning(installed_version, release['version'])
     same = installed_version == release['version']
     if same and integrity.get('state') == 'original' and integrity.get('build_id') == release['build_id']:
-        return {'action': 'none', 'message': 'Installierter Stand ist aktuell und unveraendert.', 'warning': warning}
+        return {'action': 'none', 'message': 'Installierter Stand ist aktuell und unverändert.', 'warning': warning}
     if warning or same:
         return {'action': 'repair', 'message': warning or 'Abweichender Dateistand; explizite Reparatur erforderlich.', 'warning': warning}
     if compare_versions(release['version'], installed_version) < 0:
-        return {'action': 'switch', 'message': 'Kanal-Rueckwechsel auf %s' % release['version'], 'warning': warning}
-    return {'action': 'update', 'message': 'Version %s ist verfuegbar.' % release['version'], 'warning': warning}
+        return {'action': 'switch', 'message': 'Kanal-Rückwechsel auf %s' % release['version'], 'warning': warning}
+    return {'action': 'update', 'message': 'Version %s ist verfügbar.' % release['version'], 'warning': warning}
 
 
 def poll(force=False, base_url=None, allow_loopback=False):
@@ -154,7 +154,7 @@ def poll(force=False, base_url=None, allow_loopback=False):
         if state.get('channel') != channel:
             state = {'sequences': sequences}
         state.update(channel=channel, last_attempt=now, network_error=True,
-                     message='Updatepruefung derzeit nicht moeglich: ' + type(exc).__name__)
+                     message='Updateprüfung derzeit nicht möglich: ' + type(exc).__name__)
         log_utils.log('xVAULT update: ' + state['message'], log_utils.LOGWARNING)
     _save_state(state)
     return state
@@ -261,7 +261,7 @@ def stage_package(path, release, stage):
                 if name in files and digest.hexdigest() != files[name]:
                     raise UpdateError('Datei-Hash stimmt nicht: ' + name)
             if security.inspect_tree(stage)['state'] != 'original':
-                raise UpdateError('Vorbereitetes Paket hat die Originalpruefung nicht bestanden')
+                raise UpdateError('Vorbereitetes Paket hat die Originalprüfung nicht bestanden')
         except Exception:
             shutil.rmtree(stage)
             raise
@@ -274,7 +274,7 @@ def install_release(release, explicit=False, allow_loopback=False):
     if xbmc.Player().isPlaying():
         raise UpdateError('Bitte die Wiedergabe vor der Installation beenden')
     if not explicit and update_plan(control.addonVersion, release, origin['integrity'], selected_channel())['action'] != 'update':
-        raise UpdateError('Reparatur oder Kanal-Rueckwechsel muss bestaetigt werden')
+        raise UpdateError('Reparatur oder Kanal-Rückwechsel muss bestätigt werden')
     folder = os.path.join(control.dataPath, 'updates')
     lockfile = os.path.join(folder, 'install.lock')
     if not _lock.acquire(blocking=False):
@@ -330,28 +330,28 @@ def choose_channel():
         return
     channel = ('release', 'nightly')[choice]
     if channel != selected_channel() and not control.yesnoDialog('Updatekanal auf %s wechseln?' % channel,
-            'Ein Rueckwechsel kann eine niedrigere Version installieren. Das Profil bleibt erhalten.', '', heading=control.addonName):
+            'Ein Rückwechsel kann eine niedrigere Version installieren. Das Profil bleibt erhalten.', '', heading=control.addonName):
         return
     control.setSetting('updates.channel', channel)
     from resources.lib import repository
     repository.ensure_xvault_repository()
     request_check(force=True)
-    control.infoDialog('Kanal %s gewaehlt. Verfuegbarkeit wird geprueft.' % channel)
+    control.infoDialog('Kanal %s gewählt. Verfügbarkeit wird geprüft.' % channel)
 
 
 def manual_check():
     state = poll(force=True)
-    control.infoDialog(state.get('message', 'Pruefung beendet'), time=7000)
+    control.infoDialog(state.get('message', 'Prüfung beendet'), time=7000)
     return state
 
 
 def install_offer():
     state = poll(force=True)
     if state.get('network_error') or not state.get('release'):
-        control.infoDialog(state.get('message', 'Kein Paket verfuegbar'), time=7000)
+        control.infoDialog(state.get('message', 'Kein Paket verfügbar'), time=7000)
         return
     if control.yesnoDialog('Version %s aus Kanal %s installieren?' % (state['release']['version'], selected_channel()),
-                          'Bei einem Rueckwechsel wird die aktuelle Installation gesichert.', '', heading=control.addonName):
+                          'Bei einem Rückwechsel wird die aktuelle Installation gesichert.', '', heading=control.addonName):
         try:
             install_release(state['release'], explicit=True)
         except Exception as exc:
