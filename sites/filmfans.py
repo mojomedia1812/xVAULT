@@ -1,12 +1,12 @@
 # -*- coding: UTF-8 -*-
 
-import json
 import re
 
 from resources.lib.control import getSetting, quote_plus, urljoin
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.utils import isBlockedHoster
 from scrapers.modules import cleantitle, source_utils
+from sites._fans_requests import FansTemporarilyUnavailable, read_provider, read_release_data
 
 try:
     from html import unescape as html_unescape
@@ -22,10 +22,12 @@ SITE_NAME = SITE_IDENTIFIER.upper()
 class source:
     def __init__(self):
         self.priority = 8
+        self.cache_version = 1
         self.language = ['de', 'en']
         self.domain = getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)
         self.base_link = 'https://' + self.domain
         self.sources = []
+        self.search_incomplete = False
         self._seen = set()
 
     def run(self, titles, year, season=0, episode=0, imdb=''):
@@ -36,8 +38,10 @@ class source:
                 self._read_movie_page(movie_url)
                 if len(self.sources) >= 20:
                     break
-        except:
-            pass
+        except FansTemporarilyUnavailable:
+            if not self.sources:
+                raise
+            self.search_incomplete = True
         return self.sources
 
     def resolve(self, url):
@@ -46,9 +50,8 @@ class source:
     def _find_movie_pages(self, titles, year):
         clean_titles = set([cleantitle.get(title) for title in titles if title])
         urls = []
-        for title in titles:
-            letter = self._index_letter(title)
-            html = self._request(self.base_link + '/index/%s' % letter, self.base_link)
+        for letter in dict.fromkeys(self._index_letter(title) for title in titles if title):
+            html = self._request(self.base_link + '/index/%s' % letter, self.base_link, stage='Index')
             for href, label in self._index_entries(html):
                 item_title, item_year = self._split_title_year(label)
                 if not self._title_matches(item_title, clean_titles):
@@ -104,21 +107,18 @@ class source:
         request.request()
         return request.getRealUrl() or url
 
-    def _request(self, url, referer=None):
-        request = cRequestHandler(url, caching=True)
+    def _request(self, url, referer=None, stage='Titelseite'):
+        request = cRequestHandler(url, caching=False, ssl_verify=True)
         if referer:
             request.addHeaderEntry('Referer', referer)
-        return request.request() or ''
+        return read_provider(request, stage)
 
     def _request_json(self, url, referer):
-        request = cRequestHandler(url, caching=False)
+        request = cRequestHandler(url, caching=False, ssl_verify=True)
         request.addHeaderEntry('Accept', 'application/json, text/javascript, */*; q=0.01')
         request.addHeaderEntry('X-Requested-With', 'XMLHttpRequest')
         request.addHeaderEntry('Referer', referer)
-        payload = request.request()
-        if not payload:
-            return {}
-        return json.loads(payload)
+        return read_release_data(request)
 
     @staticmethod
     def _extract_movie_token(html):
