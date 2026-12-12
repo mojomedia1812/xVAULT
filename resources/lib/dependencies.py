@@ -111,10 +111,6 @@ EXTERNAL_ADDON_SOURCES = {
     },
 }
 
-# Debug-only helper, not needed for normal playback/download features.
-SKIP_OPTIONAL_INSTALL = set(['script.module.pydevd'])
-
-
 def ensure_all_dependencies():
     """Install and enable missing Kodi dependencies before xVAULT imports them."""
     try:
@@ -269,8 +265,6 @@ def _should_install(addon_id, optional):
         if xbmcaddon.Addon('plugin.video.xvault').getSetting('radio.enabled') == 'false':
             return False
     if addon_id in AUTO_INSTALL_VISUALIZATIONS and not native_visuals_supported():
-        return False
-    if optional and addon_id in SKIP_OPTIONAL_INSTALL:
         return False
     if optional and addon_id in OPTIONAL_BINARY_ADDONS:
         return False

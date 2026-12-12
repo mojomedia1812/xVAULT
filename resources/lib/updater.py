@@ -1,4 +1,5 @@
 """Signed release/nightly updates independent of Kodi's global update setting."""
+import hashlib
 import json
 import os
 import re
@@ -44,7 +45,8 @@ def _state_path():
 def read_state():
     try:
         with open(_state_path(), encoding='utf-8') as f:
-            return json.load(f)
+            state = json.load(f)
+        return state if isinstance(state, dict) else {}
     except (OSError, ValueError):
         return {}
 
@@ -206,7 +208,6 @@ def start_background():
 
 def download_verified(release, destination, allow_loopback=False):
     import requests
-    import hashlib
     _secure_url(release['download_url'], allow_loopback)
     digest, total, deadline = hashlib.sha256(), 0, time.monotonic() + 120
     with requests.get(release['download_url'], stream=True, timeout=4) as response:
@@ -246,22 +247,24 @@ def stage_package(path, release, stage):
         expected = {STABLE_ADDON_ID + '/' + n for n in files} | {STABLE_ADDON_ID + '/' + security.INTEGRITY_FILE}
         if {i.filename for i in entries} != expected:
             raise UpdateError('ZIP-Dateiliste weicht von der signierten Referenz ab')
-        import hashlib
-        for name, digest in files.items():
-            if hashlib.sha256(archive.read(STABLE_ADDON_ID + '/' + name)).hexdigest() != digest:
-                raise UpdateError('Datei-Hash stimmt nicht: ' + name)
         os.makedirs(stage, exist_ok=False)
         try:
             for info in entries:
-                target = os.path.join(stage, *info.filename[len(STABLE_ADDON_ID) + 1:].split('/'))
+                name = info.filename[len(STABLE_ADDON_ID) + 1:]
+                target = os.path.join(stage, *name.split('/'))
                 os.makedirs(os.path.dirname(target), exist_ok=True)
+                digest = hashlib.sha256()
                 with archive.open(info) as src, open(target, 'wb') as dest:
-                    shutil.copyfileobj(src, dest)
+                    for block in iter(lambda: src.read(256 * 1024), b''):
+                        digest.update(block)
+                        dest.write(block)
+                if name in files and digest.hexdigest() != files[name]:
+                    raise UpdateError('Datei-Hash stimmt nicht: ' + name)
+            if security.inspect_tree(stage)['state'] != 'original':
+                raise UpdateError('Vorbereitetes Paket hat die Originalpruefung nicht bestanden')
         except Exception:
             shutil.rmtree(stage)
             raise
-    if security.inspect_tree(stage)['state'] != 'original':
-        raise UpdateError('Vorbereitetes Paket hat die Originalpruefung nicht bestanden')
 
 
 def install_release(release, explicit=False, allow_loopback=False):
@@ -272,19 +275,19 @@ def install_release(release, explicit=False, allow_loopback=False):
         raise UpdateError('Bitte die Wiedergabe vor der Installation beenden')
     if not explicit and update_plan(control.addonVersion, release, origin['integrity'], selected_channel())['action'] != 'update':
         raise UpdateError('Reparatur oder Kanal-Rueckwechsel muss bestaetigt werden')
+    folder = os.path.join(control.dataPath, 'updates')
+    lockfile = os.path.join(folder, 'install.lock')
     if not _lock.acquire(blocking=False):
         raise UpdateError('Eine Installation laeuft bereits')
-    folder = os.path.join(control.dataPath, 'updates')
-    os.makedirs(folder, exist_ok=True)
-    lockfile = os.path.join(folder, 'install.lock')
     acquired = False
     try:
+        os.makedirs(folder, exist_ok=True)
         try:
             fd = os.open(lockfile, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
             raise UpdateError('Eine Installation ist bereits vorbereitet')
-        os.close(fd)
         acquired = True
+        os.close(fd)
         token, parent = uuid.uuid4().hex, os.path.dirname(control.addonPath)
         stage, backup = os.path.join(parent, '.xvault-stage-' + token), os.path.join(parent, '.xvault-backup-' + token)
         path = os.path.join(folder, 'download-' + token + '.zip')
@@ -306,9 +309,13 @@ def install_release(release, explicit=False, allow_loopback=False):
             shutil.rmtree(stage)
         raise
     finally:
-        if 'path' in locals() and os.path.isfile(path):
-            os.remove(path)
-        _lock.release()
+        try:
+            if 'path' in locals() and os.path.isfile(path):
+                os.remove(path)
+        except OSError:
+            log_utils.log('xVAULT update: Temporäre Paketdatei konnte nicht entfernt werden', log_utils.LOGWARNING)
+        finally:
+            _lock.release()
 
 
 def check_for_update(prompt=True, ignore_disabled=False):

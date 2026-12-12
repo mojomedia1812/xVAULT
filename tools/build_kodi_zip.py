@@ -70,6 +70,7 @@ EXCLUDED_FILES = {
     "DEPENDENCIES.md",
     "README.md",
     "AGENTS.md",
+    "OPTIMIZATION_REPORT.md",
 }
 EXCLUDED_RELATIVE = {
     Path("resources/media/_movies-search.png"),
@@ -95,19 +96,19 @@ EXCLUDED_SUFFIXES = {
 
 
 def addon_files():
-    for path in PROJECT_DIR.rglob("*"):
-        relative = path.relative_to(PROJECT_DIR)
-        if not path.is_file():
-            continue
-        if relative in EXCLUDED_RELATIVE:
-            continue
-        if any(part in EXCLUDED_PARTS for part in relative.parts):
-            continue
-        if any(part.startswith("firetv_logs_") or part.startswith("sync_diagnostics_") for part in relative.parts):
-            continue
-        if path.name in EXCLUDED_FILES or path.suffix.lower() in EXCLUDED_SUFFIXES:
-            continue
-        yield path, relative
+    def excluded_part(name):
+        return name in EXCLUDED_PARTS or name.startswith(("firetv_logs_", "sync_diagnostics_"))
+
+    for folder, directories, filenames in os.walk(PROJECT_DIR):
+        directories[:] = [name for name in directories if not excluded_part(name)]
+        for name in filenames:
+            if name in EXCLUDED_FILES or excluded_part(name):
+                continue
+            path = Path(folder) / name
+            relative = path.relative_to(PROJECT_DIR)
+            if path.suffix.lower() in EXCLUDED_SUFFIXES or relative in EXCLUDED_RELATIVE or not path.is_file():
+                continue
+            yield path, relative
 
 
 def build(output):

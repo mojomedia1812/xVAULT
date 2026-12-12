@@ -40,11 +40,6 @@ def log(msg, level=LOGDEBUG, caller=None):
 
         if caller is not None and level == LOGERROR:
             msg = 'From func name: %s.%s() Line # :%s\n                       msg : %s'%(caller[0], caller[1], caller[2], msg)
-        #TODO
-        # import pydevd
-        # pydevd.settrace('localhost', port=12345, stdoutToServer=True, stderrToServer=True)
-        # if isinstance(msg, type(u"")):
-        #     msg = '%s (ENCODED)' % (msg.encode('utf-8'))
         if not isinstance(msg, str):
             msg = str(msg)
 

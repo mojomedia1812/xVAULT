@@ -14,8 +14,6 @@
         <import addon="inputstream.rtmp" optional="true"/>
         <import addon="plugin.video.youtube" optional="true"/>
         <import addon="visualization.xvault" optional="true"/>
-        <!-- for remote debug -->
-        <import addon="script.module.pydevd" optional="true"/>
     </requires>
     <extension point="xbmc.python.pluginsource" library="default.py">
         <provides>audio video</provides>

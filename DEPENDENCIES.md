@@ -44,7 +44,6 @@ sonst auf Kodis interne HLS-Wiedergabe zurück.
 | `inputstream.rtmp` | optional | Optionale RTMP-Wiedergabe, wenn Kodi oder eine Plattformquelle sie für einen Stream benötigt | https://github.com/xbmc/inputstream.rtmp |
 | `pvr.iptvsimple` | nutzergesteuert | Optionale Kodi-TV/PVR-Integration für die von xVAULT erzeugte LiveTV-M3U- und XMLTV-Ausgabe | https://github.com/kodi-pvr/pvr.iptvsimple |
 | `plugin.video.youtube` | Nein | Trailer-Wiedergabe; ohne Add-on wird die Trailer-Funktion ausgeblendet | https://github.com/anxdpanic/plugin.video.youtube |
-| `script.module.pydevd` | Nein | Nur Entwickler-Debugging; aktive Nutzung wurde nicht gefunden | Kodi-Modul: https://github.com/powlo/script.module.pydevd — Upstream: https://github.com/fabioz/PyDev.Debugger |
 
 ## Bootstrap-Quellen außerhalb des offiziellen Kodi-Repos
 
@@ -72,12 +71,6 @@ mitinstalliert.
 | YouTube-API-Schlüssel | YouTube-Suche innerhalb der Trailer-Funktion |
 | XMLTV-EPG-Quelle `epgshare01.online` | Aktuelle Programminformationen für den LiveTV-Hinweis vor dem Streamstart |
 | Logo-Metadaten `iptv-org.github.io/api/logos.json` | Fallback-Zuordnung für fehlende LiveTV-Senderlogos; wird lokal zwischengespeichert |
-
-## Empfohlene Manifestkorrekturen
-
-1. `script.module.pydevd` entfernen, wenn keine Remote-Debug-Builds verteilt
-   werden sollen.
-
 
 ## xVAULT-Visuals (Nightly 2026.10.27.4)
 

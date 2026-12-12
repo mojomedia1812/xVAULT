@@ -131,8 +131,20 @@ class ReleaseUpdateTests(unittest.TestCase):
     def test_repacked_payload_cannot_be_authorized_with_new_zip_hash_alone(self):
         self.write_zip({'default.py': b'modified'})
         self.release['sha256'] = security.sha256_file(self.zip)
+        target = self.folder / 'stage'
         with self.assertRaisesRegex(Exception, 'Datei-Hash'):
-            self.updater.stage_package(str(self.zip), self.release, str(self.folder/'stage'))
+            self.updater.stage_package(str(self.zip), self.release, str(target))
+        self.assertFalse(target.exists())
+
+    def test_failed_install_preparation_releases_lock_for_retry(self):
+        kodi = types.SimpleNamespace(Player=lambda: types.SimpleNamespace(isPlaying=lambda: False))
+        lib = importlib.import_module('resources.lib')
+        check = types.SimpleNamespace(checkpoint=lambda *a, **k: {'integrity': {}})
+        with patch.dict('sys.modules', {'xbmc': kodi}), patch.object(lib, 'distribution', check), \
+                patch('os.makedirs', side_effect=PermissionError('test profile not writable')):
+            for _ in range(2):
+                with self.assertRaises(PermissionError):
+                    self.updater.install_release(self.release, explicit=True)
 
     def test_wrong_zip_hash_is_rejected_before_extraction(self):
         self.release['sha256'] = '0'*64

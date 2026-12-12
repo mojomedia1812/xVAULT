@@ -3,6 +3,7 @@ import json
 import os
 import sys
 import time
+import uuid
 import xml.etree.ElementTree as ET
 
 from resources.lib import release_security as security
@@ -28,15 +29,16 @@ def detect_kodibox(root, profile='', wizard=False, host_executable=None):
     if wizard:
         signals.append('KodiBox-Wizard installiert (Umgebungshinweis)')
     known_copy = False
-    try:
-        path = os.path.join(root, 'resources', 'lib', 'indexers', 'navigator.py')
-        # Normalize newline conversion only, keeping the known source fingerprint exact.
-        import hashlib
-        with open(path, 'rb') as f:
-            digest = hashlib.sha256(f.read().replace(b'\r\n', b'\n')).hexdigest()
-        known_copy = version == '2028.10.11.1' and digest == KNOWN_KODIBOX_NAVIGATOR
-    except OSError:
-        pass
+    if version == '2028.10.11.1':
+        try:
+            path = os.path.join(root, 'resources', 'lib', 'indexers', 'navigator.py')
+            # Normalize newline conversion only, keeping the known source fingerprint exact.
+            import hashlib
+            with open(path, 'rb') as f:
+                digest = hashlib.sha256(f.read().replace(b'\r\n', b'\n')).hexdigest()
+            known_copy = digest == KNOWN_KODIBOX_NAVIGATOR
+        except OSError:
+            pass
     if known_copy:
         signals.append('Bekannte KodiBox-Dateifassung / Versionsnummer 2028.10.11.1')
     return {'detected': known_copy or windows_host or any('ger.kodi.box2' in s for s in signals),
@@ -74,15 +76,18 @@ def inspect(root=None, profile=None, force=True):
     else:
         result['summary'] = result['integrity']['message']
     _last_result = result
+    path = os.path.join(profile, 'distribution-status.json')
+    temp = path + '.' + uuid.uuid4().hex + '.tmp'
     try:
         os.makedirs(profile, exist_ok=True)
-        path = os.path.join(profile, 'distribution-status.json')
-        temp = path + '.%s.tmp' % os.getpid()
         with open(temp, 'w', encoding='utf-8') as f:
             json.dump(result, f, ensure_ascii=False, indent=2)
         os.replace(temp, path)
     except OSError:
-        pass
+        try:
+            os.remove(temp)
+        except OSError:
+            pass
     return result
 
 
@@ -90,9 +95,13 @@ def cached_status():
     from resources.lib import control
     try:
         with open(os.path.join(control.dataPath, 'distribution-status.json'), encoding='utf-8') as f:
-            return json.load(f)
+            status = json.load(f)
+        if (isinstance(status, dict) and isinstance(status.get('kodibox'), dict)
+                and isinstance(status.get('integrity'), dict) and isinstance(status.get('summary'), str)):
+            return status
     except (OSError, ValueError):
-        return {}
+        pass
+    return {}
 
 
 def checkpoint(source, rehash=False, notify=False):
