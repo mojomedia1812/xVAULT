@@ -1,5 +1,6 @@
 """Exercise live Kodi settings ownership and a stalled provider search."""
 import ast
+from concurrent.futures import FIRST_COMPLETED
 from pathlib import Path
 import random
 import types
@@ -33,11 +34,16 @@ class SettingsAndSearchTests(unittest.TestCase):
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'sources')
         method = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'getSources')
         clock = [0.0]
-        def sleep(seconds):
-            clock[0] += seconds
-        control = types.SimpleNamespace(getSetting=lambda k: {'scrapers.timeout': '35', 'hosts.quality': '0'}.get(k, ''),
-                                        abortRequested=False, sleep=sleep)
-        scope = dict(time=types.SimpleNamespace(monotonic=lambda: clock[0]), control=control, random=random, provider_scope=provider_scope,
+        def wait_for_workers(pending, timeout, return_when):
+            self.assertEqual(return_when, FIRST_COMPLETED)
+            done = {future for future in pending if future.done()}
+            if not done:
+                clock[0] += timeout
+            return done, pending - done
+        control = types.SimpleNamespace(getSetting=lambda k: {'scrapers.timeout': '35', 'hosts.quality': '0'}.get(k, ''))
+        xbmc = types.SimpleNamespace(Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: False))
+        scope = dict(time=types.SimpleNamespace(monotonic=lambda: clock[0]), control=control, random=random,
+                     provider_scope=provider_scope, xbmc=xbmc, wait=wait_for_workers, FIRST_COMPLETED=FIRST_COMPLETED,
                      utils=types.SimpleNamespace(getAliases=lambda *a: ([], ''), get_titles_for_search=lambda *a: []),
                      log_utils=types.SimpleNamespace(log=Mock(), LOGERROR=1, LOGINFO=0), PROVIDER_TIMEOUT_TTL=60)
         exec(compile(ast.Module(body=[method], type_ignores=[]), 'sources.py', 'exec'), scope)
@@ -51,8 +57,10 @@ class SettingsAndSearchTests(unittest.TestCase):
         self.assertEqual(clock[0], 35)
         obj._cancelFutures.assert_called_once()
         obj._shutdownExecutor.assert_called_once()
+        obj._markProviderTemporarilyBlocked.assert_called_once_with('slow', 'timeout', 60)
         # A previously cached upload is now blocked: dispatch a new provider search.
         future.done.return_value = True
+        future.result.side_effect = lambda: (clock[0], ([], False, None))
         obj._readSourceCache.return_value = ([{'provider':'slow','url':'old'}], False)
         obj._filterTemporarilyBlockedHosters.return_value = []
         scope['movie_identity'] = types.SimpleNamespace(without_rejected=lambda path, rows: rows)

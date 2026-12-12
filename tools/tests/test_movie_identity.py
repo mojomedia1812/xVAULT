@@ -85,8 +85,10 @@ class IdentityTests(unittest.TestCase):
                         _acceptsHostDict=lambda call: False, _stableUniqueSources=lambda items: items,
                         _providerDisplayName=lambda *args: 'Fixture')
             scraper = types.SimpleNamespace(run=lambda *args: [dict(url='fixture', movie_identity={'title': 'Buddy', 'year': 2013})])
-            scope['_getSource'](instance, ['Buddy'], 2026, 0, 0, '', 'fixture', scraper)
-            self.assertEqual(len(instance.sources), expected)
+            items, incomplete, failure = scope['_getSource'](instance, ['Buddy'], 2026, 0, 0, '', 'fixture', scraper)
+            self.assertEqual(len(items), expected)
+            self.assertFalse(incomplete)
+            self.assertIsNone(failure)
 
     def test_movie2k2_checks_all_same_name_candidates(self):
         tree = ast.parse((ROOT / 'sites/movie2k2.py').read_text(encoding='utf8'))

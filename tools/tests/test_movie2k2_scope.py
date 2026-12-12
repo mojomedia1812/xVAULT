@@ -61,7 +61,7 @@ class MovieOnlyTests(unittest.TestCase):
         provider = Mock()
         obj = types.SimpleNamespace(mediatype='episode')
         result = source_method('_getSource')(obj, ['Series'], 2026, 0, 1, '', 'movie2k2', provider)
-        self.assertEqual(result['status'], 'unsupported')
+        self.assertEqual(result, ([], False, None))
         provider.run.assert_not_called()
         obj = types.SimpleNamespace(_playbackMetaForSourceItem=Mock(return_value=dict(mediatype='tvshow', season=1, episode=1)))
         self.assertIsNone(source_method('sourcesResolve')(obj, dict(provider='movie2k2')))
