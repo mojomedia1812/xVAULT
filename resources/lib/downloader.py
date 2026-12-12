@@ -1,114 +1,75 @@
+"""Direct downloads through Kodi's filesystem layer."""
 
-
-# last edit:
-# 2023-03-20
-
-import re
 import json
-import os, sys
-import inspect
-import xbmc, xbmcgui, xbmcvfs
-try:
-    from urlparse import urlparse, parse_qsl
-    from urllib import quote_plus, unquote_plus
-    from urllib2 import Request, urlopen
-except ImportError:
-    from urllib.parse import urlparse, quote_plus, parse_qsl, unquote_plus
-    from urllib.request import Request, urlopen
+import os
+import re
+import sys
+import uuid
+from http.client import IncompleteRead
+from urllib.error import HTTPError
+from urllib.parse import parse_qsl, quote_plus, unquote_plus, urlsplit
+from urllib.request import Request, urlopen
 
-def download(name, image, url, subfolder=None):  # new
-    if url == None: return
+import xbmc
+import xbmcgui
+import xbmcvfs
+
+
+CHUNK_SIZE = 1024 * 1024
+MAX_RETRIES = 5
+TIMEOUT = 30
+_FILENAME_TABLE = str.maketrans('', '', '\\/:*?"<>|')
+_MEDIA_EXTENSIONS = {'mp4', 'mkv', 'flv', 'avi', 'mpg'}
+
+
+def _join_path(folder, name):
+    if '://' in folder:
+        return folder.rstrip('/') + '/' + name
+    return os.path.join(folder, name)
+
+
+def download(name, image, url, subfolder=None):
+    if not url:
+        return
 
     from resources.lib import control
 
-    try: headers = dict(parse_qsl(url.rsplit('|', 1)[1]))
-    except: headers = dict('')
+    raw_url, _, encoded_headers = url.partition('|')
+    headers = dict(parse_qsl(encoded_headers))
+    episode = re.fullmatch(r'(.+?)\sS(\d+)E\d+', name)
+    setting = 'download.tv.path' if episode else 'download.movie.path'
+    folder = control.translatePath(control.getSetting(setting, False))
+    if folder and episode:
+        folder = _join_path(folder, episode[1].translate(_FILENAME_TABLE).strip('.'))
+        folder = _join_path(folder, 'Season %d' % int(episode[2]))
+    elif folder and subfolder:
+        folder = _join_path(folder, subfolder)
 
-    url = url.split('|')[0]
-    content = re.compile(r'(.+?)\sS(\d*)E\d*$').findall(name)
+    if not folder or not (xbmcvfs.exists(folder) or xbmcvfs.mkdirs(folder)):
+        xbmcgui.Dialog().ok(name, folder + '[CR]Download-Ordner konnte nicht erstellt werden.')
+        return
 
-    if int(xbmc.getInfoLabel("System.BuildVersion").split(".")[0]) >= 19:
-        table = str.maketrans('', '', '\\/:*?"<>|')
-        transname = name.translate(table).strip('.')
-    else:
-        transname = name.translate(None, '\\/:*?"<>|').strip('.')
-
-    transname = transname.replace(' ', '_') # new
-
-    levels =['../../../..', '../../..', '../..', '..']
-
-    if len(content) == 0:
-        dest = control.getSetting('download.movie.path', False) #TODO
-        dest = control.translatePath(dest)
-        for level in levels:
-            try: control.makeFile(os.path.abspath(os.path.join(dest, level)))
-            except: pass
-        if not control.makeFile(dest):
-            xbmcgui.Dialog().ok(name, dest + '[CR]ERROR - Server | Verzeichnis[CR]Download fehlgeschlagen')
-            return
-
-        # new
-        if subfolder != None:
-            dest = os.path.join(dest, subfolder)
-
-        # if subfolder == None:
-        #     dest = os.path.join(dest, transname)
-        # else:
-        #     dest = os.path.join(dest, subfolder)
-
-        if not control.makeFile(dest):
-            xbmcgui.Dialog().ok(name, dest + '[CR]ERROR - Server | Verzeichnis[CR]Download fehlgeschlagen')
-            return
-    else:
-        dest = control.getSetting('download.tv.path', False) #TODO
-        dest = control.translatePath(dest)
-        for level in levels:
-            try: control.makeFile(os.path.abspath(os.path.join(dest, level)))
-            except: pass
-        if not control.makeFile(dest):
-            xbmcgui.Dialog().ok(name, dest + '[CR]ERROR - Server | Verzeichnis[CR]Download fehlgeschlagen')
-            return
-
-        if int(xbmc.getInfoLabel("System.BuildVersion").split(".")[0]) >= 19:
-            table = str.maketrans('', '', '\\/:*?"<>|')
-            transtvshowtitle = content[0][0].translate(table).strip('.')
-        else:
-            transtvshowtitle = content[0][0].translate(None, '\\/:*?"<>|').strip('.')
-
-        dest = os.path.join(dest, transtvshowtitle)
-        if not control.makeFile(dest):
-            xbmcgui.Dialog().ok(name, dest + '[CR]ERROR - Server | Verzeichnis[CR]Download fehlgeschlagen')
-            return
-        dest = os.path.join(dest, 'Season %01d' % int(content[0][1]))
-        if not control.makeFile(dest):
-            xbmcgui.Dialog().ok(name, dest + '[CR]ERROR - Server | Verzeichnis[CR]Download fehlgeschlagen')
-            return
-
-    ext = os.path.splitext(urlparse(url).path)[1][1:]
-    if not ext in ['mp4', 'mkv', 'flv', 'avi', 'mpg']: ext = 'mp4'
-    dest = os.path.join(dest, transname + '.' + ext)
-
-    sysheaders = quote_plus(json.dumps(headers))
-    sysurl = quote_plus(url)
-    systitle = quote_plus(name)
-    sysimage = quote_plus(image)
-    sysdest = quote_plus(dest)
-    script = inspect.getfile(inspect.currentframe())
-    cmd = 'RunScript(%s, %s, %s, %s, %s, %s)' % (script, sysurl, sysdest, systitle, sysimage, sysheaders)
-    xbmc.executebuiltin(cmd)
+    extension = os.path.splitext(urlsplit(raw_url).path)[1][1:].lower()
+    basename = name.translate(_FILENAME_TABLE).strip('.').replace(' ', '_')
+    destination = _join_path(folder, basename + '.' + (extension if extension in _MEDIA_EXTENSIONS else 'mp4'))
+    args = (raw_url, destination, name, image, json.dumps(headers))
+    xbmc.executebuiltin('RunScript(%s, %s)' % (__file__, ', '.join(quote_plus(arg) for arg in args)))
 
 
-def getResponse(url, headers, size):
+def getResponse(url, headers, size, validator=None):
+    request_headers = {key: value for key, value in headers.items()
+                       if key.lower() not in ('range', 'if-range', 'accept-encoding')}
+    request_headers['Accept-Encoding'] = 'identity'
+    if size:
+        request_headers['Range'] = 'bytes=%d-' % size
+        if validator:
+            request_headers['If-Range'] = validator
     try:
-        if size > 0:
-            size = int(size)
-            headers['Range'] = 'bytes=%d-' % size
-
-        req = Request(url, headers=headers)
-
-        resp = urlopen(req, timeout=30)
-        return resp
-    except:
+        return urlopen(Request(url, headers=request_headers), timeout=TIMEOUT)
+    except HTTPError as error:
+        error.close()
+        return None
+    except (OSError, ValueError):
         return None
 
 
@@ -132,155 +93,147 @@ def done(title, dest, downloaded):
         xbmcgui.Window(10000).clearProperty('GEN-DOWNLOADED')
 
 
+def _valid_resume(response, offset, total):
+    if response.getcode() != 206:
+        return False
+    match = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', response.headers.get('Content-Range', ''))
+    return bool(match and tuple(map(int, match.groups())) == (offset, total - 1, total))
+
+
+def _copy_direct(url, headers, response, destination, total, monitor, notify):
+    """Append only a verified range of the same transfer after an interruption."""
+    resumable = 'bytes' in response.headers.get('Accept-Ranges', '').lower()
+    etag = response.headers.get('ETag', '')
+    validator_header = 'ETag' if etag and not etag.startswith('W/') else 'Last-Modified'
+    validator = response.headers.get(validator_header)
+    offset = 0
+    next_notice = 0
+    output = None
+    try:
+        output = xbmcvfs.File(destination, 'w')
+        for attempt in range(MAX_RETRIES + 1):
+            if attempt:
+                if monitor.waitForAbort(min(attempt, 3)):
+                    return False
+                if offset and resumable and validator:
+                    response = getResponse(url, headers, offset, validator)
+                    if response is not None and _valid_resume(response, offset, total):
+                        if response.headers.get(validator_header, validator) != validator:
+                            response.close()
+                            response = None
+                    elif response is not None and response.getcode() != 200:
+                        response.close()
+                        response = None
+                if response is None:
+                    response = getResponse(url, headers, 0)
+                if response is None:
+                    continue
+                if response.getcode() == 200 and response.headers.get('Content-Length') == str(total):
+                    # No trustworthy range, so overwrite only our temporary file.
+                    if offset:
+                        output.close()
+                        output = xbmcvfs.File(destination, 'w')
+                        offset = 0
+                        next_notice = 0
+                    resumable = 'bytes' in response.headers.get('Accept-Ranges', '').lower()
+                    etag = response.headers.get('ETag', '')
+                    validator_header = 'ETag' if etag and not etag.startswith('W/') else 'Last-Modified'
+                    validator = response.headers.get(validator_header)
+                elif not offset or not _valid_resume(response, offset, total):
+                    return False
+
+            while offset < total:
+                if monitor.abortRequested():
+                    return False
+                try:
+                    chunk = response.read(min(CHUNK_SIZE, total - offset))
+                except (OSError, IncompleteRead):
+                    break
+                if not chunk:
+                    break
+                if not output.write(chunk):
+                    raise OSError('Kodi konnte die Zieldatei nicht schreiben')
+                offset += len(chunk)
+                percent = int(100 * offset / total)
+                if percent >= next_notice:
+                    notify(percent)
+                    next_notice = (percent // 20 + 1) * 20
+                del chunk
+            if offset == total:
+                return True
+            response.close()
+            response = None
+        return False
+    finally:
+        if output is not None:
+            output.close()
+        if response is not None:
+            response.close()
+
+
+def _download_hls(url, destination, title, filename, dialog):
+    if not dialog.yesno('Download - ' + title, filename + '[CR]Weiter mit Download?',
+                        nolabel='Abbrechen', yeslabel='Weiter'):
+        return
+    try:
+        import m3u8_To_MP4
+        m3u8_To_MP4.multithread_download(url, file_path=destination.replace('smb:', ''),
+                                        max_retry_times=5, max_num_workers=20)
+    except Exception:
+        dialog.ok('Download fehlgeschlagen', 'Problem mit "script.module.download-m3u8"')
+    else:
+        dialog.ok('INFO', 'Download beendet')
+
+
 def doDownload(url, dest, title, image, headers):
     headers = json.loads(unquote_plus(headers))
-    url = unquote_plus(url)
-    title = unquote_plus(title)
-    image = unquote_plus(image)
-    dest = unquote_plus(dest)
-    file = dest.rsplit(os.sep, 1)[-1]
-
-    resp = getResponse(url, headers, 0)
-
-    if not resp:
-        xbmcgui.Dialog().ok(title, dest + '[CR]Download fehlgeschlagen[CR]Keine Antwort vom Server')
+    url, dest, title, image = map(unquote_plus, (url, dest, title, image))
+    filename = os.path.basename(dest)
+    dialog = xbmcgui.Dialog()
+    if '.m3u' in url.lower():
+        _download_hls(url, dest, title, filename, dialog)
         return
 
-    try:    content = int(resp.headers['Content-Length'])
-    except: content = 0
-
-    if ".m3u" in url.lower():
-    # if url.lower().endswith('.m3u8'):
+    response = getResponse(url, headers, 0)
+    if response is None:
+        dialog.ok(title, dest + '[CR]Download fehlgeschlagen[CR]Keine Antwort vom Server')
+        return
+    temporary = dest + '.%s.part' % uuid.uuid4().hex
+    monitor = xbmc.Monitor()
+    success = False
+    try:
         try:
-            import m3u8_To_MP4
-            if xbmcgui.Dialog().yesno('Download - ' + title, '%s[CR]Weiter mit Download?' % file, 'Weiter', 'Abbrechen') == 1: return
-            dest = dest.replace('smb:', '')
-            m3u8_To_MP4.multithread_download(url, file_path=dest, max_retry_times=5, max_num_workers=20)
-            xbmcgui.Dialog().ok('INFO', '[CR]Download beendet')
-        except:
-            xbmcgui.Dialog().ok('Error', '[CR]Download fehlgeschlagen[CR]Problem mit "script.module.download-m3u8"')
-        finally:
-            exit()
+            total = int(response.headers.get('Content-Length', 0))
+        except (TypeError, ValueError):
+            total = 0
+        if response.getcode() != 200 or total <= 0:
+            dialog.ok(title, filename + '[CR]Unbekannte Dateigröße. Download nicht möglich.')
+            return
+        if not dialog.yesno('Download - ' + title, '%s[CR]Dateigröße %d MB[CR]Weiter mit Download?' %
+                            (filename, total // CHUNK_SIZE), nolabel='Abbrechen', yeslabel='Weiter'):
+            return
 
-    try:    resumable = 'bytes' in resp.headers['Accept-Ranges'].lower()
-    except: resumable = False
+        def notify(percent):
+            dialog.notification('%d%% - %s' % (percent, title), dest, image, 5000, False)
 
-    #print "Download Header"
-    #print resp.headers
-    #if resumable: print("Download is resumable")
-
-    if content < 1:
-        xbmcgui.Dialog().ok(title, file + ' Unbekannte DateigrÃ¶ÃŸe[CR]Download nicht mÃ¶glich')
-        return
-
-    size = 1024 * 1024
-    mb = content / (1024 * 1024)
-
-    if content < size:
-        size = content
-
-    total = 0
-    notify = 0
-    errors = 0
-    count = 0
-    resume = 0
-    sleep = 0
-
-    if int(xbmc.getInfoLabel("System.BuildVersion").split(".")[0]) >= 19:
-        if xbmcgui.Dialog().yesno('Download - ' + title, '%s[CR]DateigrÃ¶ÃŸe %dMB[CR]Weiter mit Download?' % (file, mb) , 'Weiter', 'Abbrechen') == 1: return
-    else:
-        if xbmcgui.Dialog().yesno('Download - ' + title, file, 'DateigrÃ¶ÃŸe %dMB' % mb, 'Weiter mit Download?', 'Weiter',  'Abbrechen') == 1: return
-
-    #print('Download File Size : %dMB %s ' % (mb, dest))
-
-    #f = open(dest, mode='wb')
-    f = xbmcvfs.File(dest, 'w')
-
-    chunks = []
-    while True:
-        downloaded = total
-        for c in chunks:
-            downloaded += len(c)
-        percent = min(100 * downloaded / content, 100)
-        if percent >= notify:
-            # xbmc.executebuiltin( "Notification(%s,%s,%i,%s)" % ( str(int(percent))+'%' + ' - ' + title, dest, 5000, image))
-            xbmcgui.Dialog().notification(str(int(percent))+'%' + ' - ' + title, dest, image, 5000, False)
-            #print('Download percent : %s %s %dMB downloaded : %sMB File Size : %sMB' % (str(int(percent))+'%', dest, mb, downloaded / 1000000, content / 1000000))
-            notify += 20
-
-        chunk = None
-        error = False
-
-        try:        
-            chunk = resp.read(size)
-            if not chunk:
-                if percent < 99:
-                    error = True
-                else:
-                    while len(chunks) > 0:
-                        c = chunks.pop(0)
-                        f.write(c)
-                        del c
-
-                    f.close()
-                    #print('%s download complete' % (dest))
-                    return done(title, dest, True)
-
-        except Exception as e:
-            #print(str(e))
-            error = True
-            sleep = 10
-            errno = 0
-
-            if hasattr(e, 'errno'):
-                errno = e.errno
-
-            if errno == 10035: # 'A non-blocking socket operation could not be completed immediately'
-                pass
-
-            if errno == 10054: #'An existing connection was forcibly closed by the remote host'
-                errors = 10 #force resume
-                sleep  = 30
-
-            if errno == 11001: # 'getaddrinfo failed'
-                errors = 10 #force resume
-                sleep  = 30
-
-        if chunk:
-            errors = 0
-            chunks.append(chunk)
-            if len(chunks) > 5:
-                c = chunks.pop(0)
-                f.write(c)
-                total += len(c)
-                del c
-
-        if error:
-            errors += 1
-            count  += 1
-            #print('%d Error(s) whilst downloading %s' % (count, dest))
-            xbmc.sleep(sleep*1000)
-
-        if (resumable and errors > 0) or errors >= 10:
-            if (not resumable and resume >= 50) or resume >= 500:
-                #Give up!
-                #print('%s download canceled - too many error whilst downloading' % (dest))
-                return done(title, dest, False)
-
-            resume += 1
-            errors  = 0
-            if resumable:
-                chunks  = []
-                #create new response
-                #print('Download resumed (%d) %s' % (resume, dest))
-                resp = getResponse(url, headers, total)
+        # _copy_direct owns the HTTP response, including all retries.
+        stream, response = response, None
+        if _copy_direct(url, headers, stream, temporary, total, monitor, notify):
+            if '://' in dest:
+                success = xbmcvfs.rename(temporary, dest)
             else:
-                #use existing response
-                pass
+                os.replace(temporary, dest)
+                success = True
+    except (OSError, RuntimeError):
+        success = False
+    finally:
+        if response is not None:
+            response.close()
+        if not success and xbmcvfs.exists(temporary):
+            xbmcvfs.delete(temporary)
+    if not monitor.abortRequested():
+        done(title, dest, success)
 
 
-if __name__ == '__main__':
-    if 'downloader.py' in sys.argv[0]:
-        doDownload(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5])
-
-
+if __name__ == '__main__' and 'downloader.py' in sys.argv[0]:
+    doDownload(*sys.argv[1:6])

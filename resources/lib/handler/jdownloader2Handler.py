@@ -118,7 +118,8 @@ class cJDownloader2Handler:
             request = Request(url, urlencode(params).encode(ENCODING), headers)
         else:
             request = Request(url)
-        return urlopen(request).read().decode(ENCODING).strip()
+        with urlopen(request, timeout=10) as response:
+            return response.read().decode(ENCODING).strip()
 
     def __download(self, sFileUrl, package=''):
         log('xVAULT -> [jdownloader2Handler]: JD2 Link: ' + str(sFileUrl), LOGNOTICE)

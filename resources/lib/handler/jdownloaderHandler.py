@@ -15,9 +15,13 @@ class cJDownloaderHandler:
             control.infoDialog('Verbindung fehlgeschlagen', heading='JDownloader', icon='ERROR')
             return False
 
-        bDownload = self.__download(sUrl)
-        if bDownload == True:
-            control.infoDialog('Link gesendet', heading='JDownloader', icon='INFO')
+        try:
+            self.__download(sUrl)
+        except (OSError, ValueError):
+            control.infoDialog('Senden fehlgeschlagen', heading='JDownloader', icon='ERROR')
+            return False
+        control.infoDialog('Link gesendet', heading='JDownloader', icon='INFO')
+        return True
 
     def __checkConfig(self):
         log('xVAULT -> [jdownloaderHandler]: check JD Addon settings', LOGNOTICE)
@@ -52,7 +56,8 @@ class cJDownloaderHandler:
         sLinkForJd = self.__createJDUrl(sFileUrl, sHost, sPort, bAutomaticDownload, bLinkGrabber)
         log('xVAULT -> [jdownloaderHandler]: JD Link: ' + str(sLinkForJd), LOGNOTICE)
         request = Request(sLinkForJd)
-        urlopen(request).read()
+        with urlopen(request, timeout=10) as response:
+            response.read()
         return True
 
     def __createJDUrl(self, sFileUrl, sHost, sPort, bAutomaticDownload, bLinkGrabber):
@@ -68,7 +73,8 @@ class cJDownloaderHandler:
         sLinkForJd = 'http://' + str(sHost) + ':' + str(sPort)
         try:
             request = Request(sLinkForJd)
-            urlopen(request).read()
+            with urlopen(request, timeout=10) as response:
+                response.read()
             return True
         except Exception:
             return False

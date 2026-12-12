@@ -7,7 +7,9 @@ import inspect
 import os
 import re, json, random, time
 import threading
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+
+import xbmc
 from html import unescape as html_unescape
 from urllib.parse import urlencode, urljoin, urlparse
 from resources.lib import log_utils, utils, control, playback_settings, hoster_compat, movie_identity
@@ -150,9 +152,7 @@ class sources:
         self.getConstants()
         self.sources = []
         self.hostDict = []
-        self.current = int(time.time())
         if 'sysmeta' in _params: self.sysmeta = _params['sysmeta'] # string zur späteren verwendung als meta
-        self.watcher = False
         self.max_workers = self._adaptiveWorkerCount()
         self.executor = self._newExecutor()
         self.executor_shutdown = False
@@ -553,7 +553,8 @@ class sources:
             if item['source'] == None: raise Exception()
             
             self._ensureExecutor()
-            future = self.executor.submit(self.sourcesResolve, item, False, True)
+            self.url = None
+            future = self.executor.submit(self.sourcesResolve, item, False, True, False)
             
             waiting_time = 30
             while waiting_time > 0:
@@ -583,10 +584,8 @@ class sources:
                 self._markHosterTemporarilyBlocked(item, 'timeout', HOSTER_TIMEOUT_TTL)
             else:
                 try:
-                    resolved_url = future.result()
-                    if resolved_url and self.url == None:
-                        self.url = resolved_url
-                    if not resolved_url and self.url == None:
+                    self.url = future.result()
+                    if not self.url:
                         self._markHosterTemporarilyBlocked(item, 'resolve_failed', HOSTER_ERROR_TTL)
                 except Exception as e:
                     log_utils.log(
@@ -848,7 +847,6 @@ class sources:
 #TODO
         self.sources = []
         self._missing_providers = set()
-        self.hostDict = self._getHostDict()
         self._provider_media = dict(mediatype=getattr(self, 'mediatype', None), season=season, episode=episode)
         sourceDict = [(name, call) for name, call in self.sourceDict if provider_scope.allowed(name, **self._provider_media)]
         sourceDict = [(i[0], i[1], i[1].priority) for i in sourceDict]
@@ -874,6 +872,7 @@ class sources:
             if self.sources:
                 return self.sources
 
+        self.hostDict = self._getHostDict()
         if not quiet:
             control.idle() #ok
             progressDialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
@@ -896,119 +895,103 @@ class sources:
         sourceDict = self._filterTemporarilyBlockedProviders(sourceDict)
         sourceDict = self._promoteSeriesProviders(sourceDict, series_key)
 
+        try:
+            timeout = int(control.getSetting('scrapers.timeout'))
+        except (TypeError, ValueError):
+            pass
+        timeout = max(1, timeout)
+        quality = control.getSetting('hosts.quality') or '0'
         self._ensureExecutor()
-        futures = {self.executor.submit(self._getSource, titles, year, season, episode, imdb, provider[0], provider[1], episode_title, episode_premiered): provider[0] for provider in sourceDict}
-
-        string4 = "Total"
-
-        try: timeout = int(control.getSetting('scrapers.timeout'))
-        except: pass
-        
-        quality = control.getSetting('hosts.quality')
-        if quality == '': quality = '0'
-
-        source_4k = 0
-        source_1080 = 0
-        source_720 = 0
-        source_sd = 0
-        total = d_total = 0
-        total_format = '[COLOR %s][B]%s[/B][/COLOR]'
-        pdiag_format = ' 4K: %s | 1080p: %s | 720p: %s | SD: %s | %s: %s                                         '.split('|')
-
+        futures = {}
+        pending = set()
+        cancelled = False
+        monitor = xbmc.Monitor()
         search_started = time.monotonic()
-        for i in range(0, max(1, 4 * timeout)):
-            if time.monotonic() - search_started >= timeout:
-                break
-            try:
-                if control.abortRequested: return sys.exit()
-                try:
-                    if progressDialog.iscanceled(): break
-                except:
-                    pass
+        deadline = search_started + timeout
+        next_progress = search_started
 
-                if len(self.sources) > 0:
-                    if quality in ['0']:
-                        source_4k = len([e for e in self.sources if e['quality'] == '4K'])
-                        source_1080 = len([e for e in self.sources if e['quality'] in ['1440p','1080p']])
-                        source_720 = len([e for e in self.sources if e['quality'] in ['720p','HD']])
-                        source_sd = len([e for e in self.sources if e['quality'] not in ['4K','1440p','1080p','720p','HD']])
-                    elif quality in ['1']:
-                        source_1080 = len([e for e in self.sources if e['quality'] in ['1440p','1080p']])
-                        source_720 = len([e for e in self.sources if e['quality'] in ['720p','HD']])
-                        source_sd = len([e for e in self.sources if e['quality'] not in ['4K','1440p','1080p','720p','HD']])
-                    elif quality in ['2']:
-                        source_1080 = len([e for e in self.sources if e['quality'] in ['1080p']])
-                        source_720 = len([e for e in self.sources if e['quality'] in ['720p','HD']])
-                        source_sd = len([e for e in self.sources if e['quality'] not in ['4K','1440p','1080p','720p','HD']])
-                    elif quality in ['3']:
-                        source_720 = len([e for e in self.sources if e['quality'] in ['720p','HD']])
-                        source_sd = len([e for e in self.sources if e['quality'] not in ['4K','1440p','1080p','720p','HD']])
-                    else:
-                        source_sd = len([e for e in self.sources if e['quality'] not in ['4K','1440p','1080p','720p','HD']])
+        def run_provider(provider, call):
+            result = self._getSource(titles, year, season, episode, imdb, provider, call,
+                                     episode_title, episode_premiered)
+            return time.monotonic(), result
 
-                    total = source_4k + source_1080 + source_720 + source_sd
-
-                source_4k_label = total_format % ('red', source_4k) if source_4k == 0 else total_format % ('lime', source_4k)
-                source_1080_label = total_format % ('red', source_1080) if source_1080 == 0 else total_format % ('lime', source_1080)
-                source_720_label = total_format % ('red', source_720) if source_720 == 0 else total_format % ('lime', source_720)
-                source_sd_label = total_format % ('red', source_sd) if source_sd == 0 else total_format % ('lime', source_sd)
-                source_total_label = total_format % ('red', total) if total == 0 else total_format % ('lime', total)
-
-                try:
-                    info = [name.upper() for future, name in futures.items() if not future.done()]
-
-                    percent = min(100, max(1, int(100 * (time.monotonic() - search_started) / max(1, timeout))))
-
-                    if quality in ['0']:
-                        line1 = '|'.join(pdiag_format) % (source_4k_label, source_1080_label, source_720_label, source_sd_label, str(string4), source_total_label)
-                    elif quality in ['1']:
-                        line1 = '|'.join(pdiag_format[1:]) % (source_1080_label, source_720_label, source_sd_label, str(string4), source_total_label)
-                    elif quality in ['2']:
-                        line1 = '|'.join(pdiag_format[1:]) % (source_1080_label, source_720_label, source_sd_label, str(string4), source_total_label)
-                    elif quality in ['3']:
-                        line1 = '|'.join(pdiag_format[2:]) % (source_720_label, source_sd_label, str(string4), source_total_label)
-                    else:
-                        line1 = '|'.join(pdiag_format[3:]) % (source_sd_label, str(string4), source_total_label)
-
-                    if time.monotonic() - search_started < timeout:
-                        string = "Verbleibende Indexseiten: %s"
-                    else:
-                        string = 'Waiting for: %s'
-
-                    if len(info) > 6: line = line1 + string % (str(len(info)))
-                    elif len(info) > 1: line = line1 + string % (', '.join(info))
-                    elif len(info) == 1: line = line1 + string % (''.join(info))
-                    else: line = line1 + 'Suche beendet!'
-
-                    if progressDialog:
-                        progressDialog.update(max(1, percent), line)
-                    if len(info) == 0: break
-
-                except Exception as e:
-                    log_utils.log('Exception Raised: %s' % str(e), log_utils.LOGERROR)
-
-                control.sleep(1)
-            except:
-                pass
-
-        for future, provider_name in futures.items():
-            try:
-                if not future.done():
-                    self._missing_providers.add(provider_name)
-                    self._markProviderTemporarilyBlocked(provider_name, 'timeout', PROVIDER_TIMEOUT_TTL)
-            except:
-                pass
-        self._cancelFutures(futures.keys())
+        def collect_result(future):
+            provider = futures[future]
+            completed, (items, incomplete, failure) = future.result()
+            if completed > deadline:
+                self._missing_providers.add(provider)
+                return
+            self.sources.extend(items)
+            if incomplete:
+                self._missing_providers.add(provider)
+            if failure:
+                self._markProviderTemporarilyBlocked(provider, *failure)
 
         try:
+            for provider, call, _priority in sourceDict:
+                futures[self.executor.submit(run_provider, provider, call)] = provider
+            pending = set(futures)
+            while pending:
+                if monitor.abortRequested():
+                    raise SystemExit
+                if progressDialog and getattr(progressDialog, 'iscanceled', lambda: False)():
+                    cancelled = True
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                ready, pending = wait(pending, timeout=min(.25, remaining), return_when=FIRST_COMPLETED)
+                for future in ready:
+                    collect_result(future)
+                if progressDialog and (not pending or time.monotonic() >= next_progress):
+                    self._showSearchProgress(progressDialog, quality, search_started, timeout,
+                                             [provider for future, provider in futures.items() if future in pending])
+                    next_progress = time.monotonic() + .25
+            for future in pending:
+                if not cancelled and future.done():
+                    collect_result(future)
+                else:
+                    provider = futures[future]
+                    self._missing_providers.add(provider)
+                    if not cancelled:
+                        self._markProviderTemporarilyBlocked(provider, 'timeout', PROVIDER_TIMEOUT_TTL)
+        finally:
+            self._cancelFutures(futures)
+            self._shutdownExecutor()
             if progressDialog:
                 progressDialog.close()
-        except: pass
+
         self.sourcesFilter()
         self._writeSourceCache(cache_key, self.sources)
         self._updateSeriesCache(series_key, season, episode, self.sources, cache_key)
-        self._shutdownExecutor()
         return self.sources
+
+    def _showSearchProgress(self, dialog, quality, started, timeout, pending):
+        counts = dict.fromkeys(('4K', '1440p', '1080p', '720p', 'SD'), 0)
+        for item in self.sources:
+            resolution = item['quality']
+            bucket = '720p' if resolution == 'HD' else resolution if resolution in counts else 'SD'
+            counts[bucket] += 1
+
+        visible = []
+        if quality == '0':
+            visible.append(('4K', counts['4K']))
+        if quality in ('0', '1', '2'):
+            visible.append(('1080p', counts['1080p'] + (counts['1440p'] if quality != '2' else 0)))
+        if quality in ('0', '1', '2', '3'):
+            visible.append(('720p', counts['720p']))
+        visible.append(('SD', counts['SD']))
+        visible.append(('Total', sum(count for _, count in visible)))
+        counts_label = ' | '.join('%s: [COLOR %s][B]%d[/B][/COLOR]' %
+                                  (label, 'lime' if count else 'red', count) for label, count in visible)
+        if pending:
+            providers = str(len(pending)) if len(pending) > 6 else ', '.join(name.upper() for name in pending)
+            status = 'Verbleibende Indexseiten: %s' % providers
+        else:
+            status = 'Suche beendet!'
+        percent = min(100, max(1, int(100 * (time.monotonic() - started) / timeout)))
+        dialog.update(percent, counts_label + '                                         ' + status)
+
 
     def _sourceCacheKey(self, title, year, imdb, season, episode, originaltitle, premiered, episode_title, episode_premiered, sourceDict):
         provider_state = []
@@ -1125,44 +1108,47 @@ class sources:
         return False
 
     def _writeSourceCache(self, cache_key, items):
-        try:
-            if not isinstance(items, list) or len(items) == 0:
-                return
-            if self._hasVolatileSourceUrls(items):
-                items = [item for item in items if not self._hasVolatileSourceUrls([item])]
-                if not items:
+        from resources.lib.source_failures import HEALTH_LOCK
+
+        with HEALTH_LOCK:
+            try:
+                if not isinstance(items, list) or len(items) == 0:
                     return
-                log_utils.log('Nur stabile Quellen zwischengespeichert; kurzlebige Redirects ausgelassen', log_utils.LOGINFO)
-            payload = self._readSourceCachePayload()
-            entries = payload.get('entries')
-            if not isinstance(entries, dict):
-                entries = {}
-            now = int(time.time())
-            entries[cache_key] = {
-                'timestamp': now,
-                'items': items
-            }
-            missing = sorted(getattr(self, '_missing_providers', set()))
-            if missing:
-                health = payload.get('provider_health') or {}
-                blocked = {name: int(health[name].get('blocked_until', 0)) for name in missing
-                           if name in health and int(health[name].get('blocked_until', 0)) > now
-                           and not (name == 'serienstream' and health[name].get('reason') == 'timeout')}
-                retry = list(blocked.values()) + [now + 60 for name in missing if name not in blocked]
-                entries[cache_key].update(missing_providers=missing, retry_after=min(retry),
-                                         blocked_providers=list(blocked))
-            for key, entry in list(entries.items()):
-                if now - int(entry.get('timestamp', 0)) > SOURCE_CACHE_STALE_TTL:
-                    entries.pop(key, None)
-            while len(entries) > SOURCE_CACHE_LIMIT:
-                oldest = sorted(entries.items(), key=lambda item: int(item[1].get('timestamp', 0)))[0][0]
-                entries.pop(oldest, None)
-            payload['version'] = 2
-            payload['entries'] = entries
-            self._writeSourceCachePayload(payload)
-            log_utils.log('Quellen-Cache gespeichert: %s Treffer' % len(items), log_utils.LOGINFO)
-        except Exception as e:
-            log_utils.log('Quellen-Cache konnte nicht gespeichert werden: %s' % str(e), log_utils.LOGWARNING)
+                if self._hasVolatileSourceUrls(items):
+                    items = [item for item in items if not self._hasVolatileSourceUrls([item])]
+                    if not items:
+                        return
+                    log_utils.log('Nur stabile Quellen zwischengespeichert; kurzlebige Redirects ausgelassen', log_utils.LOGINFO)
+                payload = self._readSourceCachePayload()
+                entries = payload.get('entries')
+                if not isinstance(entries, dict):
+                    entries = {}
+                now = int(time.time())
+                entries[cache_key] = {
+                    'timestamp': now,
+                    'items': items
+                }
+                missing = sorted(getattr(self, '_missing_providers', set()))
+                if missing:
+                    health = payload.get('provider_health') or {}
+                    blocked = {name: int(health[name].get('blocked_until', 0)) for name in missing
+                               if name in health and int(health[name].get('blocked_until', 0)) > now
+                               and not (name == 'serienstream' and health[name].get('reason') == 'timeout')}
+                    retry = list(blocked.values()) + [now + 60 for name in missing if name not in blocked]
+                    entries[cache_key].update(missing_providers=missing, retry_after=min(retry),
+                                             blocked_providers=list(blocked))
+                for key, entry in list(entries.items()):
+                    if now - int(entry.get('timestamp', 0)) > SOURCE_CACHE_STALE_TTL:
+                        entries.pop(key, None)
+                while len(entries) > SOURCE_CACHE_LIMIT:
+                    oldest = sorted(entries.items(), key=lambda item: int(item[1].get('timestamp', 0)))[0][0]
+                    entries.pop(oldest, None)
+                payload['version'] = 2
+                payload['entries'] = entries
+                self._writeSourceCachePayload(payload)
+                log_utils.log('Quellen-Cache gespeichert: %s Treffer' % len(items), log_utils.LOGINFO)
+            except Exception as e:
+                log_utils.log('Quellen-Cache konnte nicht gespeichert werden: %s' % str(e), log_utils.LOGWARNING)
 
     def _readSourceCachePayload(self):
         try:
@@ -1186,26 +1172,29 @@ class sources:
         return self._normalizeSourceCachePayload({})
 
     def _writeSourceCachePayload(self, payload):
-        payload = self._normalizeSourceCachePayload(payload)
+        import tempfile
+
+        raw = json.dumps(self._normalizeSourceCachePayload(payload))
         try:
-            control.window.setProperty(self.sourceCacheProperty, json.dumps(payload))
-        except:
+            control.window.setProperty(self.sourceCacheProperty, raw)
+        except Exception:
             pass
+        temporary = None
         try:
-            if not os.path.exists(control.dataPath):
-                os.makedirs(control.dataPath)
-            cache_file = self._sourceCacheFile()
-            tmp_file = cache_file + '.tmp'
-            with open(tmp_file, 'w', encoding='utf-8') as handle:
-                json.dump(payload, handle, ensure_ascii=False)
-            try:
-                os.replace(tmp_file, cache_file)
-            except:
-                if os.path.exists(cache_file):
-                    os.remove(cache_file)
-                os.rename(tmp_file, cache_file)
-        except Exception as e:
+            os.makedirs(control.dataPath, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=control.dataPath, delete=False, mode='w', encoding='utf-8') as handle:
+                temporary = handle.name
+                handle.write(raw)
+            os.replace(temporary, self._sourceCacheFile())
+            temporary = None
+        except OSError as e:
             log_utils.log('Persistenter Quellen-Cache konnte nicht geschrieben werden: %s' % str(e), log_utils.LOGWARNING)
+        finally:
+            if temporary:
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
 
     def _normalizeSourceCachePayload(self, payload):
         if not isinstance(payload, dict):
@@ -1274,25 +1263,28 @@ class sources:
         return filtered
 
     def _markProviderTemporarilyBlocked(self, provider, reason, ttl):
-        try:
-            if not provider:
-                return
-            if provider == 'serienstream' and reason == 'timeout':
-                return
-            payload = self._readSourceCachePayload()
-            provider_health = payload.get('provider_health')
-            if not isinstance(provider_health, dict):
-                provider_health = {}
-            provider_health[provider] = {
-                'reason': str(reason or 'error'),
-                'blocked_until': int(time.time()) + int(ttl),
-                'timestamp': int(time.time())
-            }
-            payload['provider_health'] = provider_health
-            self._writeSourceCachePayload(payload)
-            log_utils.log('Indexseite temporär gesperrt: %s (%s)' % (provider, reason), log_utils.LOGWARNING)
-        except:
-            pass
+        from resources.lib.source_failures import HEALTH_LOCK
+
+        with HEALTH_LOCK:
+            try:
+                if not provider:
+                    return
+                if provider == 'serienstream' and reason == 'timeout':
+                    return
+                payload = self._readSourceCachePayload()
+                provider_health = payload.get('provider_health')
+                if not isinstance(provider_health, dict):
+                    provider_health = {}
+                provider_health[provider] = {
+                    'reason': str(reason or 'error'),
+                    'blocked_until': int(time.time()) + int(ttl),
+                    'timestamp': int(time.time())
+                }
+                payload['provider_health'] = provider_health
+                self._writeSourceCachePayload(payload)
+                log_utils.log('Indexseite temporär gesperrt: %s (%s)' % (provider, reason), log_utils.LOGWARNING)
+            except:
+                pass
 
     def _hosterHealthKey(self, item):
         try:
@@ -1375,41 +1367,44 @@ class sources:
             return sourceDict
 
     def _updateSeriesCache(self, series_key, season, episode, items, cache_key):
-        if not series_key or not items:
-            return
-        try:
-            payload = self._readSourceCachePayload()
-            series = payload.get('series')
-            if not isinstance(series, dict):
-                series = {}
-            entry = series.get(series_key)
-            if not isinstance(entry, dict):
-                entry = {'providers': {}, 'episodes': {}}
-            providers = entry.get('providers') if isinstance(entry.get('providers'), dict) else {}
-            now = int(time.time())
-            for provider in sorted(set([item.get('provider') for item in items if item.get('provider')])):
-                state = providers.get(provider) if isinstance(providers.get(provider), dict) else {}
-                providers[provider] = {
-                    'hits': int(state.get('hits', 0)) + 1,
-                    'timestamp': now
+        from resources.lib.source_failures import HEALTH_LOCK
+
+        with HEALTH_LOCK:
+            if not series_key or not items:
+                return
+            try:
+                payload = self._readSourceCachePayload()
+                series = payload.get('series')
+                if not isinstance(series, dict):
+                    series = {}
+                entry = series.get(series_key)
+                if not isinstance(entry, dict):
+                    entry = {'providers': {}, 'episodes': {}}
+                providers = entry.get('providers') if isinstance(entry.get('providers'), dict) else {}
+                now = int(time.time())
+                for provider in sorted(set([item.get('provider') for item in items if item.get('provider')])):
+                    state = providers.get(provider) if isinstance(providers.get(provider), dict) else {}
+                    providers[provider] = {
+                        'hits': int(state.get('hits', 0)) + 1,
+                        'timestamp': now
+                    }
+                episodes = entry.get('episodes') if isinstance(entry.get('episodes'), dict) else {}
+                episode_key = 'S%02dE%02d' % (int(season or 0), int(episode or 0))
+                episodes[episode_key] = {
+                    'timestamp': now,
+                    'cache_key': cache_key,
+                    'providers': sorted(set([item.get('provider') for item in items if item.get('provider')]))
                 }
-            episodes = entry.get('episodes') if isinstance(entry.get('episodes'), dict) else {}
-            episode_key = 'S%02dE%02d' % (int(season or 0), int(episode or 0))
-            episodes[episode_key] = {
-                'timestamp': now,
-                'cache_key': cache_key,
-                'providers': sorted(set([item.get('provider') for item in items if item.get('provider')]))
-            }
-            entry.update({
-                'timestamp': now,
-                'providers': providers,
-                'episodes': episodes
-            })
-            series[series_key] = entry
-            payload['series'] = series
-            self._writeSourceCachePayload(payload)
-        except Exception as e:
-            log_utils.log('Serien-Cache konnte nicht aktualisiert werden: %s' % str(e), log_utils.LOGWARNING)
+                entry.update({
+                    'timestamp': now,
+                    'providers': providers,
+                    'episodes': episodes
+                })
+                series[series_key] = entry
+                payload['series'] = series
+                self._writeSourceCachePayload(payload)
+            except Exception as e:
+                log_utils.log('Serien-Cache konnte nicht aktualisiert werden: %s' % str(e), log_utils.LOGWARNING)
 
     def _scheduleSourceCacheRefresh(self, cache_key, title, year, imdb, season, episode, originaltitle, premiered, episode_title, episode_premiered):
         try:
@@ -1448,7 +1443,7 @@ class sources:
 
     def _getSource(self, titles, year, season, episode, imdb, source, call, episode_title=None, episode_premiered=None):
         if not provider_scope.allowed(source, getattr(self, 'mediatype', None), season, episode):
-            return {'provider': source, 'count': 0, 'status': 'unsupported'}
+            return [], False, None
         try:
             try:
                 call.mediatype = getattr(self, 'mediatype', None)
@@ -1461,10 +1456,9 @@ class sources:
                 sources = call.run(titles, year, season, episode, imdb, hostDict=self.hostDict)
             else:
                 sources = call.run(titles, year, season, episode, imdb)
-            if getattr(call, 'search_incomplete', False):
-                self._missing_providers.add(source)
-            if sources == None or sources == []:
-                return {'provider': source, 'count': 0, 'status': 'empty'}
+            incomplete = bool(getattr(call, 'search_incomplete', False))
+            if not sources:
+                return [], incomplete, None
             sources = self._stableUniqueSources(sources)
             if getattr(self, 'mediatype', None) == 'movie':
                 accepted = []
@@ -1479,17 +1473,12 @@ class sources:
                 i.update({'provider_display': self._providerDisplayName(source, call)})
                 if not 'priority' in i: i.update({'priority': 100})
                 if not 'prioHoster' in i: i.update({'prioHoster': 100})
-            self.sources.extend(sources)
-            return {'provider': source, 'count': len(sources), 'status': 'ok'}
+            return sources, incomplete, None
         except Exception as e:
             reason = getattr(e, 'xvault_provider_reason', 'error')
             ttl = getattr(e, 'xvault_provider_ttl', PROVIDER_ERROR_TTL)
-            if not hasattr(self, '_missing_providers'):
-                self._missing_providers = set()
-            self._missing_providers.add(source)
-            self._markProviderTemporarilyBlocked(source, reason, ttl)
             log_utils.log('Indexseite Fehler: %s / %s' % (source, str(e)), log_utils.LOGWARNING)
-            return {'provider': source, 'count': 0, 'status': 'error'}
+            return [], True, (reason, ttl)
 
     def _stableUniqueSources(self, items):
         result = []
@@ -2236,7 +2225,7 @@ class sources:
                 try:
                     if items[i]['source'] == block: raise Exception()
 
-                    future = self.executor.submit(self.sourcesResolve, items[i], False, True)
+                    future = self.executor.submit(self.sourcesResolve, items[i], False, True, False)
 
                     try:
                         if progressDialog.iscanceled(): break
@@ -2264,8 +2253,11 @@ class sources:
                     if not future.done():
                         future.cancel()
                         block = items[i]['source']
+                        continue
 
-                    if self.url == None: raise Exception()
+                    self.url = future.result()
+                    if not self.url:
+                        continue
 
                     self.selectedSource = items[i]['label']
                     self.selectedSourceItem = items[i]
@@ -2290,20 +2282,23 @@ class sources:
 
     def _resolveSourceWithTimeout(self, item, progressDialog=None, timeout=SOURCE_RESOLVE_TIMEOUT, set_url=True):
         self._ensureExecutor()
-        future = self.executor.submit(self.sourcesResolve, item, False, True, set_url)
+        if set_url:
+            self.url = None
+        future = self.executor.submit(self.sourcesResolve, item, False, True, False)
         waiting_time = timeout
         while waiting_time > 0:
             try:
                 if control.abortRequested:
                     return sys.exit()
                 if progressDialog and progressDialog.iscanceled():
+                    future.cancel()
                     return 'close://'
             except:
                 pass
 
             if future.done():
                 break
-            control.sleep(1)
+            wait((future,), timeout=1)
             waiting_time = waiting_time - 1
 
             if control.condVisibility('Window.IsActive(virtualkeyboard)') or \
@@ -2324,6 +2319,8 @@ class sources:
             result = future.result()
             if not result:
                 self._markHosterTemporarilyBlocked(item, 'resolve_failed', HOSTER_ERROR_TTL)
+            elif set_url:
+                self.url = result
             return result
         except Exception as e:
             log_utils.log(
@@ -2357,8 +2354,7 @@ class sources:
                 future = self.executor.submit(self.sourcesResolve, item, False, True, False)
                 pending[submitted] = {
                     'future': future,
-                    'item': item,
-                    'started': time.time()
+                    'item': item
                 }
                 submitted += 1
 
@@ -2371,7 +2367,7 @@ class sources:
                 continue
             future = state['future']
             item = state['item']
-            deadline = time.time() + SOURCE_RESOLVE_TIMEOUT
+            deadline = time.monotonic() + SOURCE_RESOLVE_TIMEOUT
 
             while not future.done():
                 try:
@@ -2384,7 +2380,8 @@ class sources:
                 except:
                     pass
 
-                if time.time() >= deadline:
+                if time.monotonic() >= deadline:
+                    future.cancel()
                     log_utils.log(
                         'Autoplay Resolve Timeout: Provider %s / Hoster %s nach %s Sekunden' %
                         (item.get('provider'), item.get('source'), SOURCE_RESOLVE_TIMEOUT),
@@ -2600,7 +2597,7 @@ class sources:
                 dialog.create('Medien-Info', 'Löse Stream-URL auf...')
                 dialog.update(0)
 
-            future = self.executor.submit(self.sourcesResolve, item)
+            future = self.executor.submit(self.sourcesResolve, item, False, False, False)
 
             # Wait for resolve with responsive cancel (check every 250ms)
             # Cap at deadline so resolve + probe share the TOTAL_TIMEOUT budget
@@ -2623,7 +2620,8 @@ class sources:
                         control.condVisibility('Window.IsActive(yesnoDialog)'):
                     continue
 
-            url = self.url if future.done() else None
+            url = future.result() if future.done() else None
+            future.cancel()
             control.execute('Dialog.Close(virtualkeyboard)')
             control.execute('Dialog.Close(yesnoDialog)')
 
@@ -2671,10 +2669,6 @@ class sources:
             control.infoDialog('Keine Quelle mit %s Untertiteln verfügbar.' % subtitle, sound=False, icon='INFO')
         else:
             control.infoDialog("Keine Streams verfügbar oder ausgewählt", sound=False, icon='INFO')
-
-    def getTitle(self, title):
-        title = utils.normalize(title)
-        return title
 
     def getConstants(self):
         self.itemsProperty = '%s.container.items' % control.addonId
