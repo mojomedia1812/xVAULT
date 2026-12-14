@@ -1,3 +1,9 @@
+xVAULT 2026.12.14.2 (Nightly)
+
+- VOE-Quellen wieder auflösen, wenn zwischen den eingebetteten Player-Daten und dem Loader zusätzliche Skripte stehen. xVAULT prüft den gelieferten HLS- oder MP4-Medienstream vor dem Start.
+- Bei manueller Auswahl in Dialog und Verzeichnis bleibt xVAULT bei der gewählten Quelle. Bei einem Fehler nennt die Meldung Hoster und Anbieter. Autoplay kann weiterhin automatisch weitere Quellen versuchen.
+- Im lokalen Windows-Kodi 22 RC1 wurde der zuvor fehlgeschlagene VOE-Stream aus dem Supportpaket über die manuelle xVAULT-Auswahl abgespielt. Wiedergabe und Fortschritt wurden bestätigt. InputStream Helper blieb unverändert.
+
 xVAULT 2026.12.12.7 (Nightly)
 
 - „Serien fortsetzen“ nutzt den indizierten Wiedergabeverlauf, statt ihn für jeden Eintrag erneut einzulesen und zu durchsuchen. Das verkürzt besonders auf dem Fire TV den Listenaufbau.

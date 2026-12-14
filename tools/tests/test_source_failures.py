@@ -22,7 +22,7 @@ class SourceFailureTests(unittest.TestCase):
     def make_resolver(self, payload=None):
         names = ('_hosterHealthKey', '_filterTemporarilyBlockedHosters', '_markHosterTemporarilyBlocked',
                  '_normalizeSourceCachePayload', 'sourcesResolve', '_resolveWithResolveUrl',
-                 '_isUsableResolvedUrl', '_looksLikeDirectMediaUrl', '_fallbackSourceItems', '_sourceItemKey')
+                 '_isUsableResolvedUrl', '_looksLikeDirectMediaUrl')
         tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf8'))
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'sources')
         cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names]
@@ -114,16 +114,9 @@ class SourceFailureTests(unittest.TestCase):
         self.assertEqual(len(result['hoster_health']), 500)
         self.assertNotIn('fixture|samehost', result['hoster_health'])
 
-    def test_fallback_skips_dead_upload_but_keeps_other_upload_same_host(self):
-        obj = self.make_resolver()
-        dead, good, selected = self.item(), self.item('good'), self.item('selected')
-        obj.itemsProperty = 'qa.items'
-        obj._markHosterTemporarilyBlocked(dead, 'deleted', 86400)
-        self.control.window.getProperty.return_value = json.dumps([selected, dead, good])
-        self.assertEqual(obj._fallbackSourceItems(selected), [good])
-
     def test_generic_parser_error_does_not_become_a_deleted_video(self):
         self.assertIsNone(source_failures.classify(Exception('Video Link Not Found')))
+        self.assertIsNone(source_failures.classify(Exception('No video found')))
         self.assertIsNone(source_failures.classify(Exception('Unexpected page markup')))
 
     def test_parallel_prefetch_failures_do_not_overwrite_other_uploads(self):

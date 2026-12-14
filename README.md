@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.12.7` (`plugin.video.xvault-2026.12.12.7.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.14.2` (`plugin.video.xvault-2026.12.14.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.12.7.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.14.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -94,7 +94,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 
 ### Quellen, Resolver und Sprachfilter
 
-- VOE-Quellen können direkt in xVAULT aufgelöst werden, wenn die installierte ResolveURL-Version die aktuelle VOE-Ausweichdomain noch nicht kennt.
+- VOE-Quellen können direkt in xVAULT aufgelöst werden, wenn die installierte ResolveURL-Version die aktuelle VOE-Ausweichdomain noch nicht kennt. Ab Nightly 2026.12.14.2 liest xVAULT auch das überarbeitete VOE-Playerformat und prüft den gelieferten Medienstream.
 - xVAULT kennt zusätzliche VOE-, Streamix-, Playmate- und FireStream-Ausweichdomains, damit Quellen auch dann nutzbar bleiben, wenn die installierte ResolveURL-Version diese Domains noch nicht selbst enthält.
 - KinoGer-Spezialhosts werden gezielt dem passenden Resolver zugeordnet; bei `kinoger.be` bevorzugt xVAULT echte HLS-Varianten statt problematischer Werbe-Playlists.
 - Der KinoGer-Scraper gibt erkannte Spezialhosts als Resolver-Quellen weiter, damit Dialog, Verzeichnis und Autoplay denselben geprüften Auflösungsweg verwenden.
@@ -121,6 +121,7 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 
 ### Wiedergabe, Autoplay und Navigation
 
+- Ab Nightly 2026.12.14.2 bleibt bei Dialog und Verzeichnis die manuell ausgewählte Quelle maßgeblich. Bei einem Fehler nennt xVAULT Hoster und Anbieter. Autoplay kann automatisch weitere Quellen versuchen.
 - Das Playback-Label zeigt beim laufenden Stream Hoster und Indexseite an, z.B. `VOE @ SerienStream`.
 - Serienwiedergaben starten auch dann stabil, wenn Metadaten aus Favoriten, alten Listen oder Android/Kodi-Varianten nur `imdb_id` statt `imdbnumber` liefern; Startfehler werden im Kodi-Log klarer protokolliert.
 - Autoplay und manuelle Streamauswahl begrenzen hängende Resolver- und Player-Starts per Timeout; bei Autoplay probiert xVAULT danach weitere gefundene Quellen und beendet die Wiedergabeüberwachung auch ohne Kodi-Stop-Callback sauber.
@@ -228,6 +229,14 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.14.2
+
+- VOE-Quellen wieder auflösen, wenn zwischen den eingebetteten Player-Daten und dem Loader zusätzliche Skripte stehen. xVAULT prüft den gelieferten HLS- oder MP4-Medienstream vor dem Start.
+
+- Bei manueller Auswahl in Dialog und Verzeichnis bleibt xVAULT bei der gewählten Quelle. Bei einem Fehler nennt die Meldung Hoster und Anbieter. Autoplay kann weiterhin automatisch weitere Quellen versuchen.
+
+- Im lokalen Windows-Kodi 22 RC1 wurde der zuvor fehlgeschlagene VOE-Stream aus dem Supportpaket über die manuelle xVAULT-Auswahl abgespielt. Wiedergabe und Fortschritt wurden bestätigt. InputStream Helper blieb unverändert.
 
 #### Nightly 2026.12.12.7
 

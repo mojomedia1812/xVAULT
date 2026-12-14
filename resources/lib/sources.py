@@ -1,7 +1,6 @@
 # edit 2025-06-12
 import sys
 import ast
-import base64
 import hashlib
 import inspect
 import os
@@ -11,7 +10,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 import xbmc
 from html import unescape as html_unescape
-from urllib.parse import urlencode, urljoin, urlparse
+from urllib.parse import urlencode, urlparse
 from resources.lib import log_utils, utils, control, playback_settings, hoster_compat, movie_identity
 from resources.lib import provider_scope
 from resources.lib.control import py2_decode, py2_encode, quote_plus, parse_qsl
@@ -302,12 +301,13 @@ class sources:
 
             try: meta = json.loads(meta)
             except: pass
-            meta = self._mergeSelectedStreamMeta(meta, getattr(self, 'selectedSourceItem', None))
+            selected_item = getattr(self, 'selectedSourceItem', None)
+            meta = self._mergeSelectedStreamMeta(meta, selected_item)
 
             self._shutdownExecutor()
             from resources.lib.player import player
-            if not player().run(title, url, meta, refresh_source=self._recoveryResolver(getattr(self, 'selectedSourceItem', None))):
-                self.errorForSources('playback_start_failed')
+            if not player().run(title, url, meta, refresh_source=self._recoveryResolver(selected_item)):
+                self.errorForSources('playback_start_failed', selected_item)
         except Exception as e:
             log_utils.log('Error %s' % str(e), log_utils.LOGERROR)
         finally:
@@ -531,91 +531,29 @@ class sources:
     def playItem(self, title, source, params=None):
         from resources.lib import distribution
         distribution.checkpoint('source-playback', notify=True)
-        isDebug = False
-        if isDebug: log_utils.log('start playItem', log_utils.LOGWARNING)
         try:
             meta = self._playbackMetaForSourceItem(params or {})
             if not isinstance(meta, dict):
                 raise Exception('Wiedergabe-Kontext fehlt')
             self._provider_media = {key: meta.get(key) for key in ('mediatype', 'season', 'episode')}
 
-            header = control.addonInfo('name')
-            # control.idle() #ok
-            progressDialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
-            progressDialog.create(header, '')
-            progressDialog.update(0)
-
             item = json.loads(source)[0]
             if not self._confirmMovieSource(item):
-                progressDialog.close()
                 return
-            #if isDebug: log_utils.log('playItem 237', log_utils.LOGWARNING)
-            if item['source'] == None: raise Exception()
-            
-            self._ensureExecutor()
-            self.url = None
-            future = self.executor.submit(self.sourcesResolve, item, False, True, False)
-            
-            waiting_time = 30
-            while waiting_time > 0:
-                try:
-                    if control.abortRequested: return sys.exit()
-                    if progressDialog.iscanceled(): return progressDialog.close()
-                except:
-                    pass
-                if future.done(): break
-                control.sleep(1)
-                waiting_time = waiting_time - 1
-                progressDialog.update(int(100 - 100. / 30 * waiting_time), str(item['label']))
-                #if isDebug: log_utils.log('playItem 252', log_utils.LOGWARNING)
-                if control.condVisibility('Window.IsActive(virtualkeyboard)') or \
-                        control.condVisibility('Window.IsActive(yesnoDialog)'):
-                        # or control.condVisibility('Window.IsActive(PopupRecapInfoWindow)'):
-                    waiting_time = waiting_time + 1  # dont count down while dialog is presented
-                if future.done(): break
 
-            if not future.done():
-                future.cancel()
-                log_utils.log(
-                    'Resolve Timeout bei ausgewaehlter Quelle: Provider %s / Hoster %s' %
-                    (item.get('provider'), item.get('source')),
-                    log_utils.LOGWARNING
-                )
-                self._markHosterTemporarilyBlocked(item, 'timeout', HOSTER_TIMEOUT_TTL)
-            else:
-                try:
-                    self.url = future.result()
-                    if not self.url:
-                        self._markHosterTemporarilyBlocked(item, 'resolve_failed', HOSTER_ERROR_TTL)
-                except Exception as e:
-                    log_utils.log(
-                        'Resolve Fehler bei ausgewaehlter Quelle: Provider %s / Hoster %s / %s' %
-                        (item.get('provider'), item.get('source'), str(e)),
-                        log_utils.LOGWARNING
-                    )
-                    self._markHosterTemporarilyBlocked(item, 'error', HOSTER_ERROR_TTL)
-
-            try: progressDialog.close()
-            except: pass
-            if isDebug: log_utils.log('playItem 261', log_utils.LOGWARNING)
-            control.execute('Dialog.Close(virtualkeyboard)')
-            control.execute('Dialog.Close(yesnoDialog)')
-
-            if isDebug: log_utils.log('playItem url: %s' % self.url, log_utils.LOGWARNING)
-            if self.url == None:
-                if self._playFallbackSource(title, meta, item):
-                    return self.url
-                self.errorForSources('resolve_failed')
+            url = self._resolveSelectedSource(item)
+            if url == 'close://':
+                return
+            if not url:
+                self.errorForSources('resolve_failed', item)
                 return
 
             meta = self._mergeSelectedStreamMeta(meta, item)
             self._shutdownExecutor()
             from resources.lib.player import player
-            if not player().run(title, self.url, meta, refresh_source=self._recoveryResolver(item)):
-                if self._playFallbackSource(title, meta, item):
-                    return self.url
-                self.errorForSources('playback_start_failed')
-            return self.url
+            if not player().run(title, url, meta, refresh_source=self._recoveryResolver(item)):
+                self.errorForSources('playback_start_failed', item)
+            return url
         except Exception as e:
             log_utils.log('Error %s' % str(e), log_utils.LOGERROR)
         finally:
@@ -628,95 +566,6 @@ class sources:
         # the resolved CDN URL, a search cache, or a different language/upload.
         original = dict(item)
         return lambda: self.sourcesResolve(dict(original), False, True, False)
-
-    def _sourceItemKey(self, item):
-        try:
-            return json.dumps({
-                'provider': item.get('provider'),
-                'source': item.get('source'),
-                'url': item.get('url'),
-                'language': item.get('language'),
-                'subtitle_language': item.get('subtitle_language'),
-                'quality': item.get('quality'),
-            }, sort_keys=True)
-        except:
-            return str(item)
-
-    def _fallbackSourceItems(self, selected_item):
-        try:
-            raw_items = control.window.getProperty(self.itemsProperty)
-            items = json.loads(raw_items)
-            if not isinstance(items, list) or len(items) <= 1:
-                return []
-            selected_key = self._sourceItemKey(selected_item)
-            selected_index = 0
-            for index, candidate in enumerate(items):
-                if self._sourceItemKey(candidate) == selected_key:
-                    selected_index = index
-                    break
-            ordered = items[selected_index + 1:] + items[:selected_index]
-            return self._filterTemporarilyBlockedHosters(
-                [candidate for candidate in ordered if self._sourceItemKey(candidate) != selected_key])
-        except:
-            return []
-
-    def _playFallbackSource(self, title, meta, failed_item):
-        candidates = self._fallbackSourceItems(failed_item)
-        if isinstance(meta, dict) and meta.get('mediatype') == 'movie':
-            candidates = [i for i in candidates if i.get('identity_status') == 'verified']
-        if not candidates:
-            return False
-
-        progressDialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
-        try:
-            progressDialog.create(control.addonInfo('name'), 'Versuche naechste Quelle...')
-        except:
-            progressDialog = None
-
-        try:
-            for index, candidate in enumerate(candidates[:12]):
-                try:
-                    if progressDialog:
-                        if progressDialog.iscanceled():
-                            return False
-                        progressDialog.update(
-                            int((100 / float(min(len(candidates), 12))) * index),
-                            str(candidate.get('label', candidate.get('source', 'Quelle')))
-                        )
-                except:
-                    pass
-
-                self.url = None
-                resolved_url = self._resolveSourceWithTimeout(candidate, progressDialog, SOURCE_RESOLVE_TIMEOUT, set_url=True)
-                if not resolved_url or resolved_url == 'close://':
-                    continue
-
-                try:
-                    if progressDialog:
-                        progressDialog.close()
-                except:
-                    pass
-
-                fallback_meta = dict(meta) if isinstance(meta, dict) else meta
-                fallback_meta = self._mergeSelectedStreamMeta(fallback_meta, candidate)
-                self._shutdownExecutor()
-                from resources.lib.player import player
-                if player().run(title, self.url, fallback_meta, refresh_source=self._recoveryResolver(candidate)):
-                    return True
-
-                self._ensureExecutor()
-                progressDialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
-                try:
-                    progressDialog.create(control.addonInfo('name'), 'Versuche naechste Quelle...')
-                except:
-                    progressDialog = None
-        finally:
-            try:
-                if progressDialog:
-                    progressDialog.close()
-            except:
-                pass
-        return False
 
     def _playbackMetaForSourceItem(self, params):
         context = params.get('context') if isinstance(params, dict) else ''
@@ -1919,6 +1768,7 @@ class sources:
             direct = item['direct']
             local = item.get('local', False)
             provider_media = False
+            voe_url = None
             provider = item['provider']
             if provider == 'huhu' and control.getSetting('provider.huhu') == 'false':
                 return None
@@ -1959,7 +1809,7 @@ class sources:
                 # its contents instead of relying on a .mp4/.m3u8 suffix.
                 provider_media = (url != raw_url and not self._isKnownHosterUrl(url)
                                   and utils.test_stream(url))
-                voe_url = None if provider_media else self._resolveVoeDirect(url, item)
+                voe_url = None if provider_media else self._resolveVoeDirect(url, item, check_stream)
                 if provider_media:
                     resolved = True
                 if voe_url:
@@ -2008,7 +1858,7 @@ class sources:
                 log_utils.log('Kein Video Link gefunden: Provider %s / %s / %s ' % (item['provider'], item['source'] , str(item['source'])), log_utils.LOGERROR)
                 raise Exception()
 
-            if check_stream and not local and not (not direct and provider_media) and not utils.test_stream(url):
+            if check_stream and not local and not (provider_media or voe_url) and not utils.test_stream(url):
                 log_utils.log('URL Test Error: Provider %s / %s / %s' % (item['provider'], item['source'], url), log_utils.LOGERROR)
                 raise Exception()
 
@@ -2125,185 +1975,77 @@ class sources:
         except:
             return False
 
-    def _resolveVoeDirect(self, url, item):
-        try:
-            if 'voe' not in str(item.get('source', '')).lower() and 'voe' not in urlparse(str(url).split('|', 1)[0]).netloc.lower():
-                return None
-
-            import requests
-            headers = {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            }
-            page_url = str(url).split('|', 1)[0]
-            response = requests.get(page_url, headers=headers, timeout=12, allow_redirects=True)
-            html = response.text or ''
-            real_url = response.url
-
-            for _ in range(3):
-                redirect = re.search(r"window\.location\.href\s*=\s*'([^']+)'", html)
-                if not redirect:
-                    break
-                page_url = urljoin(real_url, html_unescape(redirect.group(1)))
-                response = requests.get(page_url, headers=headers, timeout=12, allow_redirects=True)
-                html = response.text or ''
-                real_url = response.url
-
-            packed = re.search(r'json">\["([^"]+)"\]</script>\s*<script\s+src="([^"]+)', html)
-            if not packed:
-                return None
-
-            script_url = urljoin(real_url, html_unescape(packed.group(2)))
-            script = requests.get(script_url, headers=headers, timeout=12).text or ''
-            repl = re.search(r"(\[(?:'\W{2}'[,\]]){1,9})", script)
-            if not repl:
-                return None
-
-            data = self._decodeVoePayload(packed.group(1), repl.group(1))
-            media_url = data.get('direct_access_url') or data.get('source') or data.get('file')
-            if not media_url:
-                return None
-
-            stream_headers = urlencode({
-                'Accept': '*/*',
-                'Accept-Language': 'de,en-US;q=0.7,en;q=0.3',
-                'Cache-Control': 'no-cache',
-                'Connection': 'close',
-                'Pragma': 'no-cache',
-                'User-Agent': headers['User-Agent'],
-                'Referer': real_url,
-            })
-            log_utils.log('VOE direkt aufgeloest: Provider %s / %s' % (item.get('provider'), item.get('source')), log_utils.LOGINFO)
-            return '%s|%s' % (media_url, stream_headers)
-        except Exception as e:
-            log_utils.log('VOE Direktaufloesung fehlgeschlagen: %s' % str(e), log_utils.LOGWARNING)
+    def _resolveVoeDirect(self, url, item, check_stream):
+        host = (urlparse(str(url).split('|', 1)[0]).hostname or '').lower()
+        if 'voe' not in str(item.get('source', '')).lower() and 'voe' not in host:
             return None
-
-    def _decodeVoePayload(self, encoded, replacements):
-        tokens = [re.escape(token) for token in replacements[2:-2].split("','")]
-        text = ''
-        for char in encoded:
-            value = ord(char)
-            if 64 < value < 91:
-                value = (value - 52) % 26 + 65
-            elif 96 < value < 123:
-                value = (value - 84) % 26 + 97
-            text += chr(value)
-        for token in tokens:
-            text = re.sub(token, '', text)
-        step = base64.b64decode(text).decode('utf-8', errors='replace')
-        step = ''.join(chr(ord(char) - 3) for char in step)
-        return json.loads(base64.b64decode(step[::-1]).decode('utf-8', errors='replace'))
+        from resources.lib import source_failures, voe_resolution
+        try:
+            stream = voe_resolution.resolve(url, check_stream)
+        except source_failures.SourceFailure:
+            raise
+        except Exception as exc:
+            log_utils.log('VOE-Direktauflösung fehlgeschlagen: %s' % type(exc).__name__, log_utils.LOGWARNING)
+            return None
+        if stream:
+            log_utils.log('VOE direkt aufgelöst: Provider %s / %s' %
+                          (item.get('provider'), item.get('source')), log_utils.LOGINFO)
+        return stream
 
 
     def sourcesDialog(self, items):
-        self._ensureExecutor()
-        labels = [i['label'] for i in items]
-
-        select = control.selectDialog(labels)
-        if select == -1: return 'close://'
-        if not self._confirmMovieSource(items[select]):
+        select = control.selectDialog([item['label'] for item in items])
+        if select < 0:
+            return 'close://'
+        item = items[select]
+        if not self._confirmMovieSource(item):
             return 'close://'
 
-        next = [y for x,y in enumerate(items) if x >= select]
-        prev = [y for x,y in enumerate(items) if x < select][::-1]
+        url = self._resolveSelectedSource(item)
+        if url == 'close://':
+            return url
+        if not url:
+            self.errorForSources('resolve_failed', item)
+            return 'close://'
 
-        items = [items[select]]
-        items = [i for i in items+next[1:]+prev if i is items[0] or i.get('identity_status') != 'unknown'][:40]
+        self.selectedSource = item['label']
+        self.selectedSourceItem = item
+        return url
 
-        header = control.addonInfo('name')
-        header2 = header.upper()
-
-        progressDialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
-        progressDialog.create(header, '')
-        progressDialog.update(0)
-
-        block = None
-
+    def _resolveSelectedSource(self, item):
+        dialog = control.progressDialog if control.getSetting('progress.dialog') == '0' else control.progressDialogBG
+        dialog.create(control.addonInfo('name'), '')
         try:
-            for i in range(len(items)):
-                try:
-                    if items[i]['source'] == block: raise Exception()
-
-                    future = self.executor.submit(self.sourcesResolve, items[i], False, True, False)
-
-                    try:
-                        if progressDialog.iscanceled(): break
-                        progressDialog.update(int((100 / float(len(items))) * i), str(items[i]['label']))
-                    except:
-                        progressDialog.update(int((100 / float(len(items))) * i), str(header2) + str(items[i]['label']))
-
-                    waiting_time = 30
-                    while waiting_time > 0:
-                        try:
-                            if control.abortRequested: return sys.exit() #xbmc.Monitor().abortRequested()
-                            if progressDialog.iscanceled(): return progressDialog.close()
-                        except:
-                            pass
-
-                        if future.done(): break
-                        control.sleep(1)
-
-                        waiting_time = waiting_time - 1
-
-                        if control.condVisibility('Window.IsActive(virtualkeyboard)') or \
-                                control.condVisibility('Window.IsActive(yesnoDialog)'):
-                            waiting_time = waiting_time + 1 #dont count down while dialog is presented ## control.condVisibility('Window.IsActive(PopupRecapInfoWindow)') or \
-
-                    if not future.done():
-                        future.cancel()
-                        block = items[i]['source']
-                        continue
-
-                    self.url = future.result()
-                    if not self.url:
-                        continue
-
-                    self.selectedSource = items[i]['label']
-                    self.selectedSourceItem = items[i]
-
-                    try: progressDialog.close()
-                    except: pass
-
-                    control.execute('Dialog.Close(virtualkeyboard)')
-                    control.execute('Dialog.Close(yesnoDialog)')
-                    return self.url
-                except:
-                    pass
-
-            try: progressDialog.close()
-            except: pass
-
-        except Exception as e:
-            try: progressDialog.close()
-            except: pass
-            log_utils.log('Error %s' % str(e), log_utils.LOGINFO)
-
+            dialog.update(0, item.get('label') or item.get('source') or '')
+            url = self._resolveSourceWithTimeout(item, dialog)
+        finally:
+            dialog.close()
+        if url != 'close://':
+            control.execute('Dialog.Close(virtualkeyboard)')
+            control.execute('Dialog.Close(yesnoDialog)')
+        return url
 
     def _resolveSourceWithTimeout(self, item, progressDialog=None, timeout=SOURCE_RESOLVE_TIMEOUT, set_url=True):
         self._ensureExecutor()
         if set_url:
             self.url = None
         future = self.executor.submit(self.sourcesResolve, item, False, True, False)
+        monitor = xbmc.Monitor()
         waiting_time = timeout
         while waiting_time > 0:
-            try:
-                if control.abortRequested:
-                    return sys.exit()
-                if progressDialog and progressDialog.iscanceled():
-                    future.cancel()
-                    return 'close://'
-            except:
-                pass
+            if monitor.abortRequested() or (progressDialog and getattr(progressDialog, 'iscanceled', lambda: False)()):
+                future.cancel()
+                return 'close://'
 
             if future.done():
                 break
             wait((future,), timeout=1)
-            waiting_time = waiting_time - 1
-
-            if control.condVisibility('Window.IsActive(virtualkeyboard)') or \
-                    control.condVisibility('Window.IsActive(yesnoDialog)'):
-                waiting_time = waiting_time + 1
+            if not (control.condVisibility('Window.IsActive(virtualkeyboard)') or
+                    control.condVisibility('Window.IsActive(yesnoDialog)')):
+                waiting_time -= 1
+            if progressDialog:
+                progressDialog.update(int(100 * (timeout - waiting_time) / timeout),
+                                      item.get('label') or item.get('source') or '')
 
         if not future.done():
             future.cancel()
@@ -2662,8 +2404,16 @@ class sources:
             control.infoDialog("Auflösung konnte nicht ermittelt werden", sound=False, icon='INFO')
 
 
-    def errorForSources(self, error_group='no_sources'):
+    def errorForSources(self, error_group='no_sources', item=None):
         self._telemetryEvent('source_collection_failed', 'sources', self._sourceTelemetryPayload(0, error_group))
+        if item and error_group in ('resolve_failed', 'playback_start_failed'):
+            hoster = self._streamDisplayText(item.get('source'))
+            provider = self._streamDisplayText(item.get('provider_display') or item.get('provider'))
+            source = '%s bei %s' % (hoster, provider) if hoster and provider else hoster or provider or 'Ausgewählte Quelle'
+            message = ('%s konnte nicht aufgelöst werden.' if error_group == 'resolve_failed'
+                       else 'Die Wiedergabe mit %s konnte nicht gestartet werden.')
+            control.infoDialog(message % source, sound=False, icon='WARNING')
+            return
         subtitle = {'4': 'deutschen', '5': 'englischen'}.get(control.getSetting('hosts.language'))
         if subtitle and error_group in ('no_sources', 'subtitle_unavailable'):
             control.infoDialog('Keine Quelle mit %s Untertiteln verfügbar.' % subtitle, sound=False, icon='INFO')
