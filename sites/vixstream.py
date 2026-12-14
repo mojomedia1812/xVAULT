@@ -79,7 +79,7 @@ class source:
 
     def _stream_languages(self):
         setting = getSetting('hosts.language') or '0'
-        if setting == '1':
+        if setting in ('1', '6'):
             return [('de', 'Deutsch')]
         if setting == '2':
             return [('en', 'Englisch')]

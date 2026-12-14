@@ -329,7 +329,7 @@ class source:
 
     def _requested_language_codes(self):
         setting = getSetting('hosts.language')
-        if setting == '1':
+        if setting in ('1', '6'):
             return ['de']
         if setting == '2':
             return ['en', 'des']

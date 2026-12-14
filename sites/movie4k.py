@@ -78,7 +78,7 @@ class source:
 
     def _language_queries(self):
         setting = getSetting('hosts.language') or '0'
-        if setting == '1':
+        if setting in ('1', '6'):
             return [('2', 'de', 'Deutsch')]
         if setting == '2':
             return [('3', 'en', 'Englisch')]

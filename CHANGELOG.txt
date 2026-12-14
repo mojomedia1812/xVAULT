@@ -1,3 +1,10 @@
+xVAULT 2026.12.14.3 (Nightly)
+
+- Neue Option „Deutsch zuerst (MULTI und Englisch anzeigen)“ unter Suche & Quellen. Verfügbare Treffer erscheinen in der Reihenfolge DE, MULTI, EN und optional unbekannte Sprache.
+- Das vorhandene Trefferlimit sichert nach den Qualitäts-, Hoster- und Identitätsprüfungen je einen Platz für den bestplatzierten verfügbaren MULTI- und EN-Treffer. Bei 20 Plätzen und genügend deutschen Treffern ergibt das 18 DE, 1 MULTI und 1 EN. Fehlende Alternativen geben ihren Platz für andere zulässige Treffer frei.
+- Autoplay verwendet deutsche und mehrsprachige Treffer. Englische Treffer lassen sich manuell wählen. Bei Anbietern mit getrennten Sprachabrufen bleibt der bisherige deutsche Anfrageumfang erhalten.
+- Mit kontrollierten Quellen in Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 geprüft: 20 Ergebnisse in der gewünschten Verteilung mit leerem, RAM- und Datei-Cache. Der echte SerienStream-Abruf von Scrubs S02E01 lieferte auf beiden Geräten je eine DE- und EN-Quelle. Auf Fire TV dauerte dieser Abruf im Test 3,59 s mit leerem Ergebnis-Cache und 0,03 s aus dem Datei-Cache.
+
 xVAULT 2026.12.14.2 (Nightly)
 
 - VOE-Quellen wieder auflösen, wenn zwischen den eingebetteten Player-Daten und dem Loader zusätzliche Skripte stehen. xVAULT prüft den gelieferten HLS- oder MP4-Medienstream vor dem Start.

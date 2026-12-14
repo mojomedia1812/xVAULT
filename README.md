@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.14.2` (`plugin.video.xvault-2026.12.14.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.14.3` (`plugin.video.xvault-2026.12.14.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.14.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.14.3.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -101,6 +101,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - Nicht aufgelöste Hoster-Seiten werden nicht mehr als Video an Kodi übergeben; xVAULT versucht stattdessen weitere Quellen oder meldet, dass keine nutzbare Quelle verfügbar ist.
 - Bereits vom Anbieter aufgelöste Direktstreams werden anhand ihrer Mediendaten erkannt, auch ohne Video-Dateiendung, und nicht erneut als Hoster-Seite aufgelöst. Die Stream-Prüfung verwendet einen kleinen GET-Abruf statt einer vorausgesetzten HEAD-Unterstützung; HTML-/Werbeweiterleitungen werden auch hinter `.m3u8`-Adressen verworfen und die vorhandene Ersatzquellen-Suche kann fortfahren.
 - Streamquellen für Filme und Serien können nach bevorzugter Sprache sortiert oder gefiltert werden; mehrere Scraper liefern Deutsch/Englisch-Varianten sauber an die Quellenliste, und Autoplay wird bei Sprache `Alle` automatisch in Dialog oder Verzeichnis umgestellt.
+- Ab Nightly 2026.12.14.3 ordnet **Deutsch zuerst (MULTI und Englisch anzeigen)** die Quellen nach DE, MULTI, EN und optional unbekannter Sprache. Innerhalb des Trefferlimits bleibt je ein Platz für einen nutzbaren MULTI- und EN-Treffer. Englische Treffer lassen sich manuell wählen.
 - Quellenlisten behalten die vom Scraper gelieferte Reihenfolge, werden nach Qualitäts-/Sprachlogik stabil dedupliziert und berücksichtigen manuelle Hoster-Ausschlüsse erst danach.
 - Scraper erhalten die ResolveURL-Hosterliste aus den installierten ResolveURL-Plugin-Dateien, damit Quellen von FHDFilme, HDfilme, Megakino, StreamCloud, TopStreamFilm und ähnlichen Anbietern nicht mehr vorzeitig ausgefiltert werden; die eigentliche ResolveURL-Auflösung wird erst beim Start einer Quelle geladen und danach wieder aus dem xVAULT-Invoker gelöst.
 - VIXSTREAM-Playlist-Streams ohne `.m3u8`-Endung werden als HLS erkannt und behalten die benötigten Vixcloud-Header beim Kodi-Start im Abspielpfad, damit Manifest, Segmente und AES-Schlüssel erreichbar bleiben.
@@ -229,6 +230,16 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.14.3
+
+- Neue Option „Deutsch zuerst (MULTI und Englisch anzeigen)“ unter Suche & Quellen. Verfügbare Treffer erscheinen in der Reihenfolge DE, MULTI, EN und optional unbekannte Sprache.
+
+- Das vorhandene Trefferlimit sichert nach den Qualitäts-, Hoster- und Identitätsprüfungen je einen Platz für den bestplatzierten verfügbaren MULTI- und EN-Treffer. Bei 20 Plätzen und genügend deutschen Treffern ergibt das 18 DE, 1 MULTI und 1 EN. Fehlende Alternativen geben ihren Platz für andere zulässige Treffer frei.
+
+- Autoplay verwendet deutsche und mehrsprachige Treffer. Englische Treffer lassen sich manuell wählen. Bei Anbietern mit getrennten Sprachabrufen bleibt der bisherige deutsche Anfrageumfang erhalten.
+
+- Mit kontrollierten Quellen in Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 geprüft: 20 Ergebnisse in der gewünschten Verteilung mit leerem, RAM- und Datei-Cache. Der echte SerienStream-Abruf von Scrubs S02E01 lieferte auf beiden Geräten je eine DE- und EN-Quelle. Auf Fire TV dauerte dieser Abruf im Test 3,59 s mit leerem Ergebnis-Cache und 0,03 s aus dem Datei-Cache.
 
 #### Nightly 2026.12.14.2
 

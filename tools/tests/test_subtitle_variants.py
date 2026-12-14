@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 import re
 import sys
@@ -15,6 +16,8 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import urlparse, parse_qsl, urlencode
 import xml.etree.ElementTree as ET
+
+from resources.lib import movie_identity
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -29,7 +32,8 @@ def load_sources(settings, folder):
              '_resolveAutoplayCandidates', '_autoplayPrefetchWindow', 'errorForSources',
              '_sourceCacheKey', '_sourceCacheFile', '_readSourceCache', '_writeSourceCache',
              '_readSourceCachePayload', '_writeSourceCachePayload', '_normalizeSourceCachePayload',
-             '_hasVolatileSourceUrls'}
+             '_hasVolatileSourceUrls', 'sourcesFilter', '_limitWithLanguageAlternatives',
+             '_applyHosterExclusions'}
     cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names]
     props = {}
     control = types.SimpleNamespace(getSetting=lambda k: settings.get(k, ''), addonVersion='fixture',
@@ -39,7 +43,7 @@ def load_sources(settings, folder):
         infoDialog=Mock(), progressDialog=Mock(), progressDialogBG=Mock())
     control.progressDialog.iscanceled.return_value = False
     control.progressDialogBG.iscanceled.return_value = False
-    scope = dict(re=re, json=json, os=os, time=time, hashlib=hashlib, urlparse=urlparse,
+    scope = dict(re=re, random=random, movie_identity=movie_identity, json=json, os=os, time=time, hashlib=hashlib, urlparse=urlparse,
         parse_qsl=parse_qsl, urlencode=urlencode, control=control, log_utils=Mock(),
         hoster_compat=types.SimpleNamespace(is_supported_host=lambda _: False),
         py2_decode=lambda v: v, SOURCE_CACHE_TTL=1800, SOURCE_CACHE_STALE_TTL=21600,
@@ -74,6 +78,36 @@ class SubtitleVariantsTests(unittest.TestCase):
         self.assertEqual(choices[:4], ['Alle','Deutsch','Englisch','Mehrsprachig'])
         self.assertIn('GER-SUB', choices[4])
         self.assertIn('ENG-SUB', choices[5])
+
+    def _audio_source(self, language, number, quality='1080p', hoster='Fixture'):
+        return dict(language=language, source=hoster, provider='fixture', info='', quality=quality,
+                    prioHoster=0, url='https://media.example.test/source/%s' % number)
+
+    def test_german_first_reserves_best_surviving_multi_and_english(self):
+        self.settings.update({'hosts.language': '6', 'hosts.limit': 'true', 'hosts.limit.num': '20',
+                              'hosts.quality': '2', 'hosts.filter': 'blocked'})
+        german = [self._audio_source('de', i) for i in range(30)]
+        en = self._audio_source('en', 30)
+        multi = self._audio_source('multi', 31)
+        self.q._filterTemporarilyBlockedHosters = lambda items: items
+        self.q.sources = german + [en, multi, self._audio_source('en', 32, '4K'),
+                                  self._audio_source('multi', 33, hoster='Blocked')]
+        results = self.q.sourcesFilter()
+        self.assertEqual([item['_xvault_language'] for item in results], ['de'] * 18 + ['multi', 'en'])
+        self.assertEqual([item['url'] for item in results[-2:]], [multi['url'], en['url']])
+        self.assertEqual(len(self.q._autoplayLanguageCandidates(results)), 19)
+        self.assertEqual(self.q._autoplayLanguageCandidates([en]), [])
+
+    def test_german_first_reuses_slot_when_alternative_is_missing(self):
+        self.settings.update({'hosts.language': '6', 'hosts.limit': 'true', 'hosts.limit.num': '5',
+                              'hosts.language.unknown': 'false'})
+        self.q._filterTemporarilyBlockedHosters = lambda items: items
+        unknown = self._audio_source('unknown', 9)
+        unknown['subtitle_language'] = 'en'
+        self.q.sources = [self._audio_source('de', i) for i in range(8)] + [
+            self._audio_source('multi', 10), unknown]
+        self.assertEqual([item['_xvault_language'] for item in self.q.sourcesFilter()],
+                         ['de'] * 4 + ['multi'])
 
     def test_subtitle_variants_and_distinct_uploads_are_not_duplicates(self):
         original = rows()

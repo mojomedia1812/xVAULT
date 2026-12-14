@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.14.2",
+  "version": "2026.12.14.3",
   "channel": "nightly",
-  "reviewed_at": "2026-12-14T01:57:11.461411+00:00",
-  "note": "README, Page und Handbuch mit VOE-Parser und manueller Quellenwahl abgeglichen. Der zuvor fehlgeschlagene VOE-Stream spielte im lokalen Windows-Kodi 22 RC1 über den manuellen xVAULT-Aufruf. Wiedergabefortschritt und gewählte Quelle geprüft. Anleitung und Paketdaten des stabilen Releases sowie bisherige Versionshinweise geprüft.",
+  "reviewed_at": "2026-12-14T16:59:37.880577+00:00",
+  "note": "README, Page und Handbuch gegen Einstellungen, Quellenfilter, Trefferlimit und Autoplay-Regeln abgeglichen. Reihenfolge und Platzreservierung mit leerem, RAM- und Datei-Cache unter Windows-Kodi 22 RC1 und Fire TV Kodi 21.3 geprüft. SerienStream mit DE/EN auf beiden Geräten und regulärem Verzeichnispfad unter Windows geprüft. Stabilen Download und bisherige Versionshinweise abgeglichen.",
   "fingerprints": {
-    "source_sha256": "0da1d857243150e8d045947a82c039b7f983314eabff4d0c05476c491d24b0f0",
-    "documentation_sha256": "ca1645fa9dfbb16a2f4a79c697a7a572185d33bd88d6cde929ca2037fd63379b"
+    "source_sha256": "b8dfb4153bb0eb178f1e929a4e9835c4f8135d490ad7429804975e8925c8db04",
+    "documentation_sha256": "dc50e09a6084b6c64fcdcdf861099e493e4ece7d7c3d147f7b3c79e0374e21b8"
   }
 }

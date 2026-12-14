@@ -258,10 +258,15 @@ class sources:
             self.last_source_error = 'no_sources'
             self._telemetryEvent('source_collection_started', 'sources', self._sourceTelemetryPayload())
             items = self.getSources(title, year, imdb, season, episode, originaltitle, premiered, episode_title=episode_title, episode_premiered=episode_premiered)
-            if (getattr(self, 'mediatype', None) == 'movie' and select == '2' and items
-                    and not any(i.get('identity_status') == 'verified' for i in items)):
-                control.infoDialog('Filmidentität nicht bestätigt: bitte Quelle manuell prüfen.', icon='WARNING')
-                select = '0'
+            if select == '2' and items:
+                is_movie = getattr(self, 'mediatype', None) == 'movie'
+                autoplay_items = [item for item in items if item.get('identity_status') == 'verified'] if is_movie else items
+                if not autoplay_items:
+                    control.infoDialog('Filmidentität nicht bestätigt: bitte Quelle manuell prüfen.', icon='WARNING')
+                    select = '0'
+                elif (control.getSetting('hosts.language') == '6'
+                      and not self._autoplayLanguageCandidates(autoplay_items)):
+                    select = '1'
             self._telemetryEvent('source_collection_finished', 'sources', self._sourceTelemetryPayload(len(items)))
             ## unnötig
             #select = '1' if control.getSetting('downloads') == 'true' and not (control.getSetting('download.movie.path') == '' or control.getSetting('download.tv.path') == '') else select
@@ -1509,6 +1514,16 @@ class sources:
         if language_setting == '0':
             return
 
+        if language_setting == '6':
+            rank = {'de': 0, 'multi': 1, 'en': 2}
+            if control.getSetting('hosts.language.unknown') == 'true':
+                rank['unknown'] = 3
+            self.sources = sorted(
+                (item for item in self.sources if item['_xvault_language'] in rank),
+                key=lambda item: rank[item['_xvault_language']],
+            )
+            return
+
         target = {'1': 'de', '2': 'en', '3': 'multi', '4': 'de_sub', '5': 'en_sub'}.get(language_setting)
         if target == None:
             return
@@ -1574,7 +1589,10 @@ class sources:
         return self._languageFromCodes(self._languageCodesFromText(' '.join(labels))) if labels else ''
 
     def _autoplayLanguageCandidates(self, items):
-        target = {'4': 'de', '5': 'en'}.get(control.getSetting('hosts.language'))
+        language_setting = control.getSetting('hosts.language')
+        if language_setting == '6':
+            return [item for item in items if self._normalizeStreamLanguage(item) in ('de', 'multi')]
+        target = {'4': 'de', '5': 'en'}.get(language_setting)
         if target is None:
             return items
         matching = [item for item in items if self._normalizeSubtitleLanguage(item) == target]
@@ -1669,6 +1687,22 @@ class sources:
         return result
 
 
+    def _limitWithLanguageAlternatives(self, limit):
+        reserved = {}
+        for index, item in enumerate(self.sources):
+            language = item.get('_xvault_language')
+            if language in ('multi', 'en'):
+                reserved.setdefault(language, index)
+                if len(reserved) == 2:
+                    break
+        selected = set(reserved.values())
+        for index in range(limit):
+            if len(selected) == limit:
+                break
+            selected.add(index)
+        return [self.sources[index] for index in sorted(selected)]
+
+
     def sourcesFilter(self):
         # hostblockDict = utils.getHostDict()
         # self.sources = [i for i in self.sources if i['source'].split('.')[0] not in str(hostblockDict)] # Hoster ausschließen (Liste)
@@ -1698,18 +1732,23 @@ class sources:
 
         if control.getSetting('hosts.sort.priority') == 'true' and self.mediatype == 'tvshow': self.sources = sorted(self.sources, key=lambda k: (k.get('prioHoster', 0) >= 999, k['priority']), reverse=False)
 
-        self._applyLanguagePreference()
+        german_first = control.getSetting('hosts.language') == '6'
+        if not german_first:
+            self._applyLanguagePreference()
         if getattr(self, 'mediatype', None) == 'movie':
             self.sources.sort(key=lambda i: i.get('identity_status') != 'verified')
+        if german_first:
+            self._applyLanguagePreference()
         self.sources = self._dedupeSources(self.sources)
         self.sources = self._applyHosterExclusions(self.sources)
         self.sources = self._filterTemporarilyBlockedHosters(self.sources)
         self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'), self.sources)
 
-        if str(control.getSetting('hosts.limit')) == 'true':
-            self.sources = self.sources[:int(control.getSetting('hosts.limit.num'))]
+        limit = int(control.getSetting('hosts.limit.num')) if control.getSetting('hosts.limit') == 'true' else 100
+        if german_first and len(self.sources) > limit:
+            self.sources = self._limitWithLanguageAlternatives(limit)
         else:
-            self.sources = self.sources[:100]
+            self.sources = self.sources[:limit]
 
         for i in range(len(self.sources)):
             p = self.sources[i]['provider']
