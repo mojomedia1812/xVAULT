@@ -155,7 +155,7 @@ elif action in ('personalHome', 'personalContinue', 'personalNext', 'seriesRadar
     elif action in ('personalContinue', 'personalNext', 'seriesRadar'):
         personal.show(action)
     elif action == 'personalPlay':
-        personal.play(json.loads(params.get('sysmeta') or '{}'))
+        personal.play(json.loads(params.get('sysmeta') or '{}'), params.get('section', ''), params.get('select'))
     elif action == 'radarToggle':
         personal.toggle(json.loads(params.get('sysmeta') or '{}'))
     elif action == 'radarRefresh':

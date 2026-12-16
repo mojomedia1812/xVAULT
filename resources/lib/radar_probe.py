@@ -60,9 +60,9 @@ def main(identifier):
     try:
         value = personal.cached().get(str(identifier))
         if value and value.get('episode'):
-            value['source_status'] = probe(value['meta'], 20)
-            value['source_checked'] = time.time()
-            personal.save_cache(identifier, value)
+            status = probe(value['meta'], 20)
+            if personal.save_source_status(identifier, value, status):
+                personal.refresh_visible_series()
     finally:
         xbmcgui.Window(10000).clearProperty('xvault.radar.sources')
 

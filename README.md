@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.14.3` (`plugin.video.xvault-2026.12.14.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.16.2` (`plugin.video.xvault-2026.12.16.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.14.3.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.16.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -189,6 +189,8 @@ Der persönliche Startbereich zeigt begonnene Filme/Folgen, die nächste ausgest
 
 **Nightly 2026.12.12.7:** „Serien fortsetzen“ baut die Liste aus einem indizierten Verlauf auf. Serien ohne weitere ausgestrahlte ungesehene Folge erscheinen wieder, sobald die Hintergrundprüfung eine neue Folge findet. Serienbilder kommen aus dem Cache. Eindeutige TMDb-Zuordnungen und fehlende Bilder älterer Verlaufseinträge werden im Hintergrund ergänzt.
 
+**Nightly 2026.12.16.2:** Nach Ende einer Folge aus „Serien-Radar“ oder „Serien fortsetzen“ erscheint die nächste ausgestrahlte, ungesehene Folge in derselben Liste, sobald ihre Metadaten vorliegen. Einmal „Zurück“ führt zu „Mein xVAULT“. Die gerade gesehene Serie wird im Hintergrund zuerst geprüft. Die Prüfung auf deutsche Quellen aktualisiert den Radar-Eintrag anschließend separat.
+
 Serien lassen sich über ihr Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Metadaten und Quellenbeobachtungen werden sechs Stunden gespeichert. Der Dienst prüft höchstens eine Serie je Durchlauf, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Bei Fehlern folgt ein erneuter Versuch frühestens nach fünf Minuten. Die begrenzte Quellenprüfung nutzt nur aktivierte Serienanbieter SerienStream, AniWorld, OHA und VIXSTREAM, ohne Playback oder Hosterauflösung. Anbieterangaben zu Deutsch/Multi sind kein Nachweis der tatsächlichen Tonspur; fehlende Treffer bedeuten deshalb „keine deutschen Quellen bestätigt“. Manuelle Quellenprüfung läuft separat bis zu 20 Sekunden. Abonnements und Radio-Vorgaben bleiben gerätelokal.
 
 Radio bietet einen Kodi-Alarm für 15–120 Minuten sowie Abschalten. Er beendet ausschließlich den beim Setzen laufenden xVAULT-Radiosender, niemals eine andere Audio- oder Videowiedergabe; beim Senderwechsel endet der Timer. Favoriten sind direkt über „Mein xVAULT“ erreichbar. Im Sender-Kontextmenü kann einer der sieben Visuals-Modi oder die globale Vorgabe gespeichert werden. Die vorhandene Ein/Aus-Einstellung und Plattformprüfung gelten weiterhin; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben.
@@ -230,6 +232,16 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.16.2
+
+- Nach Ende einer Folge aus „Serien-Radar“ oder „Serien fortsetzen“ kehrt xVAULT zur selben Liste zurück. Dort erscheint die nächste ausgestrahlte, ungesehene Folge. Einmal „Zurück“ führt zu „Mein xVAULT“.
+
+- Die gerade gesehene Serie wird im Hintergrund zuerst geprüft. Eine als gesehen gespeicherte Folge verschwindet aus den Vorschlägen. Während einer ausstehenden oder fehlgeschlagenen Prüfung bleibt die Statusmeldung in der Serienliste sichtbar. Die Radar-Prüfung auf deutsche Quellen folgt separat.
+
+- Kodi 22 kann Quellen auch bei unbekannter Audio-Kanalzahl in der Quellenliste anzeigen.
+
+- Beide Menüwege mit kontrollierten Folgenmetadaten und einem lokalen Testvideo bis zum natürlichen Wiedergabeende geprüft. Nach Ende von S01E01 erschien S01E02 in der offenen Liste nach rund 3 Sekunden in Windows-Kodi 22 RC1 und nach rund 6 Sekunden auf Fire TV mit Kodi 21.3. Einmal „Zurück“ führte in allen vier Durchläufen zu „Mein xVAULT“.
 
 #### Nightly 2026.12.14.3
 

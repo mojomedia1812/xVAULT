@@ -719,6 +719,12 @@ class player(xbmc.Player):
             trakt.record_playback(self.meta, self.currentTime, self.totalTime, completed=completed)
         except:
             pass
+        if completed and self.meta.get('_xvault_personal_section'):
+            try:
+                from resources.lib import personal
+                personal.episode_completed(self.meta)
+            except Exception as exc:
+                log_utils.log('xVAULT: Folgeprüfung nach der Wiedergabe: %s' % type(exc).__name__, log_utils.LOGWARNING)
         if restore_navigation and self._hasPlaybackOwnership():
             if self.isdebug: log_utils.log('vor parentDir - onPlayBackStopped', log_utils.LOGINFO)
             self.restore_navigation_pending = True
@@ -829,7 +835,8 @@ class player(xbmc.Player):
         if not getattr(self, 'restore_navigation_pending', False):
             return
         self.restore_navigation_pending = False
-        delay = ANDROID_NAVIGATION_RESTORE_DELAY if self._isAndroidPlatform() else 1
+        section = getattr(self, 'meta', {}).get('_xvault_personal_section')
+        delay = ANDROID_NAVIGATION_RESTORE_DELAY if not section and self._isAndroidPlatform() else 1
         if not self._waitForContainerNavigationIdle(delay, CONTAINER_IDLE_TIMEOUT):
             if self.isdebug:
                 log_utils.log(__name__ + ' - Navigation nach Playback-Ende uebersprungen: Kodi noch nicht idle', log_utils.LOGWARNING)
@@ -837,6 +844,10 @@ class player(xbmc.Player):
             return
         try:
             if not self._hasPlaybackOwnership():
+                return
+            if section:
+                self.restore_position_pending = False
+                self._restorePersonalSeriesContainer(section)
                 return
             self.parentDir()
         finally:
@@ -847,6 +858,16 @@ class player(xbmc.Player):
                 except:
                     pass
             self.restore_position_pending = False
+
+    def _restorePersonalSeriesContainer(self, section):
+        from resources.lib import personal
+        path = control.getInfoLabel('Container.FolderPath') or ''
+        if not self._hasPlaybackOwnership():
+            return
+        if personal.series_section(path, 'personalPlay') == section or personal.series_section(path, 'addItem') == section:
+            control.execute('Action(ParentDir)')
+        elif personal.series_section(path) == section:
+            control.execute('Container.Refresh')
 
 
     def _completed(self, playback_ended=False):

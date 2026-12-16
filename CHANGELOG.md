@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026.12.16.2] - 2026-12-16 (Nightly)
+
+- Nach Ende einer Folge aus „Serien-Radar“ oder „Serien fortsetzen“ kehrt xVAULT zur selben Liste zurück. Dort erscheint die nächste ausgestrahlte, ungesehene Folge. Einmal „Zurück“ führt zu „Mein xVAULT“.
+- Die gerade gesehene Serie wird im Hintergrund zuerst geprüft. Eine als gesehen gespeicherte Folge verschwindet aus den Vorschlägen. Während einer ausstehenden oder fehlgeschlagenen Prüfung bleibt die Statusmeldung in der Serienliste sichtbar. Die Radar-Prüfung auf deutsche Quellen folgt separat.
+- Kodi 22 kann Quellen auch bei unbekannter Audio-Kanalzahl in der Quellenliste anzeigen.
+- Beide Menüwege mit kontrollierten Folgenmetadaten und einem lokalen Testvideo bis zum natürlichen Wiedergabeende geprüft. Nach Ende von S01E01 erschien S01E02 in der offenen Liste nach rund 3 Sekunden in Windows-Kodi 22 RC1 und nach rund 6 Sekunden auf Fire TV mit Kodi 21.3. Einmal „Zurück“ führte in allen vier Durchläufen zu „Mein xVAULT“.
+
 ## [2026.12.14.3] - 2026-12-14 (Nightly)
 
 - Neue Option „Deutsch zuerst (MULTI und Englisch anzeigen)“ unter Suche & Quellen. Verfügbare Treffer erscheinen in der Reihenfolge DE, MULTI, EN und optional unbekannte Sprache.

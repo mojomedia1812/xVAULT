@@ -232,9 +232,13 @@ class sources:
 
     def play(self, params):
         title, year, imdb, season, episode, originaltitle, premiered, meta, select, episode_title, episode_premiered = self.get(params)
+        personal_section = params.get('_xvault_personal_section')
+        personal_folder = bool(personal_section and select == '1')
         try:
             try:
                 meta_data = json.loads(meta)
+                if personal_section:
+                    meta_data['_xvault_personal_section'] = personal_section
                 list_position = int(params.get('_xvault_list_position') or control.infoLabel('Container().CurrentItem') or 0)
                 if list_position >= 0:
                     meta_data['_xvault_list_position'] = list_position
@@ -283,10 +287,14 @@ class sources:
                     
                     control.window.clearProperty(self.metaProperty)
                     control.window.setProperty(self.metaProperty, meta)
+                    if personal_folder:
+                        return self.addItem(title)
                     if 'plugin' in control.infoLabel('Container.PluginName'):
                         control.idle()
                         control.sleep(2)
-                        return control.execute('Container.Update(%s?action=addItem&title=%s)' % (sys.argv[0], quote_plus(title)))
+                        section = '&section=' + quote_plus(personal_section) if personal_section else ''
+                        return control.execute('Container.Update(%s?action=addItem&title=%s%s)' %
+                                               (sys.argv[0], quote_plus(title), section))
                     return self.addItem(title)
                 # Auswahl Dialog
                 elif select == '0':
@@ -302,7 +310,10 @@ class sources:
                         self.last_source_error = 'autoplay_failed'
                     url = None
 
-            if url == None: return self.errorForSources(getattr(self, 'last_source_error', 'no_sources'))
+            if url == None:
+                if personal_folder:
+                    control.endofdirectory(int(sys.argv[1]), succeeded=False, cacheToDisc=False)
+                return self.errorForSources(getattr(self, 'last_source_error', 'no_sources'))
 
             try: meta = json.loads(meta)
             except: pass
@@ -505,9 +516,6 @@ class sources:
                     audio_streaminfo.update({'channels': 8})
                 elif '5.1' in items[i].get('info','').lower():
                     audio_streaminfo.update({'channels': 6})
-                else:
-                    # audio_streaminfo.update({'channels': 2})
-                    audio_streaminfo.update({'channels': ''})
 
                 if int(getKodiVersion()) <= 19:
                     item.setInfo(type='Video', infoLabels=infolable)
@@ -609,7 +617,7 @@ class sources:
             'number_of_episodes', 'episode_title', 'episode_premiered', 'premiered',
             'poster', 'fanart', 'backdrop_url', 'plot', 'playcount', 'overlay',
             '_xvault_list_position', '_xvault_list_content', '_xvault_container_path',
-            '_xvault_queue_playback', '_xvault_queue_last'
+            '_xvault_queue_playback', '_xvault_queue_last', '_xvault_personal_section'
         ]
         return dict((key, meta.get(key)) for key in keep if key in meta and meta.get(key) not in [None, ''])
 

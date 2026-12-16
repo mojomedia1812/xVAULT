@@ -8,7 +8,7 @@ import sqlite3
 import sys
 import threading
 import time
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from resources.lib import control, watch_progress
 from resources.lib.movie_identity import imdb_value, title_key, year_value
@@ -16,6 +16,9 @@ from resources.lib.movie_identity import imdb_value, title_key, year_value
 CACHE_TTL = 6 * 3600
 WORK_BUDGET = 25
 IDENTITY_PREFIX = 'series-identity:'
+SERIES_SECTIONS = ('seriesRadar', 'personalNext')
+REFRESH_PROPERTY = 'xvault.personal.refresh'
+PRIORITY_PROPERTY = 'xvault.personal.refresh_priority'
 _worker = None
 
 
@@ -54,6 +57,14 @@ def save_cache(identifier, value, *, from_history=False, checked=None):
                          row + (identifier,))
 
 
+def save_source_status(identifier, snapshot, status):
+    value = dict(snapshot, source_status=status, source_checked=time.time())
+    with database() as conn:
+        result = conn.execute('UPDATE cache SET value=? WHERE id=? AND checked=?',
+                              (json.dumps(value), str(identifier), snapshot['checked']))
+        return result.rowcount == 1
+
+
 def toggle(meta):
     identifier = str(meta.get('tmdb_id') or '')
     if not identifier.isdigit():
@@ -79,6 +90,16 @@ def context(meta):
 
 def url(action, **params):
     return 'plugin://plugin.video.xvault/?' + urlencode(dict(action=action, **params))
+
+
+def series_section(path, action=None):
+    parsed = urlsplit(path)
+    if parsed.scheme != 'plugin' or parsed.netloc != control.addonId:
+        return ''
+    query = parse_qs(parsed.query)
+    current = query.get('action', [''])[0]
+    section = current if action is None else query.get('section', [''])[0]
+    return section if section in SERIES_SECTIONS and (action is None or current == action) else ''
 
 
 def item_meta(item):
@@ -259,6 +280,23 @@ def series_continuations(items=None):
     return result
 
 
+def radar_rows():
+    cache = cached()
+    items = progress_items()
+    latest = last_episodes(items, cache)
+    history = _episode_history(items, cache)
+    rows = []
+    for meta in subscriptions():
+        identifier = str(meta.get('tmdb_id'))
+        value = cache.get(identifier, {})
+        last, _ = latest.get(identifier, (None, None))
+        marker = [last.get('season'), last.get('episode'), last.get('completed')] if last else None
+        if not _cache_matches(value, marker, _watched_episodes(history, meta)):
+            value = {}
+        rows.append({'meta': meta, 'cache': value, 'resume': False})
+    return rows
+
+
 def next_episode(episodes, last, watched=()):
     """Use aired, unwatched regular episodes; handle season boundaries explicitly."""
     today = datetime.date.today().isoformat()
@@ -344,7 +382,29 @@ def request_refresh(force=False):
     if force:
         with database() as conn:
             conn.execute('UPDATE cache SET checked=0')
-    xbmcgui.Window(10000).setProperty('xvault.personal.refresh', 'force' if force else 'pending')
+    win = xbmcgui.Window(10000)
+    if force or not win.getProperty(REFRESH_PROPERTY):
+        win.setProperty(REFRESH_PROPERTY, 'force' if force else 'pending')
+
+
+def episode_completed(meta):
+    import xbmcgui
+    identifier = str(meta.get('tmdb_id') or '')
+    if not identifier.isdigit():
+        identifier, _ = _series_identity(meta, cached())
+    if identifier:
+        xbmcgui.Window(10000).setProperty(PRIORITY_PROPERTY, identifier)
+    request_refresh()
+
+
+def refresh_visible_series():
+    if any(control.condVisibility(condition) for condition in (
+            'Window.IsActive(fullscreenvideo)', 'Window.IsActive(busydialog)',
+            'Window.IsActive(busydialognocancel)', 'Container.IsUpdating')):
+        return False
+    if series_section(control.getInfoLabel('Container.FolderPath') or ''):
+        control.execute('Container.Refresh')
+    return True
 
 
 def worker():
@@ -354,14 +414,19 @@ def worker():
     monitor = xbmc.Monitor()
     win = xbmcgui.Window(10000)
     next_check = time.monotonic() + 15
+    refresh_pending = False
     while not monitor.waitForAbort(1) and not update_maintenance.requested():
-        request = win.getProperty('xvault.personal.refresh')
-        if time.monotonic() < next_check and not request:
+        if refresh_pending:
+            refresh_pending = not refresh_visible_series()
+        request = win.getProperty(REFRESH_PROPERTY)
+        priority = win.getProperty(PRIORITY_PROPERTY)
+        if time.monotonic() < next_check and not request and not priority:
             continue
-        win.clearProperty('xvault.personal.refresh')
-        next_check = time.monotonic() + 30
         if xbmc.Player().isPlayingVideo() or control.getSetting('personal.display', '1') == '0':
             continue
+        win.clearProperty(REFRESH_PROPERTY)
+        win.clearProperty(PRIORITY_PROPERTY)
+        next_check = time.monotonic() + 30
         try:
             cache = cached()
             items = progress_items()
@@ -371,6 +436,8 @@ def worker():
             shows = dict(subscriptions_by_id)
             # Completed episodes also populate the next-episode section without subscription.
             shows.update({key: meta for key, (_, meta) in history.items() if key not in shows})
+            if priority in shows:
+                shows = {priority: shows[priority], **shows}
             for identifier, meta in shows.items():
                 if monitor.abortRequested() or update_maintenance.requested():
                     return
@@ -384,10 +451,6 @@ def worker():
                     continue
                 try:
                     value = {'identity': resolve_series_identity(meta)} if needs_identity else refresh_one(meta, last, watched)
-                    if value.get('episode') and identifier in subscriptions_by_id:
-                        from resources.lib.radar_probe import probe
-                        value['source_status'] = probe(value['meta'], budget=12)
-                        value['source_checked'] = time.time()
                     value['last'] = marker
                     # cache also supports recently watched, non-subscribed shows
                     save_cache(identifier, value, from_history=last is not None)
@@ -396,8 +459,24 @@ def worker():
                     failed = dict(old if cache_matches else {}, last=marker, error=type(exc).__name__)
                     failed['meta'] = failed.get('meta') or meta
                     save_cache(identifier, failed, from_history=last is not None, checked=time.time() - CACHE_TTL + 300)
+                refresh_pending = True
                 # One bounded show per tick prevents long startup/network bursts.
                 break
+            else:
+                # Sources are optional metadata. Publish the episode before
+                # issuing any hoster requests, including on slow devices.
+                for identifier in subscriptions_by_id:
+                    value = cache.get(identifier, {})
+                    if not value.get('episode') or time.time() - value.get('source_checked', 0) < CACHE_TTL:
+                        continue
+                    from resources.lib.radar_probe import probe
+                    try:
+                        status = probe(value['meta'], budget=12)
+                    except Exception as exc:
+                        xbmc.log('xVAULT radar sources: ' + type(exc).__name__, xbmc.LOGWARNING)
+                        status = 'Quellenprüfung vorübergehend nicht möglich'
+                    save_source_status(identifier, value, status)
+                    break
         except Exception as exc:
             xbmc.log('xVAULT personal worker: ' + type(exc).__name__, xbmc.LOGWARNING)
 
@@ -409,10 +488,15 @@ def start_background():
         _worker.start()
 
 
-def add(label, action, meta=None, folder=False, description='', context_items=None, icon=None):
+def add(label, action, meta=None, folder=False, description='', context_items=None, icon=None, section=''):
     import xbmcgui
     import xbmcplugin
-    target = url(action, **({'sysmeta': json.dumps(meta)} if meta else {}))
+    params = {'sysmeta': json.dumps(meta)} if meta else {}
+    if section and action == 'personalPlay':
+        params['section'] = section
+        if folder:
+            params['select'] = '1'
+    target = url(action, **params)
     item = xbmcgui.ListItem(label=label, offscreen=True)
     art = {'thumb': (meta or {}).get('poster') or 'DefaultTVShows.png', 'fanart': (meta or {}).get('fanart') or control.addonFanart()}
     if meta and meta.get('poster'):
@@ -520,18 +604,16 @@ def show(action):
         if not rows:
             add('Noch keine begonnenen Filme', 'personalInfo')
     else:
-        if action == 'seriesRadar':
-            cache = cached()
-            rows = [{'meta': meta, 'cache': cache.get(str(meta.get('tmdb_id')), {}), 'resume': False}
-                    for meta in subscriptions()]
-        else:
-            rows = series_continuations()
+        from resources.lib import playback_settings
+        source_folder = playback_settings.get_mode() == playback_settings.MODE_DIRECTORY
+        rows = radar_rows() if action == 'seriesRadar' else series_continuations()
         for row in rows:
             meta, value = row['meta'], row['cache']
             if row['resume']:
                 last = row['last']
                 add('%s · S%02dE%02d · ab %s' % (meta['title'], int(meta['season']), int(meta['episode']), watch_progress.format_time(last['position_seconds'])),
-                    'personalPlay', meta, description='Unterbrochene Folge an der gespeicherten Position fortsetzen.')
+                    'personalPlay', meta, folder=source_folder, section=action,
+                    description='Unterbrochene Folge an der gespeicherten Position fortsetzen.')
                 continue
             ep = value.get('episode')
             stale = time.time() - value.get('checked', 0) >= CACHE_TTL
@@ -552,8 +634,11 @@ def show(action):
             if ep:
                 contexts.append(('Deutsche Quellen jetzt prüfen', 'RunPlugin(%s)' % url('radarSources', id=str(meta['tmdb_id']))))
             target_meta = value.get('meta') or meta
-            target_action = 'personalPlay' if ep else 'seasons' if target_meta.get('number_of_seasons') else 'personalInfo'
-            add(label, target_action, target_meta, folder=target_action == 'seasons', context_items=contexts,
+            target_action = 'personalPlay' if ep else 'personalInfo'
+            if not ep and value and not value.get('error') and target_meta.get('number_of_seasons'):
+                target_action = 'seasons'
+            add(label, target_action, target_meta, folder=target_action == 'seasons' or (bool(ep) and source_folder),
+                section=action, context_items=contexts,
                 description='Quellenangaben sind Anbieterangaben, keine bestätigte Tonspur. Stand: %s' %
                 (time.strftime('%d.%m.%Y %H:%M', time.localtime(value['checked'])) if value else 'noch nicht geprüft'))
         if not rows:
@@ -565,7 +650,7 @@ def show(action):
     request_refresh()
 
 
-def play(meta):
+def play(meta, section='', select=None):
     # Fetch the latest account position before the existing source/player path.
     from resources.lib.sync import storage, engine
     if storage.is_enabled() and storage.is_logged_in():
@@ -578,7 +663,12 @@ def play(meta):
         if not synced:
             control.infoDialog('Abgleich derzeit nicht erreichbar; lokaler Wiedergabestand wird verwendet.', time=5000)
     from resources.lib.sources import sources
-    return sources().play({'sysmeta': json.dumps(meta)})
+    params = {'sysmeta': json.dumps(meta)}
+    if section in SERIES_SECTIONS:
+        params['_xvault_personal_section'] = section
+        if select == '1':
+            params['select'] = select
+    return sources().play(params)
 
 
 def source_check(identifier):

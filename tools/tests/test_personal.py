@@ -141,6 +141,65 @@ class PersonalTests(unittest.TestCase):
             self.assertFalse(row['resume'])
             self.assertEqual(row['cache']['episode']['episode_number'],4)
 
+    def test_radar_hides_a_completed_candidate_until_the_new_episode_is_saved(self):
+        _, episode = self.continuation_fixture()
+        meta = self.module.item_meta(episode)
+        candidate = {'season_number': 2, 'episode_number': 3}
+        with patch.dict(sys.modules, self.modules):
+            self.module.toggle(meta)
+            self.module.save_cache('123', {'last': [2, 3, False], 'episode': candidate, 'meta': meta})
+            with patch.object(self.module, 'progress_items', return_value=[dict(episode, completed=True)]):
+                self.assertEqual(self.module.radar_rows()[0]['cache'], {})
+                next_episode = dict(candidate, episode_number=4)
+                self.module.save_cache('123', {'last': [2, 3, True], 'episode': next_episode, 'meta': meta})
+                self.assertEqual(self.module.radar_rows()[0]['cache']['episode'], next_episode)
+
+    def test_completed_series_takes_priority_and_refreshes_open_list(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True)
+        other = dict(last, title='Andere Serie', extra={'tmdb_id': '789'})
+        meta = self.module.item_meta(last)
+        next_episode = {'season_number': 2, 'episode_number': 4}
+        monitor = types.SimpleNamespace(waitForAbort=Mock(side_effect=[False, False, True]),
+                                        abortRequested=lambda: False)
+        xbmc = types.SimpleNamespace(Monitor=lambda: monitor, Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
+                                     log=Mock(), LOGWARNING=2)
+        self.control.getSetting = lambda key, default: default
+        self.control.addonId = 'plugin.video.xvault'
+        self.control.getInfoLabel = lambda _: self.module.url('seriesRadar')
+        self.control.condVisibility = lambda _: False
+        with patch.dict(sys.modules, dict(self.modules, xbmc=xbmc)), \
+                patch('resources.lib.update_maintenance.requested', return_value=False), \
+                patch.object(self.module, 'progress_items', return_value=[other, last]), \
+                patch.object(self.module, 'refresh_one', return_value={'episode': next_episode, 'meta': meta}) as refresh:
+            self.module.episode_completed(meta)
+            self.module.worker()
+        refresh.assert_called_once()
+        self.assertEqual(refresh.call_args.args[0]['tmdb_id'], '123')
+        self.assertEqual(self.module.cached()['123']['episode'], next_episode)
+        self.assertNotIn('source_checked', self.module.cached()['123'])
+        self.control.execute.assert_called_once_with('Container.Refresh')
+
+    def test_source_result_cannot_replace_a_new_episode(self):
+        self.module.save_cache('123', {'episode': {'episode_number': 3}}, from_history=True, checked=1)
+        old = self.module.cached()['123']
+        self.module.save_cache('123', {'episode': {'episode_number': 4}}, from_history=True, checked=2)
+        self.assertFalse(self.module.save_source_status('123', old, 'Veraltet'))
+        new = self.module.cached()['123']
+        self.assertTrue(self.module.save_source_status('123', new, 'Bestätigt'))
+        self.assertEqual(self.module.cached()['123']['episode']['episode_number'], 4)
+        self.assertEqual(self.module.cached()['123']['checked'], 2)
+
+    def test_list_refresh_waits_for_kodi_navigation_to_finish(self):
+        self.control.addonId = 'plugin.video.xvault'
+        self.control.getInfoLabel = lambda _: self.module.url('seriesRadar')
+        self.control.condVisibility = lambda condition: condition == 'Window.IsActive(busydialognocancel)'
+        self.assertFalse(self.module.refresh_visible_series())
+        self.control.execute.assert_not_called()
+        self.control.condVisibility = lambda _: False
+        self.assertTrue(self.module.refresh_visible_series())
+        self.control.execute.assert_called_once_with('Container.Refresh')
+
     def test_completed_later_simpsons_episode_is_skipped_in_cache_and_new_search(self):
         self.continuation_fixture()
         last = dict(title='Die Simpsons', year='1989', season=37, episode=14, completed=True,
