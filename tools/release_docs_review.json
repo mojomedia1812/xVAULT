@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.24.1",
-  "channel": "release",
-  "reviewed_at": "2026-12-24T19:01:27.629745+00:00",
-  "note": "Gegen Release-Quellstand 2026.12.24.1 und settings.xml geprüft. README, Page und Kapitel zu Serien fortsetzen, Serien-Radar, Sprachfiltern, Autoplay und manueller Quellenwahl beschreiben die stabile Verfügbarkeit, Ladebildschirmkorrektur, priorisierte Aktualisierung nach Folgenende und Testgrenzen für Windows und Fire TV. Ersetzte Hinweise archiviert. Nightly 2026.12.16.2 und historische Versionshinweise geprüft.",
+  "version": "2026.12.24.2",
+  "channel": "nightly",
+  "reviewed_at": "2026-12-24T19:14:18.825340+00:00",
+  "note": "Nightly 2026.12.24.2 setzt denselben geprüften Programmstand wie Release 2026.12.24.1 in den Nightly-Kanal. README, Page und Handbuch beschreiben die Ladebildschirmkorrektur, Cache-Aktualisierung, Folgevorschlag und Testumfang unter Kodi 22 RC1 und Fire TV Kodi 21.3. Historischer Handbuchstand erhalten; stabile Installationsschritte, Download und Prüfsumme geprüft.",
   "fingerprints": {
-    "source_sha256": "b9b18719e807538d15d567b8b55d301ca362dbfe5e6a99775be0e6f5fcea5b22",
-    "documentation_sha256": "aeacf6a022d628282449fac32a8816114bf1bd55e2c8b805e7d0c494868546df"
+    "source_sha256": "2e5798d55e82f4669d1191ea99a446a20cb91517a00f93217afde72140fd22db",
+    "documentation_sha256": "605f082143c35f827962ca14be5ba8aa157ca94c2e23c148a102bd92e7262d1b"
   }
 }
