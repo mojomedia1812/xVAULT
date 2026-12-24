@@ -301,8 +301,8 @@
         <p class="lead">Das Handbuch beschreibt Installation, Menüs, Suche, Quellen, Wiedergabe, LiveTV, Synchronisation, Trakt, Downloads, Untertitel, Werkzeuge und die wichtigsten Einstellungen des Kodi-Add-ons.</p>
         <div class="manual-actions">
           <!-- stable-manual-download:start -->
-          <a class="download" data-umami-event="Handbuch Add-on ZIP heruntergeladen" download="" href="../downloads/plugin.video.xvault-2026.12.07.1.zip">Add-on herunterladen</a>
-          <!-- stable-manual-download:end -->
+<a class="download" href="../downloads/plugin.video.xvault-2026.12.24.1.zip" download data-umami-event="Handbuch Add-on ZIP heruntergeladen">Add-on herunterladen</a>
+<!-- stable-manual-download:end -->
           <a class="secondary-download" data-umami-event="Handbuch Repository ZIP heruntergeladen" download="" href="../repository.xvault.zip">Repository-ZIP</a>
           <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur Startseite</a>
         </div>
@@ -312,8 +312,8 @@
       <p class="section-kicker">Stand des Handbuchs</p>
       <h2>Aktuelle Versionen und Gültigkeit</h2>
       <!-- stable-manual-scope:start -->
-      <p data-release-version="2026.12.07.1">Abgeglichen am <time datetime="2026-12-07">07.12.2026</time> mit <strong>Release 2026.12.07.1</strong> und <strong>Nightly 2026.12.07.2</strong>. Release ist der stabile Kanal. Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit in der Nightly zur Verfügung; die Kapitel kennzeichnen diesen Unterschied.</p>
-      <!-- stable-manual-scope:end -->
+<p data-release-version="2026.12.24.1">Dokumentationsstand: <strong>Release 2026.12.24.1</strong>. Der unabhängige Nightly-Kanal steht auf <strong>2026.12.16.2</strong>. Diese Anleitung beschreibt den stabilen Release; zusätzliche Nightly-Funktionen sind ausdrücklich gekennzeichnet. Frühere Nightly-Versionsangaben können die Einführung einer Funktion nennen. Die Änderungen dieses Releases stehen in README und Versionshistorie.</p>
+<!-- stable-manual-scope:end -->
       <!-- nightly-manual-scope:start -->
 <p data-nightly-version="2026.12.16.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.16.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
 <!-- nightly-manual-scope:end -->
@@ -375,8 +375,8 @@
         <li>In Kodi <strong>Add-ons</strong> öffnen.</li>
         <li><strong>Aus ZIP-Datei installieren</strong> auswählen.</li>
         <!-- stable-manual-filename:start -->
-        <li>Die Datei <strong>plugin.video.xvault-2026.12.07.1.zip</strong> auswählen.</li>
-        <!-- stable-manual-filename:end -->
+<li>Die Datei <strong>plugin.video.xvault-2026.12.24.1.zip</strong> auswählen.</li>
+<!-- stable-manual-filename:end -->
         <li>xVAULT starten und die Erststart-Hinweise lesen.</li>
       </ol>
       <h3>Installation per Repository-ZIP</h3>
@@ -505,14 +505,15 @@
       <h2>Mein xVAULT: persönlicher Startbereich</h2>
       <p>Standardmäßig erscheint <strong>Mein xVAULT</strong> als eigener Hauptmenüpunkt, ohne zusätzliche Vorschau. Unter <strong>xVAULT-Einstellungen &gt; Mein xVAULT &gt; Persönlichen Startbereich anzeigen</strong> stehen <strong>Aus</strong>, <strong>Nur Mein xVAULT</strong> und <strong>Mit Startseiten-Vorschau</strong> zur Wahl. Filme fortsetzen, Serien fortsetzen, Serien-Radar sowie Radioverlauf und Radiofavoriten sind einzeln schaltbar.</p>
       <h3>Filme und Serien getrennt fortsetzen</h3>
+      <p>Die getrennten Listen für Filme und Serien stehen seit Release <strong>2026.12.24.1</strong> auch im stabilen Kanal zur Verfügung.</p>
       <p><strong>Nightly 2026.12.10.2:</strong> <strong>Filme fortsetzen</strong> zeigt nur angefangene Filme. <strong>Serien fortsetzen</strong> bündelt je Serie die unterbrochene Folge oder nach ihrem Abschluss die nächste ausgestrahlte ungesehene Folge. Eine unterbrochene Folge wird sofort aus dem lokalen Verlauf angeboten, auch ohne aktuelle Hintergrundprüfung und auch bei Specials. Die gespeicherte Position bleibt erhalten. Bei verändertem Verlauf wird ein nicht mehr passender Cachevorschlag zurückgehalten, bis die Hintergrundprüfung ihn aktualisiert. Je nach Standard-Aktion öffnet sich zuerst die Quellenliste. Eine Quellenliste ist noch keine gestartete Wiedergabe.</p>
       <p><strong>Nightly 2026.12.12.2:</strong> <strong>Serien fortsetzen</strong> überspringt gespeicherte gesehene Folgen auch dann, wenn eine früher angesehene Folge zuletzt aktualisiert wurde. Ein bereits gespeicherter Vorschlag zu einer gesehenen Folge verschwindet sofort. Die Hintergrundprüfung sucht den nächsten passenden Vorschlag. Wenn der Abgleich beim Aufruf ausfällt, wird der lokale Wiedergabestand verwendet.</p>
       <p><strong>Nightly 2026.12.12.7:</strong> Nach einer bestätigten Prüfung ohne weitere ausgestrahlte ungesehene Folge blendet <strong>Serien fortsetzen</strong> die Serie aus. Sobald die Hintergrundprüfung eine neue Folge findet, erscheint sie beim nächsten Öffnen wieder. Angefangene Folgen bleiben fortsetzbar. Der Serien-Radar zeigt weiterhin den Prüfstand der vorgemerkten Serien. Serienposter aus dem Cache stehen beim Öffnen der Liste sofort zur Verfügung. Bei älteren Verlaufseinträgen ergänzt xVAULT fehlende TMDb-IDs und Bilder im Hintergrund, sofern die Serie eindeutig zugeordnet werden kann.</p>
       <p>Fortschritt wird auch ohne Konto lokal etwa alle 30 Sekunden gespeichert. Bei aktiviertem und angemeldetem Geräte-Sync wird vor der Wiedergabe abgeglichen. So kann ein anderes Gerät an der gespeicherten Position fortsetzen. Bei konkurrierenden Wiedergaben bleiben alternative Positionen auswählbar; ein Netzfehler erlaubt lokales Fortsetzen mit Hinweis.</p>
       <h3>Serien-Radar und nächste Folgen</h3>
       <p>Serien lassen sich im Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Radar-Vormerkungen bleiben gerätelokal.</p>
-      <p><strong>Nightly 2026.12.16.2:</strong> Nach Ende einer Folge aus <strong>Serien-Radar</strong> oder <strong>Serien fortsetzen</strong> bleibt die jeweilige Liste der Rücksprungpunkt. Die gerade gesehene Serie wird vorrangig geprüft. Sobald ihre Metadaten vorliegen, aktualisiert sich die offene Liste mit der nächsten ausgestrahlten, ungesehenen Folge. Währenddessen zeigt der Eintrag <strong>Prüfung ausstehend</strong> oder bei einem Abruffehler <strong>Prüfung vorübergehend nicht möglich</strong>. Die Prüfung auf deutsche Quellen kann danach im Hintergrund weiterlaufen. Einmal <strong>Zurück</strong> führt von der Serienliste zu <strong>Mein xVAULT</strong>.</p>
-      <p>Metadaten und Quellenbeobachtungen werden sechs Stunden zwischengespeichert. Pro Hintergrunddurchlauf wird höchstens eine Serie geprüft, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Die Quellenbeobachtung nutzt aktivierte SerienStream-, AniWorld-, OHA- und VIXSTREAM-Anbieter mit zusätzlichem Zeitbudget, ohne Wiedergabe oder Hosterauflösung. Manuelles <strong>Deutsche Quellen jetzt prüfen</strong> ist ebenfalls begrenzt. Ein Anbieter-Sprachlabel garantiert nicht die tatsächliche Tonspur; fehlende Treffer bedeuten lediglich, dass keine deutschen Quellen bestätigt sind.</p>
+      <p><strong>Release 2026.12.24.1:</strong> In <strong>Serien fortsetzen</strong> und im <strong>Serien-Radar</strong> läuft die regelmäßige Serienprüfung im Hintergrund. Die offene Liste bleibt währenddessen bedienbar. Die Ergebnisse stehen beim nächsten Öffnen zur Verfügung. Nach dem Ende einer Folge erscheint die nächste ausgestrahlte, ungesehene Folge automatisch in derselben Liste, sobald ihre Metadaten vorliegen. Einmal <strong>Zurück</strong> führt zu <strong>Mein xVAULT</strong>.</p>
+      <p>Metadaten und Quellenbeobachtungen werden sechs Stunden zwischengespeichert. Pro Hintergrunddurchlauf wird höchstens eine Serie geprüft, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Die Quellenbeobachtung nutzt aktivierte SerienStream-, AniWorld-, OHA- und VIXSTREAM-Anbieter mit zusätzlichem Zeitbudget, ohne Wiedergabe oder Hosterauflösung. Manuelles <strong>Deutsche Quellen jetzt prüfen</strong> ist ebenfalls begrenzt und meldet das Ergebnis per kurzer Benachrichtigung. Ein Anbieter-Sprachlabel garantiert nicht die tatsächliche Tonspur; fehlende Treffer bedeuten lediglich, dass keine deutschen Quellen bestätigt sind.</p>
       <h3>Radio und Diagnose</h3>
       <p>Radiofavoriten starten direkt aus dem Hörbereich. Verlauf und Sender-Vorgaben bleiben gerätelokal. <strong>Systemcheck</strong> und <strong>Wiedergabedaten verwalten</strong> sind direkt aus Mein xVAULT erreichbar. Einzelheiten stehen unter <a class="plain-link" href="#radio">Radio</a> und <a class="plain-link" href="#wiedergabedaten">Wiedergabedaten verwalten</a>.</p>
     </section>
@@ -712,6 +713,7 @@
       <h3>Bevorzugte Streamsprache</h3>
       <p>Ab Nightly <strong>2026.12.14.3</strong> sortiert <strong>Deutsch zuerst (MULTI und Englisch anzeigen)</strong> verfügbare Treffer nach DE, MULTI, EN und optional unbekannter Sprache. Bei begrenzter Liste bleibt je ein Platz für MULTI und EN frei, wenn nach der Quellenprüfung ein Treffer dieser Kategorie verfügbar ist. Autoplay versucht deutsche und mehrsprachige Treffer. Quellen mit englischer Tonspur bleiben in der manuellen Auswahl.</p>
       <p>Die zusätzlichen GER-SUB-/ENG-SUB-Optionen stehen ab Nightly <strong>2026.12.07.2</strong> zur Verfügung.</p>
+      <p>Beide Untertitelfilter und <strong>Deutsch zuerst (MULTI und Englisch anzeigen)</strong> stehen seit <strong>Release 2026.12.24.1</strong> auch im stabilen Kanal zur Verfügung.</p>
       <table class="manual-table">
         <thead>
           <tr>
@@ -761,7 +763,7 @@
       <p>Wenn DNS over HTTPS deaktiviert ist, nutzt xVAULT die normale DNS-Auflösung des Betriebssystems beziehungsweise Routers. Erkennt Kodi eine Weiterleitung auf eine Sperrhinweis-Seite, wird der Abruf abgebrochen, statt die Hinweisseite als Quellinhalt zu verarbeiten.</p>
       <h3 id="quellencache">Quellen-Cache und Webseiten-Cache unterscheiden</h3>
       <p>Der Quellen-Cache speichert fertige Trefferlisten für denselben Film beziehungsweise dieselbe Folge. Er ist vom HTML-Webseitencache unter <strong>Erweitert</strong> getrennt. Versions- oder Anbieterrevisionen sowie relevante Filteränderungen können einmalig eine neue Suche auslösen. Bei vollständig ausgefilterten gespeicherten Quellen startet ebenfalls eine neue Suche. Nutzbare Treffer bleiben ohne erneute Anbietersuche verfügbar; Hosterlinks werden beim Start frisch aufgelöst. Die Hoster-Ausschlussliste gehört zum Cache-Schlüssel.</p>
-      <h3 id="ger-sub-autoplay">Autoplay mit deutschen Untertiteln – Nightly 2026.12.07.2</h3>
+      <h3 id="ger-sub-autoplay">Autoplay mit deutschen Untertiteln</h3>
       <ol>
         <li><strong>Werkzeuge &gt; Einstellungen &gt; xVAULT-Einstellungen &gt; Suche &amp; Quellen</strong> öffnen.</li>
         <li><strong>Bevorzugte Stream-Sprache / Untertitel</strong> auf <strong>Deutsch untertitelt (GER-SUB)</strong> setzen.</li>
@@ -798,7 +800,7 @@
       </table>
       <p>Die Standard-Aktion wird unter <strong>Werkzeuge &gt; Einstellungen &gt; xVAULT-Einstellungen &gt; Schnellstart &gt; Standard-Aktion für Streams wählen</strong> über den xVAULT-Auswahldialog gesetzt. Die Auswahl gilt beim nächsten Start eines Films oder einer Folge, auch aus älteren Favoriten und externen Aufrufen. Alte Einstellungswerte werden übernommen; die aktuelle Auswahl wird separat im Profil gespeichert. Bei Sprache <strong>Alle</strong> verhindert xVAULT Autoplay und öffnet eine manuelle Auswahl.</p>
       <h3>Quelle auswählen und starten</h3>
-      <p>Im Dialogmodus beginnt xVAULT bei der ausgewählten Quelle. Im stabilen Release 2026.12.07.1 kann xVAULT bei einem Fehler weitere Quellen versuchen. Ab Nightly 2026.12.14.2 bleibt bei Dialog und Verzeichnis die manuell ausgewählte Quelle maßgeblich. Bei einem Fehler nennt xVAULT Hoster und Anbieter. Autoplay kann automatisch weitere Quellen versuchen. Im Verzeichnismodus werden die gefundenen Quellen als Kodi-Liste angezeigt. Dort können Quellen erneut geöffnet, per Kontextmenü geprüft, heruntergeladen oder an einen Download-Manager übergeben werden, sofern die jeweiligen Funktionen aktiv sind.</p>
+      <p>In <strong>Dialog</strong> und <strong>Verzeichnis</strong> bleibt die manuell ausgewählte Quelle auch im stabilen Release <strong>2026.12.24.1</strong> maßgeblich. Bei einem Fehler nennt xVAULT Hoster und Anbieter. Autoplay kann automatisch weitere Quellen versuchen. Im Verzeichnismodus werden die gefundenen Quellen als Kodi-Liste angezeigt. Dort können Quellen erneut geöffnet, per Kontextmenü geprüft, heruntergeladen oder an einen Download-Manager übergeben werden, sofern die jeweiligen Funktionen aktiv sind.</p>
       <p>Autoplay nutzt die sortierte Quellenliste und versucht die beste passende Quelle automatisch. xVAULT kann mehrere aussichtsreiche Quellen parallel vorbereiten, spielt aber weiterhin nach der bestehenden Qualitäts-, Sprach- und Providerreihenfolge ab. Wenn ein Resolver hängen bleibt, ein Player-Start keinen aktiven Videoplayer erzeugt oder ein Link nur eine Webseite statt eines echten Streams liefert, bricht xVAULT diesen Versuch zeitlich begrenzt ab und probiert die nächste Quelle.</p>
       <h3>Medien-Info</h3>
       <p>Über das Kontextmenü <strong>Medien-Info</strong> kann xVAULT eine Quelle auflösen und technische Informationen ermitteln. Für HLS und DASH werden Manifeste geprüft; bei Direktdateien versucht xVAULT unter anderem Container-, Video-, Audio-, Auflösungs-, Laufzeit- und Größeninformationen auszulesen.</p>
@@ -1656,13 +1658,21 @@
     <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.12.7</summary><div class="legacy-content"><p data-nightly-version="2026.12.12.7">Ergänzender Handbuchstand: <strong>Nightly 2026.12.12.7</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.14.2</summary><div class="legacy-content"><p data-nightly-version="2026.12.14.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.14.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.14.3</summary><div class="legacy-content"><p data-nightly-version="2026.12.14.3">Ergänzender Handbuchstand: <strong>Nightly 2026.12.14.3</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
+    <details class="legacy-note"><summary>Serienlisten, Untertitelfilter und Quellenwahl vor Release 2026.12.24.1</summary>
+      <div class="legacy-content">
+      <p><strong>Nightly 2026.12.16.2:</strong> Nach Ende einer Folge aus <strong>Serien-Radar</strong> oder <strong>Serien fortsetzen</strong> bleibt die jeweilige Liste der Rücksprungpunkt. Die gerade gesehene Serie wird vorrangig geprüft. Sobald ihre Metadaten vorliegen, aktualisiert sich die offene Liste mit der nächsten ausgestrahlten, ungesehenen Folge. Währenddessen zeigt der Eintrag <strong>Prüfung ausstehend</strong> oder bei einem Abruffehler <strong>Prüfung vorübergehend nicht möglich</strong>. Die Prüfung auf deutsche Quellen kann danach im Hintergrund weiterlaufen. Einmal <strong>Zurück</strong> führt von der Serienliste zu <strong>Mein xVAULT</strong>.</p>
+      <h3>Autoplay mit deutschen Untertiteln – Nightly 2026.12.07.2</h3>
+      <p>Im Dialogmodus beginnt xVAULT bei der ausgewählten Quelle. Im stabilen Release 2026.12.07.1 kann xVAULT bei einem Fehler weitere Quellen versuchen. Ab Nightly 2026.12.14.2 bleibt bei Dialog und Verzeichnis die manuell ausgewählte Quelle maßgeblich. Bei einem Fehler nennt xVAULT Hoster und Anbieter. Autoplay kann automatisch weitere Quellen versuchen. Im Verzeichnismodus werden die gefundenen Quellen als Kodi-Liste angezeigt. Dort können Quellen erneut geöffnet, per Kontextmenü geprüft, heruntergeladen oder an einen Download-Manager übergeben werden, sofern die jeweiligen Funktionen aktiv sind.</p>
+      </div>
+    </details>
+    <details class="legacy-note"><summary>Dokumentationsstand 2026.12.07.1</summary><div class="legacy-content"><p data-release-version="2026.12.07.1">Abgeglichen am <time datetime="2026-12-07">07.12.2026</time> mit <strong>Release 2026.12.07.1</strong> und <strong>Nightly 2026.12.07.2</strong>. Release ist der stabile Kanal. Die zusätzlichen GER-SUB-/ENG-SUB-Filter stehen derzeit in der Nightly zur Verfügung; die Kapitel kennzeichnen diesen Unterschied.</p></div></details>
     </section>
     <footer class="manual-footer">
       <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur xVAULT-Startseite</a>
       <a class="plain-link" data-umami-event="Handbuch GitHub Repo geöffnet" href="https://github.com/mojomedia1812/xVAULT">Quellcode auf GitHub</a>
       <!-- stable-manual-footer:start -->
-      <span>Handbuch zu xVAULT 2026.12.07.1</span>
-      <!-- stable-manual-footer:end -->
+<span>Handbuch zu xVAULT 2026.12.24.1</span>
+<!-- stable-manual-footer:end -->
     </footer>
   </main>
 </body>

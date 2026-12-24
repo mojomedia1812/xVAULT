@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.16.2",
-  "channel": "nightly",
-  "reviewed_at": "2026-12-16T16:46:12.314915+00:00",
-  "note": "Serien-Radar und Serien fortsetzen in README, Page und Handbuch mit Navigation, priorisierter Folgenprüfung, getrennt gespeichertem Quellenstatus und Kodi-22-Quellenlisten-Korrektur gegen den Nightly-Code geprüft. Die sichtbare Folgenliste hat eine automatische Aktualisierung für das Ergebnis der Folgenprüfung; der spätere Quellenstatus wird separat gespeichert. Testumfang Windows-Kodi 22 RC1 und Fire TV Kodi 21.3 mit lokalen Testvideos und kontrollierten Folgenmetadaten abgegrenzt. Historische Einträge und stabile Installationsanleitung geprüft.",
+  "version": "2026.12.24.1",
+  "channel": "release",
+  "reviewed_at": "2026-12-24T19:01:27.629745+00:00",
+  "note": "Gegen Release-Quellstand 2026.12.24.1 und settings.xml geprüft. README, Page und Kapitel zu Serien fortsetzen, Serien-Radar, Sprachfiltern, Autoplay und manueller Quellenwahl beschreiben die stabile Verfügbarkeit, Ladebildschirmkorrektur, priorisierte Aktualisierung nach Folgenende und Testgrenzen für Windows und Fire TV. Ersetzte Hinweise archiviert. Nightly 2026.12.16.2 und historische Versionshinweise geprüft.",
   "fingerprints": {
-    "source_sha256": "d5e67a3050aea3f704e883c791f0a99ed66ce7d87583ccce6b947c50baa107dd",
-    "documentation_sha256": "312b515b27ed742e666b817e29555c0b198216e1b385da23b35dde6698fcab8b"
+    "source_sha256": "b9b18719e807538d15d567b8b55d301ca362dbfe5e6a99775be0e6f5fcea5b22",
+    "documentation_sha256": "aeacf6a022d628282449fac32a8816114bf1bd55e2c8b805e7d0c494868546df"
   }
 }

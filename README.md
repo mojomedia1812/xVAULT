@@ -22,14 +22,14 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 ## Aktuelle Versionen
 
 <!-- stable-current:start -->
-Aktueller Release-Stand: `2026.12.07.1` (`plugin.video.xvault-2026.12.07.1.zip`)
+Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
 Aktueller Nightly-Stand: `2026.12.16.2` (`plugin.video.xvault-2026.12.16.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.07.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.16.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.16.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -102,6 +102,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - Bereits vom Anbieter aufgelöste Direktstreams werden anhand ihrer Mediendaten erkannt, auch ohne Video-Dateiendung, und nicht erneut als Hoster-Seite aufgelöst. Die Stream-Prüfung verwendet einen kleinen GET-Abruf statt einer vorausgesetzten HEAD-Unterstützung; HTML-/Werbeweiterleitungen werden auch hinter `.m3u8`-Adressen verworfen und die vorhandene Ersatzquellen-Suche kann fortfahren.
 - Streamquellen für Filme und Serien können nach bevorzugter Sprache sortiert oder gefiltert werden; mehrere Scraper liefern Deutsch/Englisch-Varianten sauber an die Quellenliste, und Autoplay wird bei Sprache `Alle` automatisch in Dialog oder Verzeichnis umgestellt.
 - Ab Nightly 2026.12.14.3 ordnet **Deutsch zuerst (MULTI und Englisch anzeigen)** die Quellen nach DE, MULTI, EN und optional unbekannter Sprache. Innerhalb des Trefferlimits bleibt je ein Platz für einen nutzbaren MULTI- und EN-Treffer. Englische Treffer lassen sich manuell wählen.
+- Seit Release 2026.12.24.1 stehen **Deutsch zuerst (MULTI und Englisch anzeigen)** und die getrennten Untertitelfilter **Deutsch untertitelt (GER-SUB)** und **Englisch untertitelt (ENG-SUB)** auch im stabilen Kanal zur Verfügung.
 - Quellenlisten behalten die vom Scraper gelieferte Reihenfolge, werden nach Qualitäts-/Sprachlogik stabil dedupliziert und berücksichtigen manuelle Hoster-Ausschlüsse erst danach.
 - Scraper erhalten die ResolveURL-Hosterliste aus den installierten ResolveURL-Plugin-Dateien, damit Quellen von FHDFilme, HDfilme, Megakino, StreamCloud, TopStreamFilm und ähnlichen Anbietern nicht mehr vorzeitig ausgefiltert werden; die eigentliche ResolveURL-Auflösung wird erst beim Start einer Quelle geladen und danach wieder aus dem xVAULT-Invoker gelöst.
 - VIXSTREAM-Playlist-Streams ohne `.m3u8`-Endung werden als HLS erkannt und behalten die benötigten Vixcloud-Header beim Kodi-Start im Abspielpfad, damit Manifest, Segmente und AES-Schlüssel erreichbar bleiben.
@@ -191,6 +192,8 @@ Der persönliche Startbereich zeigt begonnene Filme/Folgen, die nächste ausgest
 
 **Nightly 2026.12.16.2:** Nach Ende einer Folge aus „Serien-Radar“ oder „Serien fortsetzen“ erscheint die nächste ausgestrahlte, ungesehene Folge in derselben Liste, sobald ihre Metadaten vorliegen. Einmal „Zurück“ führt zu „Mein xVAULT“. Die gerade gesehene Serie wird im Hintergrund zuerst geprüft. Die Prüfung auf deutsche Quellen aktualisiert den Radar-Eintrag anschließend separat.
 
+**Release 2026.12.24.1:** Die getrennten Listen „Filme fortsetzen“ und „Serien fortsetzen“ und die Rückkehr zur selben Serienliste nach Folgenende stehen im stabilen Kanal zur Verfügung. Regelmäßige Serienprüfungen speichern ihren Stand im Hintergrund. Die offene Liste bleibt bedienbar und übernimmt gewöhnliche Prüfergebnisse beim nächsten Öffnen. Nach Folgenende erscheint die nächste ausgestrahlte ungesehene Folge weiterhin automatisch.
+
 Serien lassen sich über ihr Kontextmenü im Radar vormerken. TMDb liefert ausgestrahlte reguläre Folgen; zukünftige Folgen und Specials werden nicht als nächste Folge angeboten. Ohne Verlauf zeigt das Radar die jüngste ausgestrahlte Folge der aktuellen Staffel. Metadaten und Quellenbeobachtungen werden sechs Stunden gespeichert. Der Dienst prüft höchstens eine Serie je Durchlauf, mit maximal zwei Staffeln und 25 Sekunden Metadatenbudget. Bei Fehlern folgt ein erneuter Versuch frühestens nach fünf Minuten. Die begrenzte Quellenprüfung nutzt nur aktivierte Serienanbieter SerienStream, AniWorld, OHA und VIXSTREAM, ohne Playback oder Hosterauflösung. Anbieterangaben zu Deutsch/Multi sind kein Nachweis der tatsächlichen Tonspur; fehlende Treffer bedeuten deshalb „keine deutschen Quellen bestätigt“. Manuelle Quellenprüfung läuft separat bis zu 20 Sekunden. Abonnements und Radio-Vorgaben bleiben gerätelokal.
 
 Radio bietet einen Kodi-Alarm für 15–120 Minuten sowie Abschalten. Er beendet ausschließlich den beim Setzen laufenden xVAULT-Radiosender, niemals eine andere Audio- oder Videowiedergabe; beim Senderwechsel endet der Timer. Favoriten sind direkt über „Mein xVAULT“ erreichbar. Im Sender-Kontextmenü kann einer der sieben Visuals-Modi oder die globale Vorgabe gespeichert werden. Die vorhandene Ein/Aus-Einstellung und Plattformprüfung gelten weiterhin; bewusst während der Wiedergabe geänderte Modi werden beim Beenden nicht überschrieben.
@@ -232,6 +235,22 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Release 2026.12.24.1
+
+- „Serien fortsetzen“ bleibt während der Hintergrundprüfung bedienbar. Regelmäßige Prüfungen speichern ihre Ergebnisse im Cache, ohne die offene Liste neu zu laden. Beim nächsten Öffnen ist der neue Stand sichtbar.
+
+- Nach dem Folgenende wird die gerade gesehene Serie vorrangig geprüft. Die nächste ausgestrahlte, ungesehene Folge erscheint in derselben Liste unter „Serien fortsetzen“ oder im „Serien-Radar“. Einmal „Zurück“ führt zu „Mein xVAULT“. Eine manuell gestartete Prüfung auf deutsche Quellen meldet ihr Ergebnis per kurzer Benachrichtigung.
+
+- „Mein xVAULT“ trennt angefangene Filme von Serien. Unterbrochene Folgen behalten ihre Position. Ein indizierter Verlauf überspringt gesehene Folgen, blendet aufgeholte Serien aus und beschleunigt den Listenaufbau. Vorhandene Poster werden aus dem Cache geladen.
+
+- „Deutsch zuerst (MULTI und Englisch anzeigen)“ sortiert Treffer nach DE, MULTI, EN und optional unbekannter Sprache. Das Trefferlimit berücksichtigt je einen verfügbaren MULTI- und EN-Treffer. Autoplay verwendet dabei DE und MULTI, englische Treffer sind manuell auswählbar. AniWorld behält GER-SUB und ENG-SUB getrennt für Quellenliste und gezieltes Autoplay.
+
+- Wiedergabe und Quellenwahl: xVAULT liest das überarbeitete VOE-Playerformat und prüft MP4- oder HLS-Streams. Dialog und Verzeichnis bleiben bei der manuell gewählten Quelle. Kodi 22 zeigt Quellen auch bei unbekannter Audio-Kanalzahl an.
+
+- Der Release übernimmt die weiteren Verbesserungen aus Nightly 2026.12.16.2 seit Release 2026.12.07.1. Dazu gehören die schnellere Quellensuche, begrenzte Anbieterprüfungen, schrittweiser LiveTV-EPG, robusterer Geräteabgleich, Download-Prüfungen und Korrekturen an der Updatevorbereitung. Der unabhängige Nightly-Kanal bleibt bei 2026.12.16.2.
+
+- Die Korrektur für die Serienliste wurde mit isolierten Folgenmetadaten und einem lokalen Testvideo in Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 geprüft. Die Hintergrundprüfung blieb ohne Ladebildschirm. Die nächste Folge und der Rücksprung zu „Mein xVAULT“ wurden nach natürlichem Wiedergabeende bestätigt.
 
 #### Nightly 2026.12.16.2
 

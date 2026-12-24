@@ -56,13 +56,13 @@ def probe(meta, budget=12):
 
 def main(identifier):
     import xbmcgui
-    from resources.lib import personal
+    from resources.lib import control, personal
     try:
         value = personal.cached().get(str(identifier))
         if value and value.get('episode'):
             status = probe(value['meta'], 20)
             if personal.save_source_status(identifier, value, status):
-                personal.refresh_visible_series()
+                control.infoDialog(status)
     finally:
         xbmcgui.Window(10000).clearProperty('xvault.radar.sources')
 

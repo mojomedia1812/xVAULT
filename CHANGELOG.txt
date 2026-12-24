@@ -1,3 +1,13 @@
+xVAULT 2026.12.24.1 (Release)
+
+- „Serien fortsetzen“ bleibt während der Hintergrundprüfung bedienbar. Regelmäßige Prüfungen speichern ihre Ergebnisse im Cache, ohne die offene Liste neu zu laden. Beim nächsten Öffnen ist der neue Stand sichtbar.
+- Nach dem Folgenende wird die gerade gesehene Serie vorrangig geprüft. Die nächste ausgestrahlte, ungesehene Folge erscheint in derselben Liste unter „Serien fortsetzen“ oder im „Serien-Radar“. Einmal „Zurück“ führt zu „Mein xVAULT“. Eine manuell gestartete Prüfung auf deutsche Quellen meldet ihr Ergebnis per kurzer Benachrichtigung.
+- „Mein xVAULT“ trennt angefangene Filme von Serien. Unterbrochene Folgen behalten ihre Position. Ein indizierter Verlauf überspringt gesehene Folgen, blendet aufgeholte Serien aus und beschleunigt den Listenaufbau. Vorhandene Poster werden aus dem Cache geladen.
+- „Deutsch zuerst (MULTI und Englisch anzeigen)“ sortiert Treffer nach DE, MULTI, EN und optional unbekannter Sprache. Das Trefferlimit berücksichtigt je einen verfügbaren MULTI- und EN-Treffer. Autoplay verwendet dabei DE und MULTI, englische Treffer sind manuell auswählbar. AniWorld behält GER-SUB und ENG-SUB getrennt für Quellenliste und gezieltes Autoplay.
+- Wiedergabe und Quellenwahl: xVAULT liest das überarbeitete VOE-Playerformat und prüft MP4- oder HLS-Streams. Dialog und Verzeichnis bleiben bei der manuell gewählten Quelle. Kodi 22 zeigt Quellen auch bei unbekannter Audio-Kanalzahl an.
+- Der Release übernimmt die weiteren Verbesserungen aus Nightly 2026.12.16.2 seit Release 2026.12.07.1. Dazu gehören die schnellere Quellensuche, begrenzte Anbieterprüfungen, schrittweiser LiveTV-EPG, robusterer Geräteabgleich, Download-Prüfungen und Korrekturen an der Updatevorbereitung. Der unabhängige Nightly-Kanal bleibt bei 2026.12.16.2.
+- Die Korrektur für die Serienliste wurde mit isolierten Folgenmetadaten und einem lokalen Testvideo in Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 geprüft. Die Hintergrundprüfung blieb ohne Ladebildschirm. Die nächste Folge und der Rücksprung zu „Mein xVAULT“ wurden nach natürlichem Wiedergabeende bestätigt.
+
 xVAULT 2026.12.16.2 (Nightly)
 
 - Nach Ende einer Folge aus „Serien-Radar“ oder „Serien fortsetzen“ kehrt xVAULT zur selben Liste zurück. Dort erscheint die nächste ausgestrahlte, ungesehene Folge. Einmal „Zurück“ führt zu „Mein xVAULT“.

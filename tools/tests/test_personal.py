@@ -180,6 +180,34 @@ class PersonalTests(unittest.TestCase):
         self.assertNotIn('source_checked', self.module.cached()['123'])
         self.control.execute.assert_called_once_with('Container.Refresh')
 
+    def test_background_series_checks_update_cache_without_reloading_the_open_list(self):
+        _, episode = self.continuation_fixture()
+        last = dict(episode, completed=True)
+        other = dict(last, title='Andere Serie', extra={'tmdb_id': '789'})
+        next_episode = {'season_number': 2, 'episode_number': 4}
+        monitor = types.SimpleNamespace(waitForAbort=Mock(side_effect=[False, False, False, True]),
+                                        abortRequested=lambda: False)
+        xbmc = types.SimpleNamespace(Monitor=lambda: monitor, Player=lambda: types.SimpleNamespace(isPlayingVideo=lambda: False),
+                                     log=Mock(), LOGWARNING=2)
+        self.control.getSetting = lambda key, default: default
+        self.control.addonId = 'plugin.video.xvault'
+        self.control.getInfoLabel = lambda _: self.module.url('personalNext')
+        self.control.condVisibility = lambda _: False
+        with patch.dict(sys.modules, dict(self.modules, xbmc=xbmc)), \
+                patch('resources.lib.update_maintenance.requested', return_value=False), \
+                patch.object(self.module.time, 'monotonic', side_effect=[0, 0, 0, 31, 31, 32]), \
+                patch.object(self.module, 'progress_items', return_value=[last, other]), \
+                patch.object(self.module, 'refresh_one', side_effect=[
+                    {'episode': next_episode, 'meta': self.module.item_meta(last)}, TimeoutError,
+                ]) as refresh:
+            self.module.request_refresh()
+            self.module.worker()
+        self.assertEqual(refresh.call_count, 2)
+        cache = self.module.cached()
+        self.assertEqual(cache['123']['episode'], next_episode)
+        self.assertEqual(cache['789']['error'], 'TimeoutError')
+        self.control.execute.assert_not_called()
+
     def test_source_result_cannot_replace_a_new_episode(self):
         self.module.save_cache('123', {'episode': {'episode_number': 3}}, from_history=True, checked=1)
         old = self.module.cached()['123']

@@ -448,18 +448,29 @@ def worker():
                 watched = () if needs_identity else _watched_episodes(episode_history, meta)
                 cache_matches = needs_identity or _cache_matches(old, marker, watched)
                 if request != 'force' and time.time() - old.get('checked', 0) < CACHE_TTL and cache_matches:
+                    if identifier == priority and not needs_identity and not old.get('error'):
+                        refresh_pending = True
+                        break
                     continue
                 try:
                     value = {'identity': resolve_series_identity(meta)} if needs_identity else refresh_one(meta, last, watched)
                     value['last'] = marker
                     # cache also supports recently watched, non-subscribed shows
                     save_cache(identifier, value, from_history=last is not None)
+                    if identifier == priority:
+                        if needs_identity:
+                            resolved = value['identity'].get('tmdb_id')
+                            if resolved and not win.getProperty(PRIORITY_PROPERTY):
+                                win.setProperty(PRIORITY_PROPERTY, resolved)
+                        else:
+                            # Kodi reloads the directory with a busy dialog.
+                            # Only the result of the just-finished episode warrants that reload.
+                            refresh_pending = True
                 except Exception as exc:
                     xbmc.log('xVAULT radar: ' + type(exc).__name__, xbmc.LOGWARNING)
                     failed = dict(old if cache_matches else {}, last=marker, error=type(exc).__name__)
                     failed['meta'] = failed.get('meta') or meta
                     save_cache(identifier, failed, from_history=last is not None, checked=time.time() - CACHE_TTL + 300)
-                refresh_pending = True
                 # One bounded show per tick prevents long startup/network bursts.
                 break
             else:
@@ -647,7 +658,8 @@ def show(action):
     xbmcplugin.setPluginCategory(int(sys.argv[1]), 'Mein xVAULT / ' + {'seriesRadar': 'Serien-Radar', 'personalNext': 'Serien fortsetzen', 'personalContinue': 'Filme fortsetzen'}[action])
     xbmcplugin.addSortMethod(int(sys.argv[1]), xbmcplugin.SORT_METHOD_UNSORTED)
     xbmcplugin.endOfDirectory(int(sys.argv[1]), cacheToDisc=False)
-    request_refresh()
+    if action in SERIES_SECTIONS:
+        request_refresh()
 
 
 def play(meta, section='', select=None):
