@@ -151,6 +151,11 @@ class VisualisationDependenciesTests(unittest.TestCase):
 
     def test_all_visualizers_are_declared_and_selected_for_kodi_bootstrap(self):
         self.native.getInfoLabel.return_value = '22.0-RC1'
+        # Native visuals exist only for some Kodi platforms. Assume a supported
+        # platform so the selection logic is tested independently of the host OS.
+        supported = patch.dict(self.module.__dict__, {'native_visuals_supported': lambda: True})
+        supported.start()
+        self.addCleanup(supported.stop)
         import xml.etree.ElementTree as ET
         imports = {n.get('addon') for n in ET.parse(ROOT / 'addon.xml').findall('./requires/import')}
         for addon in IDS:
@@ -161,6 +166,10 @@ class VisualisationDependenciesTests(unittest.TestCase):
         for addon in ('visualization.shadertoy', 'visualization.spectrum', 'visualization.waveform'):
             self.assertNotIn(addon, imports)
             self.assertFalse(self.module._should_install(addon, optional=True))
+
+    def test_unsupported_platform_never_auto_installs_its_native_visualizer(self):
+        with patch.dict(self.module.__dict__, {'native_visuals_supported': lambda: False}):
+            self.assertFalse(self.module._should_install(IDS[0], optional=True))
 
     def test_disabled_radio_never_auto_installs_its_native_visualizer(self):
         self.native.getInfoLabel.return_value = '22.0-RC1'
@@ -190,15 +199,20 @@ class VisualisationDependenciesTests(unittest.TestCase):
         self.native.executebuiltin.assert_not_called()
 
     def test_native_visuals_do_not_attempt_incompatible_binary_installation(self):
-        with patch.object(self.module.sys, 'platform', 'win32'), patch.object(self.module.struct, 'calcsize', return_value=8):
-            self.native.getInfoLabel.return_value = '22.0-RC1'
-            self.assertTrue(self.module._should_install(IDS[0], True))
-            self.native.getInfoLabel.return_value = '21.3'
-            self.assertFalse(self.module._should_install(IDS[0], True))
-        with patch.object(self.module.sys, 'platform', 'linux'):
-            self.assertFalse(self.module._should_install(IDS[0], True))
-        with patch.object(self.module.struct, 'calcsize', return_value=4):
-            self.assertFalse(self.module.native_visuals_supported())
+        self.native.getCondVisibility.return_value = False
+        cases = (
+            ('win32', 8, '22.0-RC1', True),
+            ('win32', 8, '21.3', False),
+            ('linux', 8, '22.0-RC1', False),
+            ('win32', 4, '22.0-RC1', False),
+        )
+        with patch('resources.lib.native_visuals.platform.machine', return_value='x86_64'):
+            for platform_name, pointer_size, kodi_version, expected in cases:
+                with self.subTest(platform=platform_name, pointer_size=pointer_size, kodi=kodi_version), \
+                        patch.object(self.module.sys, 'platform', platform_name), \
+                        patch.object(self.module.struct, 'calcsize', return_value=pointer_size):
+                    self.native.getInfoLabel.return_value = kodi_version
+                    self.assertEqual(self.module._should_install(IDS[0], optional=True), expected)
 
 
 if __name__ == '__main__':
