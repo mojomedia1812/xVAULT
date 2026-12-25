@@ -199,15 +199,20 @@ class VisualisationDependenciesTests(unittest.TestCase):
         self.native.executebuiltin.assert_not_called()
 
     def test_native_visuals_do_not_attempt_incompatible_binary_installation(self):
-        with patch.object(self.module.sys, 'platform', 'win32'), patch.object(self.module.struct, 'calcsize', return_value=8):
-            self.native.getInfoLabel.return_value = '22.0-RC1'
-            self.assertTrue(self.module._should_install(IDS[0], True))
-            self.native.getInfoLabel.return_value = '21.3'
-            self.assertFalse(self.module._should_install(IDS[0], True))
-        with patch.object(self.module.sys, 'platform', 'linux'):
-            self.assertFalse(self.module._should_install(IDS[0], True))
-        with patch.object(self.module.struct, 'calcsize', return_value=4):
-            self.assertFalse(self.module.native_visuals_supported())
+        self.native.getCondVisibility.return_value = False
+        cases = (
+            ('win32', 8, '22.0-RC1', True),
+            ('win32', 8, '21.3', False),
+            ('linux', 8, '22.0-RC1', False),
+            ('win32', 4, '22.0-RC1', False),
+        )
+        with patch('resources.lib.native_visuals.platform.machine', return_value='x86_64'):
+            for platform_name, pointer_size, kodi_version, expected in cases:
+                with self.subTest(platform=platform_name, pointer_size=pointer_size, kodi=kodi_version), \
+                        patch.object(self.module.sys, 'platform', platform_name), \
+                        patch.object(self.module.struct, 'calcsize', return_value=pointer_size):
+                    self.native.getInfoLabel.return_value = kodi_version
+                    self.assertEqual(self.module._should_install(IDS[0], optional=True), expected)
 
 
 if __name__ == '__main__':
