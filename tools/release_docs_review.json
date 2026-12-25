@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.24.2",
+  "version": "2026.12.26.2",
   "channel": "nightly",
-  "reviewed_at": "2026-12-24T19:14:18.825340+00:00",
-  "note": "Nightly 2026.12.24.2 setzt denselben geprüften Programmstand wie Release 2026.12.24.1 in den Nightly-Kanal. README, Page und Handbuch beschreiben die Ladebildschirmkorrektur, Cache-Aktualisierung, Folgevorschlag und Testumfang unter Kodi 22 RC1 und Fire TV Kodi 21.3. Historischer Handbuchstand erhalten; stabile Installationsschritte, Download und Prüfsumme geprüft.",
+  "reviewed_at": "2026-12-25T23:41:59.884218+00:00",
+  "note": "Nightly 2026.12.26.2 übernimmt den portablen Visualisierungstest aus PR #12. Der Abgleich mit dem vorherigen Nightly-Commit bestätigt nur Testcode neben Versions- und Dokuangaben. README und Page beschreiben den Entwicklungsstand und die simulierten Prüfungen. Die Menüs, Einstellungen und unterstützten Kodi-Plattformen entsprechen der vorigen Nightly. Handbuchstand, historische Hinweise und die stabilen Installationsangaben wurden geprüft.",
   "fingerprints": {
-    "source_sha256": "2e5798d55e82f4669d1191ea99a446a20cb91517a00f93217afde72140fd22db",
-    "documentation_sha256": "605f082143c35f827962ca14be5ba8aa157ca94c2e23c148a102bd92e7262d1b"
+    "source_sha256": "4c861e164146c3badf95a5f995cea736647df50c8ea7b67f954b5f62277dc2d0",
+    "documentation_sha256": "c9a5e6b2f55a6c7e61c49fd9d85b7bac540fc462188674261184779bd188f2c4"
   }
 }

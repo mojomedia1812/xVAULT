@@ -1,3 +1,9 @@
+xVAULT 2026.12.26.2 (Nightly)
+
+- Der automatisierte Test zur Auswahl der nativen Radio-Visualisierung gibt Betriebssystem, Prozessorarchitektur, Zeigergröße und Kodi-Version explizit vor. Damit kann er auch auf ARM64 zuverlässig ausgeführt werden.
+- Die Änderung aus Pull Request #12 betrifft die Entwicklungs- und Testumgebung. Die Bedienung in Kodi entspricht Nightly 2026.12.24.2.
+- Die relevanten Tests bestanden unter Windows sowie mit simulierter Linux-x86-64- und ARM64-Plattform.
+
 xVAULT 2026.12.24.2 (Nightly)
 
 - „Serien fortsetzen“ und der Serien-Radar bleiben während der regelmäßigen Hintergrundprüfung bedienbar. Die Prüfung speichert ihre Ergebnisse im Cache. Beim nächsten Öffnen zeigt die Liste den neuen Stand.
