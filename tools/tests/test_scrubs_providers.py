@@ -73,7 +73,8 @@ class CacheTests(unittest.TestCase):
                  '_filterTemporarilyBlockedProviders', '_markProviderTemporarilyBlocked'}
         cls = definitions('resources/lib/sources.py', cls='sources', names=names, control=control,
             log_utils=Mock(), os=os, time=time, json=json, urlparse=urlparse,
-            SOURCE_CACHE_TTL=1800, SOURCE_CACHE_STALE_TTL=21600, SOURCE_CACHE_LIMIT=60, SERIES_CACHE_LIMIT=200)['sources']
+            SOURCE_CACHE_TTL=1800, SOURCE_CACHE_STALE_TTL=21600, SOURCE_CACHE_LIMIT=60,
+            SOURCE_RESULT_LIMIT=100, SERIES_CACHE_LIMIT=200)['sources']
         self.p = cls()
         self.p.sourceCacheProperty = 'qa'
         self.row = {'provider': 'movie2k', 'url': 'https://host/valid'}

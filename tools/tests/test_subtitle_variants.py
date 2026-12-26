@@ -17,7 +17,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import urlparse, parse_qsl, urlencode
 import xml.etree.ElementTree as ET
 
-from resources.lib import movie_identity
+from resources.lib import movie_identity, source_quality
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,7 +32,7 @@ def load_sources(settings, folder):
              '_resolveAutoplayCandidates', '_autoplayPrefetchWindow', 'errorForSources',
              '_sourceCacheKey', '_sourceCacheFile', '_readSourceCache', '_writeSourceCache',
              '_readSourceCachePayload', '_writeSourceCachePayload', '_normalizeSourceCachePayload',
-             '_hasVolatileSourceUrls', 'sourcesFilter', '_limitWithLanguageAlternatives',
+             '_hasVolatileSourceUrls', '_filterSourceResults', 'sourcesFilter', '_limitWithLanguageAlternatives',
              '_applyHosterExclusions'}
     cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names]
     props = {}
@@ -43,11 +43,12 @@ def load_sources(settings, folder):
         infoDialog=Mock(), progressDialog=Mock(), progressDialogBG=Mock())
     control.progressDialog.iscanceled.return_value = False
     control.progressDialogBG.iscanceled.return_value = False
-    scope = dict(re=re, random=random, movie_identity=movie_identity, json=json, os=os, time=time, hashlib=hashlib, urlparse=urlparse,
+    scope = dict(re=re, random=random, movie_identity=movie_identity, source_quality=source_quality,
+        json=json, os=os, time=time, hashlib=hashlib, urlparse=urlparse,
         parse_qsl=parse_qsl, urlencode=urlencode, control=control, log_utils=Mock(),
         hoster_compat=types.SimpleNamespace(is_supported_host=lambda _: False),
         py2_decode=lambda v: v, SOURCE_CACHE_TTL=1800, SOURCE_CACHE_STALE_TTL=21600,
-        SOURCE_CACHE_LIMIT=60, SERIES_CACHE_LIMIT=200, SOURCE_RESOLVE_TIMEOUT=30,
+        SOURCE_CACHE_LIMIT=60, SOURCE_RESULT_LIMIT=100, SERIES_CACHE_LIMIT=200, SOURCE_RESOLVE_TIMEOUT=30,
         AUTOPLAY_PREFETCH_LIMIT=5, HOSTER_ERROR_TTL=300)
     exec(compile(ast.Module(body=[cls], type_ignores=[]), 'sources.py', 'exec'), scope)
     q = scope['sources']()

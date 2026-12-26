@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.26.2` (`plugin.video.xvault-2026.12.26.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.26.3` (`plugin.video.xvault-2026.12.26.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.26.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.26.3.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -128,6 +128,7 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 - Serienwiedergaben starten auch dann stabil, wenn Metadaten aus Favoriten, alten Listen oder Android/Kodi-Varianten nur `imdb_id` statt `imdbnumber` liefern; Startfehler werden im Kodi-Log klarer protokolliert.
 - Autoplay und manuelle Streamauswahl begrenzen hängende Resolver- und Player-Starts per Timeout; bei Autoplay probiert xVAULT danach weitere gefundene Quellen und beendet die Wiedergabeüberwachung auch ohne Kodi-Stop-Callback sauber.
 - Die Standard-Aktion `Dialog`, `Verzeichnis` oder `Autoplay` wird beim Start von Filmen und Folgen frisch aus Kodis aktuellem Add-on-Setting gelesen; die Profil-Datei dient als Rückfall. Alte Favoriten oder externe Aufrufe frieren die Auswahl nicht mehr auf einen früheren Wert ein.
+- **Ab Nightly 2026.12.26.3:** Unter **Suche & Quellen > Qualität & Trefferliste > Auflösungen gezielt auswählen** lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Das gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die bisherige Einstellung **Höchste Qualität**. Die Auswahl nutzt die vorhandenen Qualitätsangaben der Quellen und startet keine zusätzlichen Hosterabfragen. `HD` allein zählt in der Mehrfachauswahl als unbekannt. Blendet der Filter alle verfügbaren Quellen aus, öffnet **Alle Qualitäten für diese Suche anzeigen** einmalig die manuelle Auswahl aus denselben Suchtreffern. Sprach- und Hosterfilter bleiben dabei wirksam.
 - Die Standard-Aktion wird über einen xVAULT-eigenen Auswahl-Dialog gespeichert und migriert alte `hosts.mode.v2`-/`hosts.mode`-/`default.action`-Werte automatisch, damit Kodi-Defaultwerte die Auswahl nicht mehr auf Autoplay zurücksetzen.
 - Die Standard-Aktion `Verzeichnis` liefert Quellenlisten auch aus Favoriten, RPC- und externen Aufrufen wieder als Kodi-Verzeichnis, statt ungewollt in den Dialog zurückzufallen.
 - Bei einer frischen Erstinstallation startet xVAULT mit Streamsprache Deutsch und Standard-Aktion Autoplay; bestehende Profile und Updates behalten ihre gewählten Einstellungen.
@@ -237,6 +238,16 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.26.3
+
+- Unter „Suche & Quellen → Qualität & Trefferliste → Auflösungen gezielt auswählen“ lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Der Filter gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die gespeicherte Obergrenze „Höchste Qualität“.
+
+- Wenn die Auflösungsauswahl alle sonst verfügbaren Treffer ausblendet, öffnet „Alle Qualitäten für diese Suche anzeigen“ einmalig die manuelle Quellenwahl aus denselben Suchtreffern. Die Sprach- und Hosterfilter bleiben dabei aktiv.
+
+- Die Auswahl nutzt vorhandene Qualitätsangaben vor dem Trefferlimit. Allgemeines „HD“ zählt in der Mehrfachauswahl als unbekannt. Geänderte Häkchen werden auf die bereits zwischengespeicherten Suchtreffer angewendet.
+
+- Im isolierten Windows-Kodi 22 RC1 wurden die Quellenliste, die Cache-Wiederverwendung, die manuelle Freigabe und der Wiedergabestart bei Autoplay mit kontrollierten lokalen Quellen geprüft.
 
 #### Nightly 2026.12.26.2
 

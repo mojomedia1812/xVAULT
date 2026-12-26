@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.26.2",
+  "version": "2026.12.26.3",
   "channel": "nightly",
-  "reviewed_at": "2026-12-25T23:41:59.884218+00:00",
-  "note": "Nightly 2026.12.26.2 übernimmt den portablen Visualisierungstest aus PR #12. Der Abgleich mit dem vorherigen Nightly-Commit bestätigt nur Testcode neben Versions- und Dokuangaben. README und Page beschreiben den Entwicklungsstand und die simulierten Prüfungen. Die Menüs, Einstellungen und unterstützten Kodi-Plattformen entsprechen der vorigen Nightly. Handbuchstand, historische Hinweise und die stabilen Installationsangaben wurden geprüft.",
+  "reviewed_at": "2026-12-26T12:39:52.652199+00:00",
+  "note": "Nightly 2026.12.26.3: Auflösungswahl für Filme und Folgen, Aktivierung und sechs native Häkchen gegen settings.xml geprüft. Dialog, Verzeichnis, Autoplay, Ausnahmedialog, Cache und Abgrenzung des HD-Labels gegen sources.py abgeglichen. Die Nennung der Windows-Kodi-Prüfung mit kontrollierten lokalen Quellen entspricht dem Testbericht. README, Page und Handbuch kennzeichnen die Funktion als Nightly, bewahren die Versionshistorie und die stabile Installationsanleitung.",
   "fingerprints": {
-    "source_sha256": "4c861e164146c3badf95a5f995cea736647df50c8ea7b67f954b5f62277dc2d0",
-    "documentation_sha256": "c9a5e6b2f55a6c7e61c49fd9d85b7bac540fc462188674261184779bd188f2c4"
+    "source_sha256": "7617149901f1ff54a0bf68d149b30236b56c44637ca7ef14ec8b5cd8816b3037",
+    "documentation_sha256": "4805ab9fc84b39e9de278a344d108de050e318e0ae015fd5c7be6043b76ea01e"
   }
 }

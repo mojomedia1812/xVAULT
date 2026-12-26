@@ -27,7 +27,7 @@ class EpisodeCacheTests(unittest.TestCase):
                 window=types.SimpleNamespace(getProperty=lambda k:props.get(k,''),setProperty=props.__setitem__))
             scope=dict(control=control,log_utils=Mock(),os=os,time=time,json=json,hashlib=hashlib,urlparse=urlparse,
                        py2_decode=lambda v:v,SOURCE_CACHE_TTL=1800,SOURCE_CACHE_STALE_TTL=21600,
-                       SOURCE_CACHE_LIMIT=60,SERIES_CACHE_LIMIT=200)
+                       SOURCE_CACHE_LIMIT=60,SOURCE_RESULT_LIMIT=100,SERIES_CACHE_LIMIT=200)
             exec(compile(ast.Module(body=[cls],type_ignores=[]),'sources.py','exec'),scope)
             p=scope['sources']();p.sourceCacheProperty='qa.cache';p.mediatype='tvshow';p.aliases=[]
             args=['Daryl Dixon',2023,'tt13062500',2,6,'Daryl Dixon','','Au Revoir Les Enfants','2024-11-03',[]]

@@ -49,7 +49,14 @@
         <setting id="hosts.sort.provider" type="bool" label="Quellen nach Anbieter sortieren" default="true" />
         <setting id="hosts.refresh" type="text" label="Quellenstatus aktualisieren (intern)" default="" visible="true" />
         <setting type="lsep" label="Qualität &amp; Trefferliste" />
-        <setting id="hosts.quality" type="enum" label="Höchste Qualität" values="4K|1440p|1080p|720p|480p" default="0" />
+        <setting id="hosts.quality.custom" type="bool" label="Auflösungen gezielt auswählen" default="false" />
+        <setting id="hosts.quality" type="enum" label="Höchste Qualität" values="4K|1440p|1080p|720p|480p" default="0" visible="eq(-1,false)" />
+        <setting id="hosts.quality.4k" type="bool" label="4K" default="true" visible="eq(-2,true)" />
+        <setting id="hosts.quality.1440p" type="bool" label="1440p" default="true" visible="eq(-3,true)" />
+        <setting id="hosts.quality.1080p" type="bool" label="1080p" default="true" visible="eq(-4,true)" />
+        <setting id="hosts.quality.720p" type="bool" label="720p" default="true" visible="eq(-5,true)" />
+        <setting id="hosts.quality.sd" type="bool" label="SD" default="true" visible="eq(-6,true)" />
+        <setting id="hosts.quality.unknown" type="bool" label="Auflösung unbekannt" default="true" visible="eq(-7,true)" />
         <setting id="hosts.limit" type="bool" label="Trefferliste begrenzen" default="false" />
         <setting id="hosts.limit.num" type="slider" label="Maximale Trefferanzahl" default="15" range="5,50" option="int" visible="eq(-1,true)" />
         <setting id="hosts.filter" type="text" label="Hoster ausschließen (Komma-Liste)" default="" />

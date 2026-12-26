@@ -12,7 +12,7 @@ import xbmc
 from html import unescape as html_unescape
 from urllib.parse import urlencode, urlparse
 from resources.lib import log_utils, utils, control, playback_settings, hoster_compat, movie_identity
-from resources.lib import provider_scope
+from resources.lib import provider_scope, source_quality
 from resources.lib.control import py2_decode, py2_encode, quote_plus, parse_qsl
 # from functools import reduce
 from resources.lib.control import getKodiVersion
@@ -22,6 +22,7 @@ if int(getKodiVersion()) >= 20: from infotagger.listitem import ListItemInfoTag
 SOURCE_CACHE_TTL = 30 * 60
 SOURCE_CACHE_STALE_TTL = 6 * 60 * 60
 SOURCE_CACHE_LIMIT = 60
+SOURCE_RESULT_LIMIT = 100
 SOURCE_CONTEXT_TTL = 6 * 60 * 60
 SOURCE_CONTEXT_LIMIT = 80
 SERIES_CACHE_LIMIT = 200
@@ -262,6 +263,18 @@ class sources:
             self.last_source_error = 'no_sources'
             self._telemetryEvent('source_collection_started', 'sources', self._sourceTelemetryPayload())
             items = self.getSources(title, year, imdb, season, episode, originaltitle, premiered, episode_title=episode_title, episode_premiered=episode_premiered)
+            if not items and getattr(self, '_quality_fallback', None):
+                choice = control.selectDialog(
+                    ['Alle Qualitäten für diese Suche anzeigen', 'Abbrechen'],
+                    'Keine Treffer in den gewählten Auflösungen'
+                )
+                if choice != 0:
+                    if personal_folder:
+                        control.endofdirectory(int(sys.argv[1]), succeeded=False, cacheToDisc=False)
+                    return
+                items = self._quality_fallback
+                if select == '2':
+                    select = '0'
             if select == '2' and items:
                 is_movie = getattr(self, 'mediatype', None) == 'movie'
                 autoplay_items = [item for item in items if item.get('identity_status') == 'verified'] if is_movie else items
@@ -475,16 +488,10 @@ class sources:
                 meta.pop('tmdb_id', None)
 
                 ## Quality Video Stream from source.append quality - items[i]['quality']
-                video_streaminfo ={}
-                if "4k" in items[i]['quality'].lower():
-                    video_streaminfo.update({'width': 3840, 'height': 2160})
-                elif "1080p" in items[i]['quality'].lower():
-                    video_streaminfo.update({'width': 1920, 'height': 1080})
-                elif "hd" in items[i]['quality'].lower() or "720p" in items[i]['quality'].lower():
-                    video_streaminfo.update({'width': 1280,'height': 720})
-                else:
-                    # video_streaminfo.update({"width": 720, "height": 576})
-                    video_streaminfo.update({})
+                resolution = source_quality.bucket(items[i].get('quality'))
+                dimensions = {'4K': (3840, 2160), '1440p': (2560, 1440),
+                              '1080p': (1920, 1080), '720p': (1280, 720)}.get(resolution)
+                video_streaminfo = dict(zip(('width', 'height'), dimensions)) if dimensions else {}
 
                 ## Codec for Video Stream from extra info - items[i]['info']
                 if 'hevc' in items[i]['label'].lower():
@@ -708,6 +715,7 @@ class sources:
     def getSources(self, title, year, imdb, season, episode, originaltitle, premiered, quality='HD', timeout=30, episode_title=None, episode_premiered=None, force_refresh=False, quiet=False):
 #TODO
         self.sources = []
+        quality = source_quality.selection(control.getSetting)
         self._missing_providers = set()
         self._provider_media = dict(mediatype=getattr(self, 'mediatype', None), season=season, episode=episode)
         sourceDict = [(name, call) for name, call in self.sourceDict if provider_scope.allowed(name, **self._provider_media)]
@@ -722,17 +730,19 @@ class sources:
         if cached and not force_refresh:
             self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'),
                                                           self._filterTemporarilyBlockedHosters(cached))
-            if not self.sources:
-                # All cached uploads failed or were rejected. Search again so a
-                # stale single-host result cannot hide newly available alternatives.
-                log_utils.log('Quellen-Cache ohne nutzbare Treffer; neue Suche gestartet', log_utils.LOGINFO)
-            elif stale:
-                log_utils.log('Quellen-Cache verwendet (stale): %s Treffer' % len(self.sources), log_utils.LOGINFO)
-                self._scheduleSourceCacheRefresh(cache_key, title, year, imdb, season, episode, originaltitle, premiered, episode_title, episode_premiered)
-            else:
-                log_utils.log('Quellen-Cache verwendet: %s Treffer' % len(self.sources), log_utils.LOGINFO)
             if self.sources:
-                return self.sources
+                lost_sources = len(self.sources) < len(cached)
+                results = self._filterSourceResults(quality)
+                if results or self._quality_fallback or not lost_sources:
+                    log_utils.log('Quellen-Cache verwendet%s: %s Treffer' %
+                                  (' (stale)' if stale else '', len(results)), log_utils.LOGINFO)
+                    if stale:
+                        self._scheduleSourceCacheRefresh(cache_key, title, year, imdb, season, episode,
+                                                         originaltitle, premiered, episode_title, episode_premiered)
+                    return results
+            # A recently blocked or rejected upload must not hide new alternatives.
+            log_utils.log('Quellen-Cache ohne nutzbare Treffer; neue Suche gestartet', log_utils.LOGINFO)
+            self.sources = []
 
         self.hostDict = self._getHostDict()
         if not quiet:
@@ -762,7 +772,6 @@ class sources:
         except (TypeError, ValueError):
             pass
         timeout = max(1, timeout)
-        quality = control.getSetting('hosts.quality') or '0'
         self._ensureExecutor()
         futures = {}
         pending = set()
@@ -823,27 +832,25 @@ class sources:
             if progressDialog:
                 progressDialog.close()
 
-        self.sourcesFilter()
+        # Cache the candidates before quality selection and the result limit.
+        # A new selection can then use the same search results.
+        random.shuffle(self.sources)
         self._writeSourceCache(cache_key, self.sources)
-        self._updateSeriesCache(series_key, season, episode, self.sources, cache_key)
-        return self.sources
+        results = self._filterSourceResults(quality)
+        self._updateSeriesCache(series_key, season, episode, results or self._quality_fallback, cache_key)
+        return results
 
     def _showSearchProgress(self, dialog, quality, started, timeout, pending):
-        counts = dict.fromkeys(('4K', '1440p', '1080p', '720p', 'SD'), 0)
+        custom, allowed = quality
+        counts = dict.fromkeys(allowed, 0)
         for item in self.sources:
-            resolution = item['quality']
-            bucket = '720p' if resolution == 'HD' else resolution if resolution in counts else 'SD'
-            counts[bucket] += 1
+            resolution = source_quality.bucket(item.get('quality'), legacy=not custom)
+            if resolution in counts:
+                counts[resolution] += 1
 
-        visible = []
-        if quality == '0':
-            visible.append(('4K', counts['4K']))
-        if quality in ('0', '1', '2'):
-            visible.append(('1080p', counts['1080p'] + (counts['1440p'] if quality != '2' else 0)))
-        if quality in ('0', '1', '2', '3'):
-            visible.append(('720p', counts['720p']))
-        visible.append(('SD', counts['SD']))
-        visible.append(('Total', sum(count for _, count in visible)))
+        visible = [('Unbekannt' if resolution == 'unknown' else resolution, count)
+                   for resolution, count in counts.items()]
+        visible.append(('Total', sum(counts.values())))
         counts_label = ' | '.join('%s: [COLOR %s][B]%d[/B][/COLOR]' %
                                   (label, 'lime' if count else 'red', count) for label, count in visible)
         if pending:
@@ -870,7 +877,6 @@ class sources:
         settings = {}
         for setting in [
             'hosts.filter',
-            'hosts.quality',
             'hosts.language',
             'hosts.language.mode',
             'hosts.language.unknown',
@@ -883,7 +889,7 @@ class sources:
             settings[setting] = control.getSetting(setting)
 
         key = {
-            'version': 11,
+            'version': 12,
             'addon': control.addonVersion,
             'mediatype': getattr(self, 'mediatype', None),
             'title': py2_decode(title),
@@ -981,6 +987,10 @@ class sources:
                     if not items:
                         return
                     log_utils.log('Nur stabile Quellen zwischengespeichert; kurzlebige Redirects ausgelassen', log_utils.LOGINFO)
+                # Preserve all qualities per cached title, with the old overall row budget.
+                row_limit = SOURCE_CACHE_LIMIT * SOURCE_RESULT_LIMIT
+                if len(items) > row_limit:
+                    return
                 payload = self._readSourceCachePayload()
                 entries = payload.get('entries')
                 if not isinstance(entries, dict):
@@ -1002,9 +1012,12 @@ class sources:
                 for key, entry in list(entries.items()):
                     if now - int(entry.get('timestamp', 0)) > SOURCE_CACHE_STALE_TTL:
                         entries.pop(key, None)
-                while len(entries) > SOURCE_CACHE_LIMIT:
-                    oldest = sorted(entries.items(), key=lambda item: int(item[1].get('timestamp', 0)))[0][0]
-                    entries.pop(oldest, None)
+                rows = sum(len(entry['items']) for entry in entries.values())
+                for key, entry in sorted(entries.items(), key=lambda item: (int(item[1]['timestamp']), item[0] == cache_key)):
+                    if len(entries) <= SOURCE_CACHE_LIMIT and rows <= row_limit:
+                        break
+                    rows -= len(entry['items'])
+                    entries.pop(key)
                 payload['version'] = 2
                 payload['entries'] = entries
                 self._writeSourceCachePayload(payload)
@@ -1073,7 +1086,7 @@ class sources:
         now = int(time.time())
         for key, entry in list(entries.items()):
             try:
-                if now - int(entry.get('timestamp', 0)) > SOURCE_CACHE_STALE_TTL:
+                if not isinstance(entry.get('items'), list) or now - int(entry.get('timestamp', 0)) > SOURCE_CACHE_STALE_TTL:
                     entries.pop(key, None)
             except:
                 entries.pop(key, None)
@@ -1711,29 +1724,27 @@ class sources:
         return [self.sources[index] for index in sorted(selected)]
 
 
-    def sourcesFilter(self):
-        # hostblockDict = utils.getHostDict()
-        # self.sources = [i for i in self.sources if i['source'].split('.')[0] not in str(hostblockDict)] # Hoster ausschließen (Liste)
+    def _filterSourceResults(self, quality):
+        candidates = self.sources
+        self._quality_fallback = []
+        self.sourcesFilter(quality)
+        custom, allowed = quality
+        if not self.sources and candidates and custom and allowed != source_quality.RESOLUTIONS:
+            self.sources = candidates
+            self._quality_fallback = self.sourcesFilter((True, source_quality.RESOLUTIONS))
+            self.sources = []
+        return self.sources
 
-        quality = control.getSetting('hosts.quality')
-        if quality == '': quality = '0'
-
-        random.shuffle(self.sources)
-
-        self.sources = sorted(self.sources, key=lambda k: k['prioHoster'], reverse=False)
-
-        for i in range(len(self.sources)):
-            q = self.sources[i]['quality']            
-            if q.lower() == 'hd': self.sources[i].update({'quality': '720p'})
-
-        filter = []
-        if quality in ['0']: filter += [i for i in self.sources if i['quality'] == '4K']
-        if quality in ['0', '1']: filter += [i for i in self.sources if i['quality'] == '1440p']
-        if quality in ['0', '1', '2']: filter += [i for i in self.sources if i['quality'] == '1080p']
-        if quality in ['0', '1', '2', '3']: filter += [i for i in self.sources if i['quality'] == '720p']
-        #filter += [i for i in self.sources if i['quality'] in ['SD', 'SCR', 'CAM']]
-        filter += [i for i in self.sources if i['quality'] not in ['4K', '4k', '1440p', '1080p', '720p']]
-        self.sources = filter
+    def sourcesFilter(self, quality=None):
+        custom, allowed = quality if quality is not None else source_quality.selection(control.getSetting)
+        buckets = {resolution: [] for resolution in allowed}
+        for item in self.sources:
+            resolution = source_quality.bucket(item.get('quality'), legacy=not custom)
+            if resolution in buckets:
+                # Sorting, language annotation and labels must not mutate the cached candidates.
+                buckets[resolution].append(dict(item))
+        self.sources = [item for bucket in buckets.values()
+                        for item in sorted(bucket, key=lambda item: item.get('prioHoster', 100))]
 
         if control.getSetting('hosts.sort.provider') == 'true':
             self.sources = sorted(self.sources, key=lambda k: (k.get('prioHoster', 0) >= 999, k['provider']))
@@ -1752,7 +1763,7 @@ class sources:
         self.sources = self._filterTemporarilyBlockedHosters(self.sources)
         self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'), self.sources)
 
-        limit = int(control.getSetting('hosts.limit.num')) if control.getSetting('hosts.limit') == 'true' else 100
+        limit = int(control.getSetting('hosts.limit.num')) if control.getSetting('hosts.limit') == 'true' else SOURCE_RESULT_LIMIT
         if german_first and len(self.sources) > limit:
             self.sources = self._limitWithLanguageAlternatives(limit)
         else:
@@ -1762,7 +1773,8 @@ class sources:
             p = self.sources[i]['provider']
             if p == 'huhu':
                 p = 'OHA (ehemals Huhu)'
-            q = self.sources[i]['quality']
+            q = str(self.sources[i].get('quality') or '').strip()
+            resolution = source_quality.bucket(q)
             s = self.sources[i]['source']
             ## s = s.rsplit('.', 1)[0]
             l = self._languageLabel(self.sources[i])
@@ -1775,9 +1787,13 @@ class sources:
                 f = ('[B]%s[/B] | %s' % (l, f)) if f else '[B]%s[/B]' % l
 
             label = '%02d | [B]%s[/B] | ' % (int(i + 1), p)
-            if q in ['4K', '1440p', '1080p', '720p']: label += '%s | [B][I]%s [/I][/B] | %s' % (s, q, f)
-            elif q == 'SD': label += '%s | %s' % (s, f)
-            else: label += '%s | %s | [I]%s [/I]' % (s, f, q)
+            if resolution == 'unknown':
+                quality_label = 'Auflösung unbekannt'
+                if q.lower() not in ('', '0', '?', 'unknown', 'unbekannt', 'n/a'):
+                    quality_label += ' (%s)' % q
+            else:
+                quality_label = q if resolution == 'SD' else resolution
+            label += '%s | [B][I]%s [/I][/B] | %s' % (s, quality_label, f)
             label = label.replace('| 0 |', '|').replace(' | [I]0 [/I]', '')
             label = re.sub(r'\[I\]\s+\[/I\]', ' ', label)
             label = re.sub(r'\|\s+\|', '|', label)

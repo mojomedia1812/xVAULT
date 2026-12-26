@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026.12.26.3] - 2026-12-26 (Nightly)
+
+- Unter „Suche & Quellen → Qualität & Trefferliste → Auflösungen gezielt auswählen“ lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Der Filter gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die gespeicherte Obergrenze „Höchste Qualität“.
+- Wenn die Auflösungsauswahl alle sonst verfügbaren Treffer ausblendet, öffnet „Alle Qualitäten für diese Suche anzeigen“ einmalig die manuelle Quellenwahl aus denselben Suchtreffern. Die Sprach- und Hosterfilter bleiben dabei aktiv.
+- Die Auswahl nutzt vorhandene Qualitätsangaben vor dem Trefferlimit. Allgemeines „HD“ zählt in der Mehrfachauswahl als unbekannt. Geänderte Häkchen werden auf die bereits zwischengespeicherten Suchtreffer angewendet.
+- Im isolierten Windows-Kodi 22 RC1 wurden die Quellenliste, die Cache-Wiederverwendung, die manuelle Freigabe und der Wiedergabestart bei Autoplay mit kontrollierten lokalen Quellen geprüft.
+
 ## [2026.12.26.2] - 2026-12-26 (Nightly)
 
 - Der automatisierte Test zur Auswahl der nativen Radio-Visualisierung gibt Betriebssystem, Prozessorarchitektur, Zeigergröße und Kodi-Version explizit vor. Damit kann er auch auf ARM64 zuverlässig ausgeführt werden.

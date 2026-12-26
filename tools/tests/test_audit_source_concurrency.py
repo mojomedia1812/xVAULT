@@ -10,6 +10,7 @@ import types
 import unittest
 from unittest.mock import Mock
 
+from resources.lib import source_quality
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -24,11 +25,11 @@ def make_search(clock=time, wait_for_workers=wait):
         control=types.SimpleNamespace(getSetting=lambda _key: '', abortRequested=False,
                                       condVisibility=lambda _cond: False),
         utils=types.SimpleNamespace(getAliases=lambda *_: ([], None), get_titles_for_search=lambda *_: ['Test']),
-        log_utils=Mock(),
+        log_utils=Mock(), source_quality=source_quality,
     )
     tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf-8'))
     cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'sources')
-    methods = ('getSources', '_getSource', '_resolveSourceWithTimeout')
+    methods = ('getSources', '_getSource', '_filterSourceResults', '_resolveSourceWithTimeout')
     cls.body = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in methods]
     exec(compile(ast.Module(body=[cls], type_ignores=[]), 'sources.py', 'exec'), scope)
     search = scope['sources']()

@@ -8,7 +8,7 @@ import types
 import unittest
 from unittest.mock import Mock
 
-from resources.lib import provider_scope
+from resources.lib import provider_scope, source_quality
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,8 +17,8 @@ def source_method(name):
     tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf8'))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'sources')
     method = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == name)
-    scope = dict(provider_scope=provider_scope, random=random, time=time, os=os,
-                 control=types.SimpleNamespace(dataPath='unused'),
+    scope = dict(provider_scope=provider_scope, source_quality=source_quality, random=random, time=time, os=os,
+                 control=types.SimpleNamespace(dataPath='unused', getSetting=lambda _: ''),
                  movie_identity=types.SimpleNamespace(without_rejected=lambda path, rows: rows),
                  log_utils=types.SimpleNamespace(log=Mock(), LOGINFO=1))
     exec(compile(ast.Module(body=[method], type_ignores=[]), 'sources.py', 'exec'), scope)
@@ -52,6 +52,7 @@ class MovieOnlyTests(unittest.TestCase):
                 ('serienstream', types.SimpleNamespace(priority=1))], _getHostDict=lambda: [], _sourceCacheKey=cache_key,
                 _seriesCacheKey=lambda *a: 'series', _readSourceCache=lambda *a, **kw: (rows, False),
                 _filterTemporarilyBlockedHosters=lambda rows: rows)
+            obj._filterSourceResults = lambda _: obj.sources
             found = method(obj, 'Title', 2026, 'tt1', season, episode, '', '')
             expected = ['movie2k2', 'serienstream'] if kind == 'movie' else ['serienstream']
             self.assertEqual([r['provider'] for r in found], expected)

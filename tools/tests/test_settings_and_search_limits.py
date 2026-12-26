@@ -6,7 +6,7 @@ import random
 import types
 import unittest
 from unittest.mock import Mock
-from resources.lib import provider_scope
+from resources.lib import provider_scope, source_quality
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,7 +43,8 @@ class SettingsAndSearchTests(unittest.TestCase):
         control = types.SimpleNamespace(getSetting=lambda k: {'scrapers.timeout': '35', 'hosts.quality': '0'}.get(k, ''))
         xbmc = types.SimpleNamespace(Monitor=lambda: types.SimpleNamespace(abortRequested=lambda: False))
         scope = dict(time=types.SimpleNamespace(monotonic=lambda: clock[0]), control=control, random=random,
-                     provider_scope=provider_scope, xbmc=xbmc, wait=wait_for_workers, FIRST_COMPLETED=FIRST_COMPLETED,
+                     provider_scope=provider_scope, source_quality=source_quality, xbmc=xbmc,
+                     wait=wait_for_workers, FIRST_COMPLETED=FIRST_COMPLETED,
                      utils=types.SimpleNamespace(getAliases=lambda *a: ([], ''), get_titles_for_search=lambda *a: []),
                      log_utils=types.SimpleNamespace(log=Mock(), LOGERROR=1, LOGINFO=0), PROVIDER_TIMEOUT_TTL=60)
         exec(compile(ast.Module(body=[method], type_ignores=[]), 'sources.py', 'exec'), scope)
@@ -52,6 +53,7 @@ class SettingsAndSearchTests(unittest.TestCase):
         obj._readSourceCache.return_value = (None, False)
         obj._filterTemporarilyBlockedProviders.side_effect = lambda x: x
         obj._promoteSeriesProviders.side_effect = lambda x, _: x
+        obj._filterSourceResults.side_effect = lambda _: obj.sources
         obj.executor.submit.return_value = future
         self.assertEqual(scope['getSources'](obj, 'Test', 2026, 'tt-test', 0, 0, '', '', quiet=True), [])
         self.assertEqual(clock[0], 35)
@@ -76,6 +78,14 @@ class SettingsAndSearchTests(unittest.TestCase):
         self.assertEqual(scope['getSources'](obj, 'Test', 2026, 'tt-test', 0, 0, '', '', quiet=True),
                          [{'provider':'slow','url':'healthy'}])
         obj.executor.submit.assert_not_called()
+
+        # A healthy raw row may fail a language or hoster filter once the usable link is blocked.
+        obj._readSourceCache.return_value = ([{'provider': 'slow', 'url': 'blocked'},
+                                              {'provider': 'slow', 'url': 'healthy'}], False)
+        obj._quality_fallback = []
+        obj._filterSourceResults.side_effect = lambda _: []
+        self.assertEqual(scope['getSources'](obj, 'Test', 2026, 'tt-test', 0, 0, '', '', quiet=True), [])
+        obj.executor.submit.assert_called_once()
 
 
 
