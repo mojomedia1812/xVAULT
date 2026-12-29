@@ -31,6 +31,12 @@
   lesen, Stil übernehmen, über „Ressource aktualisieren“ veröffentlichen und
   den gespeicherten Beitrag erneut aufrufen. Ohne geprüften DEB-Direktlink ist
   die Gesamtveröffentlichung nicht vollständig; Hindernisse konkret melden.
+- Jede beauftragte Release- oder Nightly-Veröffentlichung umfasst auch das
+  RepoWork-Repo „Standard“ von `m0j01812`, sofern der Nutzer es nicht ausdrücklich
+  ausnimmt. Das signierte Original nach dem RepoWork-Ablauf in
+  `CONTRIBUTING.md` veröffentlichen. Scanstatus und Warnungen vor der Freigabe
+  prüfen, danach den öffentlichen Eintrag, den Kodi-Index und die SHA-256 des
+  heruntergeladenen Pakets. Der RepoWork-Prüfnachweis gehört zum Abschluss.
 - Den Abschluss mit `tools/check_publication.py` nachweisen. Der normale Lauf
   verlangt den aktuellen Dokumentationsprüfvermerk, einen sauberen Git-Stand,
   öffentliche Dokumente, signierte Pakete und Feeds sowie den im internen Browser

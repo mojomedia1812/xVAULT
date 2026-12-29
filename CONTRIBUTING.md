@@ -103,10 +103,14 @@ Links und Pakete werden weder ersetzt noch gekürzt oder automatisch gelöscht.
    verpflichtenden DEB-Eintrag nach dem folgenden Ablauf veröffentlichen und
    verifizieren. Dies gehört sowohl zu Release- als auch zu Nightly-Aufträgen,
    sofern der Nutzer DEB nicht ausdrücklich ausnimmt.
-8. Den Abschlussnachweis mit `tools/check_publication.py` gemäß dem folgenden
-   Abschnitt erzeugen. Erst danach die Gesamtveröffentlichung als abgeschlossen
-   melden. Bei einer Wiederaufnahme bereits erledigte Schritte anhand des
-   versionsgenauen Nachweises und der öffentlichen Ziele erneut prüfen.
+8. Das signierte Paket gemäß „RepoWork-Veröffentlichung und Abschlussprüfung“
+   auch im Repo „Standard“ veröffentlichen und die Prüfung festhalten. Das
+   gilt für beide Kanäle, sofern der Nutzer RepoWork nicht ausdrücklich
+   ausnimmt.
+9. Den technischen Abschlussnachweis mit `tools/check_publication.py` erzeugen
+   und zusammen mit dem RepoWork-Prüfergebnis auswerten. Bei einer
+   Wiederaufnahme bereits erledigte Schritte anhand der versionsgenauen
+   Nachweise und der öffentlichen Ziele erneut prüfen.
 
 Automatisch gepflegte Felder sind durch Dokumentationsmarker begrenzt. Marker
 nicht auf historische Inhalte erweitern. `tools/release_docs_history.json` ist
@@ -170,6 +174,38 @@ keine neue Ressourcenveröffentlichung aus.
    melden. Die Gesamtveröffentlichung bleibt bis zur erfolgreichen DEB-Prüfung
    unvollständig; keinen Erfolg behaupten und keine Doppelveröffentlichung starten.
 
+## RepoWork-Veröffentlichung und Abschlussprüfung
+
+Ziel ist das [Repo „Standard“ von m0j01812](https://m0j01812.repowork.de/standard/).
+Ein Veröffentlichungsauftrag für Release oder Nightly umfasst diesen Schritt.
+Eine lokale Paketprüfung erfolgt mit dem lokalen RepoWork-Scanner.
+
+1. Nach erfolgreichen Prüfungen des offiziellen Downloads das Dashboard mit
+   dem Konto des Repo-Inhabers öffnen und „Standard“ auswählen. Prüfen, ob
+   `plugin.video.xvault` in der Zielversion bereits veröffentlicht ist. Ist
+   das der Fall, Eintrag und Download direkt nach Schritt 4 prüfen. Bei
+   fehlendem Zugang den konkreten Blocker melden.
+2. Unter „Addon hochladen“ die für diesen Auftrag signierte
+   `plugin.video.xvault-<Version>.zip` auswählen und „ZIP prüfen“ anklicken.
+   Add-on-ID, Version und Scanstatus kontrollieren. Für die Sprachangabe
+   enthält `addon.xml` in `xbmc.addon.metadata` das Feld
+   `<language>de en</language>`. Prüfen, dass die Warnung über die fehlende
+   Sprache ausbleibt. Bei `scan_warning` die Ursache prüfen und festhalten.
+   Fehler oder ungeklärte Warnungen vor der Freigabe klären.
+3. Den geprüften xVAULT-Eintrag im Repo „Standard“ veröffentlichen und
+   kontrollieren, dass die Zielversion den Status `published` hat.
+4. Das öffentliche Repo und dessen [Kodi-Index](https://m0j01812.repowork.de/standard/addons.xml)
+   erneut öffnen. Beide müssen xVAULT in der Zielversion anzeigen. Die ZIP
+   aus diesem Repo herunterladen und ihren SHA-256 mit dem des signierten
+   Originalpakets vergleichen. Bei abweichendem Hash den konkreten Fehler
+   melden. Ein bereits veröffentlichtes Paket unter derselben Versionsnummer
+   bleibt erhalten.
+5. Version, Kanal, Scanstatus, gegebenenfalls Warnungen, öffentliche
+   Repo- und Download-Links, SHA-256 und Prüfzeitpunkt festhalten. Den
+   Abschlussbericht mit den Links und dem konkreten RepoWork-Prüfergebnis
+   ergänzen. Solange eine beauftragte Prüfung offen ist, bleibt die
+   Gesamtveröffentlichung unvollständig.
+
 ## Technischer Abschlussnachweis für beide Kanäle
 
 Vor Build und Veröffentlichung prüfen, dass kein paralleler oder geplanter
@@ -184,7 +220,8 @@ und über den etablierten Veröffentlichungsweg bereitstellen. Auf den erfolgrei
 GitHub-Pages-Deploy des richtigen Main-Commits warten; ein erfolgreicher Push oder
 Build allein reicht nicht. Anschließend die öffentlichen Seiten auch im Browser
 auf lesbare Darstellung, Navigation und nutzbare Downloads prüfen. Danach den
-DEB-Schritt abschließen und den Nachweis erzeugen:
+DEB- und RepoWork-Schritt abschließen. Für die offiziellen Dateien und den
+DEB-Beitrag den technischen Nachweis erzeugen:
 
 ```powershell
 python -B tools/check_publication.py --deb-url "GESPEICHERTER_DEB_DIREKTLINK" --deb-reviewed --deb-note "Konkrete Prüfung des erneut geöffneten Beitrags, der Übersicht, Version, Kanal, Formatierung und offiziellen Downloadlinks"
