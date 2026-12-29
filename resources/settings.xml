@@ -98,6 +98,9 @@
         <setting id="provider.huhu" type="bool" label="OHA (ehemals Huhu)" default="true" />
         <setting id="provider.huhu.domain" label="[B][COLOR red]OHA: PluginError oder Domain nicht erreichbar[/COLOR][/B]" type="text" default="" visible="eq(1,false)" />
         <setting id="provider.huhu.check" label="OHA Check" type="bool" default="true" visible="false" />
+        <setting id="provider.kellerkino" type="bool" label="KellerKino" default="true" />
+        <setting id="provider.kellerkino.domain" label="[B][COLOR red]KellerKino: PluginError oder Domain nicht erreichbar[/COLOR][/B]" type="text" default="" visible="eq(1,false)" />
+        <setting id="provider.kellerkino.check" label="KellerKino Check" type="bool" default="true" visible="false" />
         <setting id="provider.kinoger" type="bool" label="KinoGer" default="true" />
         <setting id="provider.kinoger.domain" label="[B][COLOR red]KinoGer: PluginError oder Domain nicht erreichbar[/COLOR][/B]" type="text" default="" visible="eq(1,false)" />
         <setting id="provider.kinoger.check" label="KinoGer Check" type="bool" default="true" visible="false" />

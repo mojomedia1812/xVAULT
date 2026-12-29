@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.26.3",
+  "version": "2026.12.29.2",
   "channel": "nightly",
-  "reviewed_at": "2026-12-26T12:39:52.652199+00:00",
-  "note": "Nightly 2026.12.26.3: Auflösungswahl für Filme und Folgen, Aktivierung und sechs native Häkchen gegen settings.xml geprüft. Dialog, Verzeichnis, Autoplay, Ausnahmedialog, Cache und Abgrenzung des HD-Labels gegen sources.py abgeglichen. Die Nennung der Windows-Kodi-Prüfung mit kontrollierten lokalen Quellen entspricht dem Testbericht. README, Page und Handbuch kennzeichnen die Funktion als Nightly, bewahren die Versionshistorie und die stabile Installationsanleitung.",
+  "reviewed_at": "2026-12-29T17:30:09.446191+00:00",
+  "note": "Nightly 2026.12.29.2: Quellen-Schalter und standardmäßige Aktivierung in settings.xml, öffentliche Such- und Player-Metadaten, Filmidentität, exakte Serienfolge und unbekannte Auflösung gegen sites/kellerkino.py geprüft. README, Page und Handbuch kennzeichnen KellerKino ab dieser Nightly. Die Windows-Kodi-Prüfung verwendete Live-Katalogdaten und stumme lokale Testclips. Versionshistorie und stabile Installationsangaben wurden geprüft.",
   "fingerprints": {
-    "source_sha256": "7617149901f1ff54a0bf68d149b30236b56c44637ca7ef14ec8b5cd8816b3037",
-    "documentation_sha256": "4805ab9fc84b39e9de278a344d108de050e318e0ae015fd5c7be6043b76ea01e"
+    "source_sha256": "af26191688cd43d16137a69f9db6b20564620fb0537432edfae09c02594f1b5a",
+    "documentation_sha256": "ddf351afff1a5e3f02d0b12dc72e9f14f2fec9df30a00488d85c61ed5dd8fdd0"
   }
 }

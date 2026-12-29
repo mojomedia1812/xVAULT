@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.26.3` (`plugin.video.xvault-2026.12.26.3.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.29.2` (`plugin.video.xvault-2026.12.29.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.26.3.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.29.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -84,6 +84,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - SerienStream gleicht abweichende Anbieter-Staffelzählungen über eindeutige Episodentitel und Kapitelnummern ab. Upload-Daten der Webseite werden nicht als Erstausstrahlung gewertet; Folgen ohne deutsche Fassung behalten ihre englischen Quellen. Generische Einträge mit dem Hosternamen `Provider` werden ausgelassen.
 - Filmpalast liest die aktuelle Such- und Quellenstruktur, schützt bereits korrekt kodierte Suchpfade vor Doppel-Kodierung, durchsucht mehrere Trefferseiten und übernimmt erkannte Hoster erst ohne vorzeitige ResolveURL-Filterung in die Quellenliste.
 - Filmo ist als aktivierbare Filmquelle in die normale Quellensuche eingebunden; xVAULT liest Filmo-Suche und Filmseiten, löst Providerchips mit CSRF-Token, Session-Cookies und Redirect-Auswertung über den Filmo-Mint-Endpunkt auf und übernimmt Deutsch-/Englisch-Hoster in die Quellenliste.
+- **Ab Nightly 2026.12.29.2:** KellerKino ist unter **Quellen verwalten → Filme & Serien** standardmäßig aktiv. xVAULT gleicht die öffentlichen Katalogtreffer mit Titel, Erscheinungsjahr und IMDb-ID ab. Bei Serien übernimmt es nur die angefragte Staffel und Folge. Die angegebene Sprache und Auflösung stammen aus den Player-Metadaten. Fehlt die Auflösung, erscheint sie als unbekannt.
 - MoFlix ist als optionale Film- und Serienquelle eingebunden; xVAULT prueft Treffer ueber Titel, Jahr und IMDb-ID, faellt bei blockierter JSON-API auf Browser-HTML-Daten zurueck und repariert veraltete Healthcheck-Sperren automatisch.
 - Bei MoFlix werden Treffer mit einer widersprüchlichen IMDb-ID verworfen. Ohne passende IMDb-ID darf auch ein deutlich anderes Erscheinungsjahr keinen gleichnamigen Film ersetzen; veraltete Quellenlisten werden nach einer Anbieterrevision neu ermittelt.
 - AnimeToast ist als eigener Serien-Scraper eingebunden. xVAULT nutzt dort nur konkrete Episoden aus der Ajax-Playerlogik oder eindeutige Einzel-Episodenlinks; reine Staffelbereichs-Container werden nicht als einzelne Folge übernommen.
@@ -238,6 +239,14 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.29.2
+
+- KellerKino ergänzt die Quellensuche für Filme und Serien. Die Quelle ist standardmäßig aktiv und lässt sich unter „Quellen verwalten → Filme & Serien“ umschalten.
+
+- xVAULT gleicht Katalogtreffer anhand von Titel, Erscheinungsjahr und verfügbaren IMDb-Angaben ab. Bei Serien wird genau die angefragte Staffel und Folge übernommen. Fehlende Auflösungsangaben erscheinen als „Auflösung unbekannt“.
+
+- Im lokalen Windows-Kodi 22 RC1 wurden die KellerKino-Einträge für Inception, Forrest Gump, Fight Club und Yellowjackets S02E01 mit öffentlichen Katalog- und Player-Metadaten geprüft. Nach der Quellenwahl startete Kodi jeweils einen stummen lokalen Testclip.
 
 #### Nightly 2026.12.26.3
 

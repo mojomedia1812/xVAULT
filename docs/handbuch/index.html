@@ -315,7 +315,7 @@
 <p data-release-version="2026.12.24.1">Diese Anleitung beschreibt <strong>Release 2026.12.24.1</strong>. Den aktuellen Stand der Nightly nennt der ergänzende Handbuchstand unten. Zusätzliche Nightly-Funktionen sind ausdrücklich gekennzeichnet. Frühere Nightly-Versionsangaben können die Einführung einer Funktion nennen. Die Änderungen dieses Releases stehen in README und Versionshistorie.</p>
 <!-- stable-manual-scope:end -->
       <!-- nightly-manual-scope:start -->
-<p data-nightly-version="2026.12.26.3">Ergänzender Handbuchstand: <strong>Nightly 2026.12.26.3</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
+<p data-nightly-version="2026.12.29.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.29.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
 <!-- nightly-manual-scope:end -->
       <p>Der rote Downloadbutton führt zum stabilen Release. Die aktuellen Downloads beider Kanäle stehen auf der <a class="plain-link" href="../#versionen">Downloadseite</a>. Die installierte Version und den gewählten Kanal zeigt <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong>.</p>
       <p>Das Handbuch ist nach demselben Ablauf wie README und Startseite gegliedert: installieren, Kompatibilität prüfen, Funktionen nutzen, Einstellungen und Updates verwalten, Hilfe finden. Die Browser-Suche mit <strong>Strg+F</strong> hilft bei einzelnen Begriffen. Alte Kapiteladressen bleiben gültig.</p>
@@ -632,6 +632,7 @@
         <li>HDFilme</li>
         <li>FHDFilme</li>
         <li>Huhu</li>
+        <li>KellerKino (ab Nightly 2026.12.29.2)</li>
         <li>KinoGer</li>
         <li>KinoKiste</li>
         <li>Kinox</li>
@@ -665,7 +666,7 @@
         <tbody>
           <tr>
             <td>Filme &amp; Serien</td>
-            <td>Einschalten, Filmpalast, Filmo, Filmpro, HDFilme, FHDFilme, OHA (ehemals Huhu), KinoGer, KinoKiste, Kinox, KKiste, Megakino, MoFlix, Movie2k, Movie4k, Nox, StreamCloud, StreamCloud Forum, TopStreamFilm und VixStream. Die tatsächlich unterstützten Medientypen bestimmt der jeweilige Scraper.</td>
+            <td>Einschalten, Filmpalast, Filmo, Filmpro, HDFilme, FHDFilme, OHA (ehemals Huhu), KellerKino (ab Nightly 2026.12.29.2), KinoGer, KinoKiste, Kinox, KKiste, Megakino, MoFlix, Movie2k, Movie4k, Nox, StreamCloud, StreamCloud Forum, TopStreamFilm und VixStream. Die tatsächlich unterstützten Medientypen bestimmt der jeweilige Scraper.</td>
           </tr>
           <tr>
             <td>Nur Filme</td>
@@ -685,6 +686,8 @@
       <p>Filmpalast wird für Filme und Serien als normale Indexseite geführt. xVAULT berücksichtigt die aktuelle Such- und Quellenstruktur der Seite, schützt korrekt kodierte Suchpfade vor Doppel-Kodierung, wertet mehrere Suchergebnisseiten aus und erkennt Treffer über Linktitel, Zusatzattribute, Bildtexte und URL-Slugs. Erkannte Jahresangaben werden tolerant geprüft, damit ein leicht abweichendes Veröffentlichungsdatum nicht sofort einen ansonsten passenden Treffer entfernt.</p>
       <h3>Filmo</h3>
       <p>Filmo wird zusätzlich zu den Collections auch als normale Filmquelle genutzt. Bei der Quellensuche liest xVAULT die Filmo-Suche, öffnet passende Filmseiten, übernimmt Deutsch- und Englisch-Providerchips und löst sie vor der Quellenanzeige über den Filmo-Mint-Endpunkt in echte Hoster-Weiterleitungen auf. Dafür nutzt xVAULT die eigene RequestHandler-Logik mit CSRF-Token, Session-Cookies, direkten Mint-Zielen sowie HTTP- und HTML-Redirects. Andere Sprachvarianten werden nicht als eigene xVAULT-Sprache geführt.</p>
+      <h3 id="kellerkino">KellerKino</h3>
+      <p><strong>Ab Nightly 2026.12.29.2:</strong> KellerKino ist unter <strong>Quellen verwalten &gt; Filme &amp; Serien</strong> standardmäßig aktiv und liefert Einträge für Filme und Folgen. xVAULT vergleicht den Titel, das Erscheinungsjahr und vorhandene IMDb-IDs. Bei Serien muss auch die Staffel- und Folgenummer passen. Die Suche liest die öffentlich angegebenen Hoster, Sprachen und Auflösungen. Fehlende Auflösungsangaben werden als unbekannt angezeigt. Der gewählte Hoster wird erst bei der Wiedergabe über die vorhandenen Resolver geöffnet.</p>
       <h3>MoFlix</h3>
       <p>MoFlix ist als optionale Film- und Serienquelle verfügbar. xVAULT nutzt die Titelsuche der Seite, prüft Treffer gegen Titel, Jahr und IMDb-ID und entfernt direkte HLS-Kandidaten, wenn deren Unter-Playlists nicht erreichbar sind. Unterstützte Spiegel werden als normale ResolveURL-Quellen angezeigt.</p>
       <h3>Movie4k</h3>
@@ -1674,6 +1677,7 @@
     <details class="legacy-note"><summary>Handbuchstand zum Erscheinen von Release 2026.12.24.1</summary><div class="legacy-content"><p data-release-version="2026.12.24.1">Dokumentationsstand: <strong>Release 2026.12.24.1</strong>. Der unabhängige Nightly-Kanal steht auf <strong>2026.12.16.2</strong>. Diese Anleitung beschreibt den stabilen Release; zusätzliche Nightly-Funktionen sind ausdrücklich gekennzeichnet. Frühere Nightly-Versionsangaben können die Einführung einer Funktion nennen. Die Änderungen dieses Releases stehen in README und Versionshistorie.</p></div></details>
     <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.24.2</summary><div class="legacy-content"><p data-nightly-version="2026.12.24.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.24.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.26.2</summary><div class="legacy-content"><p data-nightly-version="2026.12.26.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.26.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
+    <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.26.3</summary><div class="legacy-content"><p data-nightly-version="2026.12.26.3">Ergänzender Handbuchstand: <strong>Nightly 2026.12.26.3</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     </section>
     <footer class="manual-footer">
       <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur xVAULT-Startseite</a>

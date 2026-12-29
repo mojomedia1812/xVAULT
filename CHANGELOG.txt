@@ -1,3 +1,9 @@
+xVAULT 2026.12.29.2 (Nightly)
+
+- KellerKino ergänzt die Quellensuche für Filme und Serien. Die Quelle ist standardmäßig aktiv und lässt sich unter „Quellen verwalten → Filme & Serien“ umschalten.
+- xVAULT gleicht Katalogtreffer anhand von Titel, Erscheinungsjahr und verfügbaren IMDb-Angaben ab. Bei Serien wird genau die angefragte Staffel und Folge übernommen. Fehlende Auflösungsangaben erscheinen als „Auflösung unbekannt“.
+- Im lokalen Windows-Kodi 22 RC1 wurden die KellerKino-Einträge für Inception, Forrest Gump, Fight Club und Yellowjackets S02E01 mit öffentlichen Katalog- und Player-Metadaten geprüft. Nach der Quellenwahl startete Kodi jeweils einen stummen lokalen Testclip.
+
 xVAULT 2026.12.26.3 (Nightly)
 
 - Unter „Suche & Quellen → Qualität & Trefferliste → Auflösungen gezielt auswählen“ lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Der Filter gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die gespeicherte Obergrenze „Höchste Qualität“.
