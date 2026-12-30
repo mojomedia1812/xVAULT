@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.29.2",
+  "version": "2026.12.30.2",
   "channel": "nightly",
-  "reviewed_at": "2026-12-29T17:30:09.446191+00:00",
-  "note": "Nightly 2026.12.29.2: Quellen-Schalter und standardmäßige Aktivierung in settings.xml, öffentliche Such- und Player-Metadaten, Filmidentität, exakte Serienfolge und unbekannte Auflösung gegen sites/kellerkino.py geprüft. README, Page und Handbuch kennzeichnen KellerKino ab dieser Nightly. Die Windows-Kodi-Prüfung verwendete Live-Katalogdaten und stumme lokale Testclips. Versionshistorie und stabile Installationsangaben wurden geprüft.",
+  "reviewed_at": "2026-12-30T18:17:05.588877+00:00",
+  "note": "Geprüft sind Deutsch und Englisch als Add-on-Metadaten, der lokale RepoWork-Vergleich (gelb zu grün), der Kodi-22-RC1-RPC-Test und die unveränderte Sprachauswahl je Quelle. README, Page und Handbuch sind fachlich abgeglichen; stabiler Kanal und historische Inhalte bleiben erhalten.",
   "fingerprints": {
-    "source_sha256": "af26191688cd43d16137a69f9db6b20564620fb0537432edfae09c02594f1b5a",
-    "documentation_sha256": "ddf351afff1a5e3f02d0b12dc72e9f14f2fec9df30a00488d85c61ed5dd8fdd0"
+    "source_sha256": "4ed477a54fb1cc7094b990bb71dcc98ef3622d8ef252c3ab09236f2c64d9ae38",
+    "documentation_sha256": "a10bd3cdda58f4f74a2327abc5108b349ca0b17f8fcdaa050def79e1b88bc6b2"
   }
 }

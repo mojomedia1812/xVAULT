@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.29.2` (`plugin.video.xvault-2026.12.29.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.30.2` (`plugin.video.xvault-2026.12.30.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.29.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.30.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -239,6 +239,12 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.30.2
+
+- Das Add-on-Paket deklariert Deutsch und Englisch als Inhaltssprachen. Im lokalen RepoWork-Paketscan entfällt damit die Warnung über das fehlende Sprachfeld.
+
+- Windows-Kodi 22 RC1 erkannte das Add-on mit dem ergänzten Sprachfeld. Das Hauptmenü und „Werkzeuge → Updates und Version“ ließen sich per JSON-RPC öffnen.
 
 #### Nightly 2026.12.29.2
 

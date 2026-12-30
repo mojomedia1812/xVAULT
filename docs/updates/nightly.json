@@ -4,17 +4,17 @@
     "channel": "nightly",
     "release": {
       "addon_id": "plugin.video.xvault",
-      "build_id": "2026.12.29.2-3aeda1c4e16230e5",
+      "build_id": "2026.12.30.2-023febcbaaa73e05",
       "channel": "nightly",
-      "download_url": "https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.29.2.zip",
-      "integrity_url": "https://xvault.repowork.de/updates/versions/2026.12.29.2.json",
-      "sha256": "9c68d0c47f0f56668bb75f45fa0f78b4f0827dd23b35bf6453a5528b21d35ddc",
-      "size": 16781385,
-      "tree_sha256": "3aeda1c4e16230e515afc5f036cebb457b1a2617b5e4e813382f7787327c9aa0",
-      "version": "2026.12.29.2"
+      "download_url": "https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.30.2.zip",
+      "integrity_url": "https://xvault.repowork.de/updates/versions/2026.12.30.2.json",
+      "sha256": "364fda02c76544da9f74f7bc9a713c0c063ff56c5aebc01ccdbdf2254eec7fad",
+      "size": 16782407,
+      "tree_sha256": "023febcbaaa73e05aeb313a40bc5a06176cfa028f0c2603154059e0fced2a629",
+      "version": "2026.12.30.2"
     },
     "schema": 1,
-    "sequence": 1798565432636128700
+    "sequence": 1798654631665624900
   },
-  "signature": "JRLhuybQufrRznarN3Xtap8lqYHCHxAA/sbdhlDJdNGvLarmayG2x+XZEFuEumFFfYPy2eWLUXPgqdLoEaEzrfv8g1/+yt2+VzG/7cCeO9zq5cTgzeWNhWz9G08mjYHHBx6KNkYnwRqxzHL0O1Rc6irGCVNAOrd6bRHnKsN65Slx21lwu7k14kEZ9AH3qw8RrdjnEkBVJs2GyXzbXO3a/iQ9siCm1HGX+JwUNRTf1Ie70dYeQgzrEN0+Q5oXnIzngrG/XFso5HDr60s/b3GOdqEOXlf2GSrctA66STfufdSWbtUNvO8Enu9rIvAZeIWgq6Nva/9AT2RWIfUTQSKpgjmGoLEwZmcH5bz5Ahx/ga0nhe2nwZ2+hsvOi1mBf0k7lz5P8gFC0a258ylr6h7w71eFsHjB4Itik4bwZ6Me0DxR4aoVfPPmhksdl6Fbpn6ofOhjxG+ERi2RZUrayBMltEv5JjRWziETfHXQR7b/TGL+N/kWIKeVb34214Lw8Wkc"
+  "signature": "TX7Ht2QYZHLG/QmHEyDcrPNRnJh0WBDcp45Cjz95bosZ0d/M/nrnPMb1qFXaoF0+6b8k6NKNUeZDcxwMXXL37nzWNBxzTzYLH1DKOdlOUUPqDljuuwnVD+a+BX9myIM4GmTEpCgnVrHUEkN4TibM0K6inDllRV89XkrMnF1yKhKf415TEyEWkUdJeO0NXgIfxRA76dsLJm4lgA9XiVuXwBCot0x68mmhaBxIaGvqA31pq/gPJaTzKYxFOtJ/BAsREdwnuOZqzzLVNydyV/pKQ94Kteit0fST9tub2s3zec+2CGhULgSQMKHFvkCXYdsEEdd8fxQDA8eFRjo7v/s2xdR6OdlYVf568KyC0Qo37nokkrzyZmHiJFunr9UktI3w64Q01I7NG9VSPZhjbvOgJoArKveuq1YKgIP5ONtzYHvAgFMSsiGRf1ae1l7D+mX4USiCIZPUjyWviccEHc48EwuyHlEVjw95L2ui4dAgqEuNJXf0DX15zHZ6ygBeJZYX"
 }

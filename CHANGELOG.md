@@ -1,5 +1,10 @@
 # Changelog
 
+## [2026.12.30.2] - 2026-12-30 (Nightly)
+
+- Das Add-on-Paket deklariert Deutsch und Englisch als Inhaltssprachen. Im lokalen RepoWork-Paketscan entfällt damit die Warnung über das fehlende Sprachfeld.
+- Windows-Kodi 22 RC1 erkannte das Add-on mit dem ergänzten Sprachfeld. Das Hauptmenü und „Werkzeuge → Updates und Version“ ließen sich per JSON-RPC öffnen.
+
 ## [2026.12.29.2] - 2026-12-29 (Nightly)
 
 - KellerKino ergänzt die Quellensuche für Filme und Serien. Die Quelle ist standardmäßig aktiv und lässt sich unter „Quellen verwalten → Filme & Serien“ umschalten.
