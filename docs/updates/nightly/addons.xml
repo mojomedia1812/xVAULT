@@ -33,7 +33,7 @@
 			<banner>resources/media/banner.png</banner>
 		</assets>
     </extension>
-</addon><addon id="repository.xvault" name="xVAULT Repository" provider-name="xVAULT" version="1.0.3">
+</addon><addon id="repository.xvault" name="xVAULT Repository" provider-name="xVAULT" version="1.0.4">
     <extension point="xbmc.addon.repository" name="xVAULT Repository">
         <dir>
             <info compressed="false">https://xvault.repowork.de/addons.xml</info>

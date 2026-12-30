@@ -44,6 +44,8 @@ Die folgende Schrittfolge nennt die ZIP von Release 2026.10.28.1 als historische
 
 Alternativ kann das Repository-ZIP von [https://xvault.repowork.de/repository.xvault.zip](https://xvault.repowork.de/repository.xvault.zip) installiert werden. Danach findet Kodi neue xVAULT-Versionen über das Repository.
 
+Repository 1.0.4 wechselt von mojomedia1812.github.io/repo/ zu xvault.repowork.de. Falls Kodi das Update nicht automatisch übernimmt, installiere das aktuelle Repository-ZIP und aktualisiere danach das Video-Add-on. Ältere xVAULT-Versionen können beim Start die alte Repository-Konfiguration wiederherstellen.
+
 Kodi installiert die offiziellen Abhängigkeiten aus den konfigurierten Repositorys. Damit eine direkte ZIP-Installation nicht an noch fehlenden Modulen scheitert, installiert und aktiviert xVAULT seine benötigten Laufzeitmodule beim ersten Start zusätzlich selbst. Nicht im offiziellen Kodi-Repo verfügbare Module wie ResolveURL werden dabei aus ihren offiziellen Quellen nachinstalliert. Optionale binäre InputStream-Komponenten werden nicht beim Pluginstart erzwungen, weil sie je nach Kodi-Plattform nicht immer verfügbar sind.
 
 Weitere Hinweise zu Abhängigkeiten stehen in [`DEPENDENCIES.md`](DEPENDENCIES.md).
