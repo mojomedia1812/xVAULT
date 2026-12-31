@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.30.2",
+  "version": "2026.12.31.2",
   "channel": "nightly",
-  "reviewed_at": "2026-12-30T18:17:05.588877+00:00",
-  "note": "Geprüft sind Deutsch und Englisch als Add-on-Metadaten, der lokale RepoWork-Vergleich (gelb zu grün), der Kodi-22-RC1-RPC-Test und die unveränderte Sprachauswahl je Quelle. README, Page und Handbuch sind fachlich abgeglichen; stabiler Kanal und historische Inhalte bleiben erhalten.",
+  "reviewed_at": "2026-12-31T17:10:06.658078+00:00",
+  "note": "Quellenwahl, Cache, zusätzliche Sprach- und Auflösungsvarianten, Huhu-LiveTV, Kodi-Dienst, Wiedergabe, Radio, Trakt, Anbieterfehler und Serien-Radar gegen die drei freigegebenen Commits geprüft. Windows- und Fire-TV-Abnahme mit den Testnachweisen abgeglichen. Die lokale Untertiteleinstellung ist keine Paketänderung. Nightly-Einträge und Historie von README, Page und Handbuch geprüft.",
   "fingerprints": {
-    "source_sha256": "4ed477a54fb1cc7094b990bb71dcc98ef3622d8ef252c3ab09236f2c64d9ae38",
-    "documentation_sha256": "a10bd3cdda58f4f74a2327abc5108b349ca0b17f8fcdaa050def79e1b88bc6b2"
+    "source_sha256": "1f81ab5270183abec04364991e436c66eb58b53f817357143ee46947d49bab35",
+    "documentation_sha256": "f8443e19af4495a236a404903b8778b1ce5abb314a1a4f7f76e88709bdcb80b8"
   }
 }

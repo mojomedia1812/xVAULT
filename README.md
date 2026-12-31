@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.30.2` (`plugin.video.xvault-2026.12.30.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2026.12.31.2` (`plugin.video.xvault-2026.12.31.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.30.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.31.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -104,7 +104,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - Nicht aufgelöste Hoster-Seiten werden nicht mehr als Video an Kodi übergeben; xVAULT versucht stattdessen weitere Quellen oder meldet, dass keine nutzbare Quelle verfügbar ist.
 - Bereits vom Anbieter aufgelöste Direktstreams werden anhand ihrer Mediendaten erkannt, auch ohne Video-Dateiendung, und nicht erneut als Hoster-Seite aufgelöst. Die Stream-Prüfung verwendet einen kleinen GET-Abruf statt einer vorausgesetzten HEAD-Unterstützung; HTML-/Werbeweiterleitungen werden auch hinter `.m3u8`-Adressen verworfen und die vorhandene Ersatzquellen-Suche kann fortfahren.
 - Streamquellen für Filme und Serien können nach bevorzugter Sprache sortiert oder gefiltert werden; mehrere Scraper liefern Deutsch/Englisch-Varianten sauber an die Quellenliste, und Autoplay wird bei Sprache `Alle` automatisch in Dialog oder Verzeichnis umgestellt.
-- **Stream auswählen** öffnet im Kontextmenü eines Films oder einer Folge eine einmalige Quellenliste mit Filtern für Sprache und Auflösung. **Weitere Quellen suchen** fragt zusätzliche Varianten für denselben Titel ab. Die Standard-Aktion und die bevorzugten Filter gelten beim nächsten regulären Start wieder.
+- Seit **Nightly 2026.12.31.2** öffnet **Stream auswählen** im Kontextmenü eines Films oder einer Folge eine einmalige Quellenliste mit Filtern für Sprache und Auflösung. Die Liste verwendet vorhandene Treffer aus dem Cache. **Weitere Quellen suchen** fragt zusätzliche Varianten für denselben Titel ab. Die Standard-Aktion und die bevorzugten Filter gelten beim nächsten regulären Start wieder.
 - Ab Nightly 2026.12.14.3 ordnet **Deutsch zuerst (MULTI und Englisch anzeigen)** die Quellen nach DE, MULTI, EN und optional unbekannter Sprache. Innerhalb des Trefferlimits bleibt je ein Platz für einen nutzbaren MULTI- und EN-Treffer. Englische Treffer lassen sich manuell wählen.
 - Seit Release 2026.12.24.1 stehen **Deutsch zuerst (MULTI und Englisch anzeigen)** und die getrennten Untertitelfilter **Deutsch untertitelt (GER-SUB)** und **Englisch untertitelt (ENG-SUB)** auch im stabilen Kanal zur Verfügung.
 - Quellenlisten behalten die vom Scraper gelieferte Reihenfolge, werden nach Qualitäts-/Sprachlogik stabil dedupliziert und berücksichtigen manuelle Hoster-Ausschlüsse erst danach.
@@ -166,6 +166,7 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 - LiveTV-Senderliste mit lokalem Cache, Kategorien, Suche, eigenen TV-Favoriten, Senderlogos, einstellbarer Stream-Puffergröße, plattformneutraler HLS-Wiedergabe-Engine, wahlweiser reiner M3U/XMLTV-Erstellung, nutzergesteuerter Kodi-TV/IPTV-Simple-Integration, wiederholter HLS-Stabilitätsprüfung, passendem Ersatzstream-Fallback, EPG-Vorschau für aktuell laufende und folgende Sendungen sowie einer Senderlisten-Prüfung, die vor dem Start warnt, am Ende per Ergebnisdialog geprüfte, funktionierende und temporär gesperrte Sender zählt und nicht erreichbare Sender temporär bis zum nächsten xVAULT-Hauptstart ausblendet.
 - LiveTV lite liest Deutsche TV-, Österreichische TV- und Schweizer TV-Sender direkt aus der 2ix2-WordPress-API, besitzt einen eigenen TV-Favoritenordner und startet die dort hinterlegten HLS-Streams schlank ohne EPG-Schicht; wenn 2ix2 temporär nicht erreichbar ist, nutzt xVAULT Nydus als Ersatzquelle und löst dort echte HLS-Streams beim Start dynamisch auf.
 - LiveTV verwendet die neue OHA-Schnittstelle unter `/live/`: Senderliste mit Deutschlandfilter und Cursor-Paginierung, Typ `live` und Stream-Auflösung per GET. Alte Kataloge werden gesichert und neu geladen; eindeutig gleichnamige Sender behalten alte Kennungen als Alias. Das frühere Signatur-Ping ist nicht mehr erforderlich.
+- Seit **Nightly 2026.12.31.2** lädt LiveTV bei einem vorübergehenden Ausfall des OHA-Katalogs die deutsche Senderliste von Huhu. Einzelne Sender werden über die Schnittstelle des gefundenen Katalogs aufgelöst.
 
 ### Downloads und Download-Manager
 
@@ -242,6 +243,20 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Dezember 2026
+
+#### Nightly 2026.12.31.2
+
+- „Stream auswählen“ öffnet für Filme und Folgen die Treffer aus dem Quellen-Cache und bietet Filter für Sprache und Auflösung. „Weitere Quellen suchen“ fragt zusätzliche Varianten ab. Die normale Wiedergabe verwendet weiterhin die gespeicherte Standard-Aktion. Ist die gewählte Quelle nicht erreichbar, erscheint wieder die Auswahlliste.
+
+- Wenn der OHA-Katalog vorübergehend nicht erreichbar ist, lädt LiveTV die deutsche Senderliste von Huhu und verwendet die passenden Stream-Adressen. Fünf Nachrichtensender wurden bei simuliertem OHA-Ausfall in Windows-Kodi live abgespielt.
+
+- xVAULT beendet laufende Update-Arbeiten beim Schließen von Kodi und kann die Hintergrundarbeit nach zurückgenommenem Installationswunsch fortsetzen. Beim Stoppen oder schnellen Wechsel eines Videos wird die Position der richtigen Wiedergabe zugeordnet.
+
+- Die Radio-Visualisierung unterscheidet Radiosender von anderen Audio- und Videostarts. Trakt behandelt einen nachweislich bereits erfassten Abschluss als Erfolg und zeigt sonstige Konflikte weiterhin an.
+
+- Temporäre Fehler bei OHA, MoFlix, FilmFans und SerienFans werden gezielter behandelt. Der Serien-Radar behält bestätigte Ergebnisse bei fehlgeschlagenen Prüfungen und versucht es später erneut.
+
+- 569 automatisierte Tests bestanden, einer wurde übersprungen. In Windows-Kodi 22 RC1 und auf dem Fire TV mit Kodi 21.3 wurde eine Folge von Deutsch in 720p auf Englisch in 1080p gewechselt und bei rund 3:18 Minuten fortgesetzt. Die nächste Folge startete wieder per Autoplay auf Deutsch. Der 1080p-Testfilm lief in abschließenden Fire-TV-Tests direkt in Kodi und über „Stream auswählen“ durch.
 
 #### Nightly 2026.12.30.2
 

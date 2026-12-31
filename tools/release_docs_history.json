@@ -1,6 +1,17 @@
 {
   "schema": 1,
   "entries": {
+    "readme:Nightly 2026.12.31.2": {
+      "text": {
+        "a714a3c47fd92a6dd258b7642a4bf23119ff174129291b6057151f8aaae53d5b": 1,
+        "2748794774610287259f8e66c5bba63f9286ddd9261771dac0bd3b2f9bb869fd": 1,
+        "d595a20e9b3d843f9c375ee161534601222aba084f20cc585faeffd8d9fc23e4": 1,
+        "3069da1ea068df4d847913a33557d3c7a6dd5088a1c25260d5c868cab128b953": 1,
+        "10fc8fbdbe7914d88562aa1621ebcc9b002580bf577713a5667102999e4fff9d": 1,
+        "d1573ca4e5a4aea8b24d97734a2f0b99264e5fc5a1a830f1dac086f36fddf823": 1
+      },
+      "links": {}
+    },
     "readme:Nightly 2026.12.30.2": {
       "text": {
         "136218eff18f657023c0b18d0d11ee377b09a13bd3d0dc7cc75744125617e7e7": 1,
@@ -312,6 +323,27 @@
       },
       "links": {}
     },
+    "page:2026-12-31-2": {
+      "text": {
+        "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
+        "45a84cf7835ed4377af980f58c8885a4fef8b185f3e978dcf08ba3058c759859": 1,
+        "c58eec6145e2fae4568ef3795ec08b6e768c30b6c92d1e83adb33337b208ca3d": 1,
+        "74347f5972e493ea03a03bb268df8a6a2155f6c5ea6ecf62a6621ad925eb65d7": 1,
+        "c42b0c585a9715dbb865513f769643283847a111b049fcdd3d6a9ab8b461a929": 1,
+        "024f2c89fc6b6863b1bd4e1ace16577849c004a065a34aaef1d9db9e8edae5bd": 1,
+        "c66a3c26c280dfc939e08997916dfc583d24a84f7298dab8ac67ff9b3312a059": 1,
+        "6aa8c5f7bb0222de18631ddad3cd821d8c2092a3b36e160459996b1a7faa8f74": 1,
+        "2657c5476295143f857f4f329f92b6ad1728169582011d1c1d2aa79e037bb96e": 1,
+        "881d013ca27431ef143d4def58239e5683fec788c4f58616949b8f2a64c10290": 1,
+        "494bf3c16c56ffaa8d1be94c9c1cad7d7fd826f5d25b9606535561800d52be69": 1,
+        "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+      },
+      "links": {
+        "downloads/plugin.video.xvault-2026.12.31.2.zip": 1,
+        "downloads/plugin.video.xvault-2026.12.31.2.zip.sha256": 1
+      }
+    },
     "page:2026-12-30-2": {
       "text": {
         "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
@@ -322,11 +354,15 @@
         "d72f8b3870167449c93564778e582c3cf2198953cd0c39d5e1884a9fc59f3eed": 1,
         "2ea25edbd8f217ad66ee6bc328f144925ccf058ecc74df173a6ed75e34e0f659": 1,
         "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
-        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 2,
+        "c0e29f208e943e75d02938c5d962eb64776698504d7f57ef707e3502471f8027": 1,
+        "74ce5d161243bafdc3a54c1c2149fca30fc0fdcd8bd69a8a73de8939e2de214c": 1,
+        "c5950b3925183c73c238845521fc2bf9877effcc4452868f3e91b15b48bb5cd3": 1,
+        "b4ace1a3fabc87d92deea43f02df11d0146741428badcb5aa43d1ed8e7263eab": 1
       },
       "links": {
         "downloads/plugin.video.xvault-2026.12.30.2.zip": 1,
-        "downloads/plugin.video.xvault-2026.12.30.2.zip.sha256": 1
+        "downloads/plugin.video.xvault-2026.12.30.2.zip.sha256": 2
       }
     },
     "page:2026-12-29-2": {
@@ -1110,6 +1146,15 @@
         "1a6b22b86d133c5b9322288552eb224ed424b6a84eecb5f29c49cf59d1a9f8a8": 1,
         "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
         "4f4666bad49468d31b44b709caad060cf28e44b3667ed7d1e3673aeac84ad2ab": 1,
+        "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
+      },
+      "links": {}
+    },
+    "manual:ba1a7565fa21201ff1fc7b22b9ebfcf4124331e680c3f2b18e15aa6191cf2c12": {
+      "text": {
+        "ba1a7565fa21201ff1fc7b22b9ebfcf4124331e680c3f2b18e15aa6191cf2c12": 1,
+        "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
+        "c5f35617f837881dc3b2e1af7e5c86582abd1a5d9a8311f67e956af7597252e9": 1,
         "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
       },
       "links": {}

@@ -1,3 +1,12 @@
+xVAULT 2026.12.31.2 (Nightly)
+
+- „Stream auswählen“ öffnet für Filme und Folgen die Treffer aus dem Quellen-Cache und bietet Filter für Sprache und Auflösung. „Weitere Quellen suchen“ fragt zusätzliche Varianten ab. Die normale Wiedergabe verwendet weiterhin die gespeicherte Standard-Aktion. Ist die gewählte Quelle nicht erreichbar, erscheint wieder die Auswahlliste.
+- Wenn der OHA-Katalog vorübergehend nicht erreichbar ist, lädt LiveTV die deutsche Senderliste von Huhu und verwendet die passenden Stream-Adressen. Fünf Nachrichtensender wurden bei simuliertem OHA-Ausfall in Windows-Kodi live abgespielt.
+- xVAULT beendet laufende Update-Arbeiten beim Schließen von Kodi und kann die Hintergrundarbeit nach zurückgenommenem Installationswunsch fortsetzen. Beim Stoppen oder schnellen Wechsel eines Videos wird die Position der richtigen Wiedergabe zugeordnet.
+- Die Radio-Visualisierung unterscheidet Radiosender von anderen Audio- und Videostarts. Trakt behandelt einen nachweislich bereits erfassten Abschluss als Erfolg und zeigt sonstige Konflikte weiterhin an.
+- Temporäre Fehler bei OHA, MoFlix, FilmFans und SerienFans werden gezielter behandelt. Der Serien-Radar behält bestätigte Ergebnisse bei fehlgeschlagenen Prüfungen und versucht es später erneut.
+- 569 automatisierte Tests bestanden, einer wurde übersprungen. In Windows-Kodi 22 RC1 und auf dem Fire TV mit Kodi 21.3 wurde eine Folge von Deutsch in 720p auf Englisch in 1080p gewechselt und bei rund 3:18 Minuten fortgesetzt. Die nächste Folge startete wieder per Autoplay auf Deutsch. Der 1080p-Testfilm lief in abschließenden Fire-TV-Tests direkt in Kodi und über „Stream auswählen“ durch.
+
 xVAULT 2026.12.30.2 (Nightly)
 
 - Das Add-on-Paket deklariert Deutsch und Englisch als Inhaltssprachen. Im lokalen RepoWork-Paketscan entfällt damit die Warnung über das fehlende Sprachfeld.
