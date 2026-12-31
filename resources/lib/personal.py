@@ -8,12 +8,14 @@ import sqlite3
 import sys
 import threading
 import time
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from resources.lib import control, watch_progress
 from resources.lib.movie_identity import imdb_value, title_key, year_value
 
 CACHE_TTL = 6 * 3600
+RETRY_DELAY = 5 * 60
 WORK_BUDGET = 25
 IDENTITY_PREFIX = 'series-identity:'
 SERIES_SECTIONS = ('seriesRadar', 'personalNext')
@@ -58,11 +60,36 @@ def save_cache(identifier, value, *, from_history=False, checked=None):
 
 
 def save_source_status(identifier, snapshot, status):
-    value = dict(snapshot, source_status=status, source_checked=time.time())
+    from resources.lib.radar_probe import is_incomplete
+
+    now = time.time()
+    identifier = str(identifier)
+    checked = snapshot['checked']
     with database() as conn:
-        result = conn.execute('UPDATE cache SET value=? WHERE id=? AND checked=?',
-                              (json.dumps(value), str(identifier), snapshot['checked']))
+        row = conn.execute('SELECT value FROM cache WHERE id=? AND checked=?', (identifier, checked)).fetchone()
+        if row is None:
+            return False
+        value = json.loads(row[0])
+        if value.get('episode') != snapshot.get('episode') or value.get('last') != snapshot.get('last'):
+            return False
+        if is_incomplete(status):
+            value['source_retry_after'] = now + RETRY_DELAY
+            if not value.get('source_checked'):
+                value['source_status'] = status
+        else:
+            value.pop('source_retry_after', None)
+            value.update(source_status=status, source_checked=now)
+        # Another refresh may have updated the row after the read.
+        result = conn.execute('UPDATE cache SET value=? WHERE id=? AND checked=? AND value=?',
+                              (json.dumps(value), identifier, checked, row[0]))
         return result.rowcount == 1
+
+
+def _source_check_due(value, now):
+    retry_after = value.get('source_retry_after')
+    if retry_after:
+        return now >= retry_after
+    return now - value.get('source_checked', 0) >= CACHE_TTL
 
 
 def toggle(meta):
@@ -313,16 +340,32 @@ def next_episode(episodes, last, watched=()):
     return None
 
 
+def _temporary_catalogue_error(error):
+    if isinstance(error, HTTPError):
+        return error.code in (408, 429, 500, 502, 503, 504)
+    return isinstance(error, (TimeoutError, URLError, ConnectionError))
+
+
 def fetch(path, deadline, **params):
     from resources.lib.requestHandler import cRequestHandler
     from resources.lib.tmdb import cTMDB
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise TimeoutError('Radar budget exhausted')
     api = cTMDB()
     query = urlencode(dict(params, api_key=api.api_key, language='de-DE'))
-    return json.loads(cRequestHandler(api.URL + path + '?' + query, caching=False).request_bounded(
-        timeout=min(4, remaining), budget=remaining, limit=2 * 1024 * 1024))
+    url = api.URL + path + '?' + query
+    for attempt in range(2):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('Radar budget exhausted')
+        budget = min(3 if attempt == 0 else 4, remaining)
+        try:
+            return json.loads(cRequestHandler(url, caching=False).request_bounded(
+                timeout=budget, budget=budget, limit=2 * 1024 * 1024))
+        except (OSError, URLError) as exc:
+            # Retry a transient connection once if the original deadline permits it.
+            # Rate limiting is retried by the next background check instead.
+            if (attempt or not _temporary_catalogue_error(exc)
+                    or getattr(exc, 'code', None) == 429 or deadline - time.monotonic() < 0.5):
+                raise
 
 
 def _tmdb_art(data):
@@ -447,7 +490,10 @@ def worker():
                 needs_identity = identifier.startswith(IDENTITY_PREFIX)
                 watched = () if needs_identity else _watched_episodes(episode_history, meta)
                 cache_matches = needs_identity or _cache_matches(old, marker, watched)
-                if request != 'force' and time.time() - old.get('checked', 0) < CACHE_TTL and cache_matches:
+                now = time.time()
+                if request != 'force' and cache_matches and (
+                        now < old.get('retry_after', 0)
+                        or now - old.get('checked', 0) < CACHE_TTL and not old.get('error')):
                     if identifier == priority and not needs_identity and not old.get('error'):
                         refresh_pending = True
                         break
@@ -455,6 +501,14 @@ def worker():
                 try:
                     value = {'identity': resolve_series_identity(meta)} if needs_identity else refresh_one(meta, last, watched)
                     value['last'] = marker
+                    episode = value.get('episode')
+                    previous_episode = old.get('episode')
+                    if (not needs_identity and episode and previous_episode
+                            and _episode_number(episode, 'season_number', 'episode_number')
+                            == _episode_number(previous_episode, 'season_number', 'episode_number')):
+                        for key in ('source_status', 'source_checked', 'source_retry_after'):
+                            if key in old:
+                                value[key] = old[key]
                     # cache also supports recently watched, non-subscribed shows
                     save_cache(identifier, value, from_history=last is not None)
                     if identifier == priority:
@@ -467,25 +521,28 @@ def worker():
                             # Only the result of the just-finished episode warrants that reload.
                             refresh_pending = True
                 except Exception as exc:
-                    xbmc.log('xVAULT radar: ' + type(exc).__name__, xbmc.LOGWARNING)
-                    failed = dict(old if cache_matches else {}, last=marker, error=type(exc).__name__)
+                    xbmc.log('xVAULT radar: %s; erneuter Versuch im Hintergrund' % type(exc).__name__, xbmc.LOGWARNING)
+                    failed = dict(old if cache_matches else {}, last=marker, error=type(exc).__name__,
+                                  retry_after=time.time() + RETRY_DELAY)
                     failed['meta'] = failed.get('meta') or meta
-                    save_cache(identifier, failed, from_history=last is not None, checked=time.time() - CACHE_TTL + 300)
+                    # The time shown in the menu still describes the last successful observation.
+                    checked = failed.pop('checked', 0)
+                    save_cache(identifier, failed, from_history=last is not None, checked=checked)
                 # One bounded show per tick prevents long startup/network bursts.
                 break
             else:
                 # Sources are optional metadata. Publish the episode before
                 # issuing any hoster requests, including on slow devices.
+                from resources.lib.radar_probe import PROBE_UNAVAILABLE, probe
                 for identifier in subscriptions_by_id:
                     value = cache.get(identifier, {})
-                    if not value.get('episode') or time.time() - value.get('source_checked', 0) < CACHE_TTL:
+                    if not value.get('episode') or not _source_check_due(value, time.time()):
                         continue
-                    from resources.lib.radar_probe import probe
                     try:
                         status = probe(value['meta'], budget=12)
                     except Exception as exc:
                         xbmc.log('xVAULT radar sources: ' + type(exc).__name__, xbmc.LOGWARNING)
-                        status = 'Quellenprüfung vorübergehend nicht möglich'
+                        status = PROBE_UNAVAILABLE
                     save_source_status(identifier, value, status)
                     break
         except Exception as exc:
@@ -627,12 +684,15 @@ def show(action):
                     description='Unterbrochene Folge an der gespeicherten Position fortsetzen.')
                 continue
             ep = value.get('episode')
-            stale = time.time() - value.get('checked', 0) >= CACHE_TTL
+            checked = value.get('checked', 0)
+            stale = checked and time.time() - checked >= CACHE_TTL
             label = meta.get('title', 'Serie')
             if ep:
                 label += ' · S%02dE%02d · %s' % (ep['season_number'], ep['episode_number'], ep.get('name') or '')
                 status = value.get('source_status', 'nicht geprüft')
-                if value.get('source_checked') and time.time() - value['source_checked'] > CACHE_TTL:
+                if value.get('source_retry_after') and value.get('source_checked'):
+                    status += ' · erneute Prüfung ausstehend'
+                elif value.get('source_checked') and time.time() - value['source_checked'] > CACHE_TTL:
                     status = 'Quellenprüfung veraltet'
                 label += ' · ' + status
             else:
@@ -651,7 +711,7 @@ def show(action):
             add(label, target_action, target_meta, folder=target_action == 'seasons' or (bool(ep) and source_folder),
                 section=action, context_items=contexts,
                 description='Quellenangaben sind Anbieterangaben, keine bestätigte Tonspur. Stand: %s' %
-                (time.strftime('%d.%m.%Y %H:%M', time.localtime(value['checked'])) if value else 'noch nicht geprüft'))
+                (time.strftime('%d.%m.%Y %H:%M', time.localtime(checked)) if checked else 'noch nicht erfolgreich geprüft'))
         if not rows:
             add('Serien über ihr Kontextmenü vormerken' if action == 'seriesRadar' else 'Aktuell keine Serien zum Fortsetzen', 'personalInfo')
         add('Serienprüfung im Hintergrund anfordern', 'radarRefresh')
@@ -694,7 +754,7 @@ def source_check(identifier):
     value = cached().get(str(identifier))
     if not value or not value.get('episode'):
         return
-    if time.time() - value.get('source_checked', 0) < CACHE_TTL:
+    if not _source_check_due(value, time.time()):
         control.infoDialog(value.get('source_status', 'Nicht geprüft'))
         return
     win.setProperty('xvault.radar.sources', str(identifier))

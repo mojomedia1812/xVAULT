@@ -2,6 +2,7 @@ import base64
 import json
 import sys
 import time
+from datetime import datetime
 from urllib.parse import quote
 
 try:
@@ -26,6 +27,10 @@ class TraktError(Exception):
     def __init__(self, message, status=None):
         Exception.__init__(self, message)
         self.status = status
+
+
+class _AlreadyScrobbled(TraktError):
+    pass
 
 
 def dispatch(action, params=None):
@@ -429,6 +434,9 @@ def _scrobble(action, meta, current_time, total_time):
             return False
         _request('POST', '/scrobble/%s' % action, payload=payload, oauth=True, timeout=10)
         return True
+    except _AlreadyScrobbled:
+        _log('scrobble stop: Abschluss bereits bei Trakt erfasst.')
+        return True
     except Exception as exc:
         _log('scrobble %s failed: %s' % (action, exc), log_utils.LOGWARNING)
         return False
@@ -462,7 +470,21 @@ def _request(method, path, params=None, payload=None, oauth=False, timeout=10, r
             return response.json(), response.headers
         except Exception:
             return {}, response.headers
+    if (response.status_code == 409 and method == 'POST' and path == '/scrobble/stop'
+            and payload and payload.get('progress', 0) > 80 and _is_recent_scrobble(response)):
+        raise _AlreadyScrobbled(_status_message(response), response.status_code)
     raise TraktError(_status_message(response), response.status_code)
+
+
+def _is_recent_scrobble(response):
+    # Trakt returns both timestamps when the same item was recently scrobbled.
+    try:
+        conflict = response.json()
+        watched_at = datetime.fromisoformat(conflict['watched_at'].replace('Z', '+00:00'))
+        expires_at = datetime.fromisoformat(conflict['expires_at'].replace('Z', '+00:00'))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+    return watched_at.tzinfo is not None and expires_at.tzinfo is not None and watched_at < expires_at
 
 
 def _poll_device_token(device_code, client_id, client_secret):

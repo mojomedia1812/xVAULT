@@ -150,6 +150,32 @@ class FansProviderTests(unittest.TestCase):
                     self.assertEqual(provider.run(['QA Show'], 2026, season, 3), [row])
                 self.assertTrue(provider.search_incomplete)
 
+    def test_a_forbidden_release_does_not_hide_the_next_release(self):
+        requests = FixtureRequests()
+        provider = load_provider('filmfans', requests)
+        base = provider.base_link
+        requests.responses.update({
+            base + '/index/q': '<a href="/qa-film">QA Film (2026)</a>',
+            base + '/qa-film': '<a href="/qa-film/a">QA.Film.German.1080p</a>'
+                                '<a href="/qa-film/b">QA.Film.English.1080p</a>',
+            base + '/qa-film/b': "<script>initMovie('fixture');</script>",
+            base + '/api/v1/fixture?rls=QA.Film.English.1080p': json.dumps({'html': f'<a href="{HOSTER}">Fixture</a>'}),
+        })
+        requests.deny(base + '/qa-film/a')
+        self.assertEqual([row['url'] for row in provider.run(['QA Film'], 2026)], [HOSTER])
+        self.assertTrue(provider.search_incomplete)
+
+    def test_browser_challenge_on_detail_stops_calling_that_provider(self):
+        requests = FixtureRequests()
+        provider = load_provider('serienfans', requests)
+        base = provider.base_link
+        requests.responses[base + '/index/q'] = '<a href="/a">QA Serie</a><a href="/b">QA Serie</a>'
+        requests.deny(base + '/a', challenge=True)
+        with self.assertRaises(FansTemporarilyUnavailable) as failure:
+            provider.run(['QA Serie'], 2026, 2, 3)
+        self.assertEqual(failure.exception.xvault_provider_reason, 'cloudflare')
+        self.assertEqual([url for url, _ in requests.calls], [base + '/index/q', base + '/a'])
+
 
 if __name__ == '__main__':
     unittest.main()

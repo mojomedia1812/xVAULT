@@ -13,6 +13,11 @@ class SourceFailure(Exception):
         self.ttl = ttl
 
 
+def browser_challenge(headers):
+    return any(str(name).casefold() == 'cf-mitigated' and str(value).strip().casefold() == 'challenge'
+               for name, value in (headers.items() if headers else ()))
+
+
 def classify(error):
     if isinstance(error, SourceFailure):
         return error

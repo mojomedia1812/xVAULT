@@ -6,7 +6,8 @@ from resources.lib.control import getSetting, quote_plus, urljoin
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.utils import isBlockedHoster
 from scrapers.modules import cleantitle, source_utils
-from resources.lib.fans_requests import FansTemporarilyUnavailable, read_provider, read_release_data
+from resources.lib.fans_requests import FansTemporarilyUnavailable, read_alternative, read_provider, read_release_data
+from resources.lib.provider_urls import configured_domain
 
 try:
     from html import unescape as html_unescape
@@ -22,20 +23,23 @@ SITE_NAME = SITE_IDENTIFIER.upper()
 class source:
     def __init__(self):
         self.priority = 8
-        self.cache_version = 1
+        self.cache_version = 2
         self.language = ['de', 'en']
-        self.domain = getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)
+        self.domain = configured_domain(getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)) or SITE_DOMAIN
         self.base_link = 'https://' + self.domain
         self.sources = []
         self.search_incomplete = False
         self._seen = set()
 
     def run(self, titles, year, season=0, episode=0, imdb=''):
+        self.sources = []
+        self._seen.clear()
+        self.search_incomplete = False
         if int(season or 0) > 0:
             return self.sources
         try:
             for movie_url in self._find_movie_pages(titles, year):
-                self._read_movie_page(movie_url)
+                read_alternative(self, self._read_movie_page, movie_url)
                 if len(self.sources) >= 20:
                     break
         except FansTemporarilyUnavailable:
@@ -71,7 +75,7 @@ class source:
             if slug in href and label and not href.rstrip('/').endswith(slug.rstrip('/')):
                 release_links.append((urljoin(self.base_link, href), label))
         for release_url, release_name in self._unique_pairs(release_links)[:6]:
-            self._read_release(release_url, release_name)
+            read_alternative(self, self._read_release, release_url, release_name)
 
     def _read_release(self, release_url, release_name):
         html = self._request(release_url, self.base_link)

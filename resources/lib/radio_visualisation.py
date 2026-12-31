@@ -97,32 +97,48 @@ class RadioPlayer(xbmc.Player):
 
     def onAVStarted(self):
         try:
-            target = self.getPlayingFile().split('|', 1)[0]
+            win = window()
+            next_station = win.getProperty('xvault.radio.next')
+            current_station = win.getProperty('xvault.radio.current')
+            if not (next_station or current_station or self.active or win.getProperty(PENDING)):
+                return
+            if not self.isPlayingAudio():
+                if (current_station or self.active) and self.isPlayingVideo():
+                    win.clearProperty('xvault.radio.current')
+                    self.restore()
+                return
             try:
-                radio = json.loads(window().getProperty('xvault.radio.next') or '{}')
-                if self.isPlayingAudio() and radio.get('target') == target and 0 <= time.time() - radio.get('created', 0) < 120:
-                    window().setProperty('xvault.radio.current', json.dumps(radio))
-                    window().clearProperty('xvault.radio.next')
-                    sleep = json.loads(window().getProperty('xvault.radio.sleep') or '{}')
+                target = self.getPlayingFile().split('|', 1)[0]
+            except RuntimeError:
+                # Playback can end between the AV callback and the file lookup.
+                return
+            if not target or not self.isPlayingAudio():
+                return
+            try:
+                radio = json.loads(next_station or '{}')
+                if radio.get('target') == target and 0 <= time.time() - radio.get('created', 0) < 120:
+                    win.setProperty('xvault.radio.current', json.dumps(radio))
+                    win.clearProperty('xvault.radio.next')
+                    sleep = json.loads(win.getProperty('xvault.radio.sleep') or '{}')
                     if sleep and sleep.get('target') != target:
-                        window().clearProperty('xvault.radio.sleep')
+                        win.clearProperty('xvault.radio.sleep')
                         xbmc.executebuiltin('CancelAlarm(xvault_radio_sleep,true)')
                 else:
-                    current = json.loads(window().getProperty('xvault.radio.current') or '{}')
+                    current = json.loads(current_station or '{}')
                     if current.get('target') != target:
-                        window().clearProperty('xvault.radio.current')
+                        win.clearProperty('xvault.radio.current')
             except (ValueError, TypeError):
                 pass
             if not selected():
-                window().clearProperty(PENDING)
+                win.clearProperty(PENDING)
                 self.restore()
                 return
             request = pending()
-            if not self.isPlayingAudio() or not request or target != request['target']:
+            if not request or target != request['target']:
                 if self.active and target != self.active['target']:
                     self.restore()
                 return
-            window().clearProperty(PENDING)
+            win.clearProperty(PENDING)
             self.restore()
             previous = rpc('Settings.GetSettingValue', {'setting': SETTING}).get('value', '')
             self.active = dict(request, previous=previous)

@@ -320,12 +320,17 @@ def _checkdomain(_domain, _provider):
     try:
         import requests
         from urllib.parse import urljoin
+        from resources.lib.provider_urls import configured_domain
         requests.packages.urllib3.disable_warnings()  # weil verify = False - ansonst Fehlermeldungen im kodi log
         check = ''
         status_code = None
         request_status = None
         read_timeout = False
-        domain = getSetting('provider.'+ _provider +'.domain', _domain)
+        domain = configured_domain(getSetting('provider.' + _provider + '.domain', _domain))
+        if not domain:
+            if isLogger:
+                logger.warning(' -> [service]: Ungültige Domain für Provider %s' % _provider)
+            return
         domain = PROVIDER_DOMAIN_REPLACEMENTS.get((_provider, domain), domain)
         base_link = 'https://' + domain
         try:

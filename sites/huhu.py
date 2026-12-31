@@ -7,7 +7,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.control import getSetting
-from resources.lib.tools import logger
+from resources.lib.provider_urls import http_url
+from resources.lib.source_failures import browser_challenge
 
 try:
     import xbmc
@@ -28,18 +29,17 @@ URL_RESOLVE = URL_VOD + '/resolve?url=%s'
 
 
 class ProviderNetworkError(Exception):
-    xvault_provider_ttl = 300
-
-    def __init__(self, reason):
+    def __init__(self, reason, ttl, status=None):
         self.xvault_provider_reason = reason
-        super().__init__('OHA: ' + reason)
+        self.xvault_provider_ttl = ttl
+        super().__init__('OHA: %s%s' % (reason, ' (HTTP %d)' % status if status else ''))
 
 
 def _request_json(url, headers=None):
     try:
         if getSetting('provider.huhu') == 'false':
             return None
-        request = cRequestHandler(url, caching=False, ssl_verify=True, follow_redirects=False)
+        request = cRequestHandler(url, caching=False, ssl_verify=True, preserve_url=True, follow_redirects=False)
         for key, value in (headers or {}).items():
             request.addHeaderEntry(key, value)
         monitor = xbmc.Monitor() if KODI_AVAILABLE else None
@@ -47,15 +47,26 @@ def _request_json(url, headers=None):
             (monitor and monitor.abortRequested()) or getSetting('provider.huhu') == 'false')
         if not payload:
             return None
+        if browser_challenge(request.getResponseHeader()):
+            raise ProviderNetworkError('cloudflare', 300)
         return json.loads(payload)
+    except ProviderNetworkError:
+        raise
+    except HTTPError as exc:
+        if browser_challenge(exc.headers):
+            raise ProviderNetworkError('cloudflare', 300, exc.code) from None
+        if exc.code in (404, 410):
+            return None
+        if exc.code in (401, 403, 429):
+            raise ProviderNetworkError('access', 300, exc.code) from None
+        raise ProviderNetworkError('server' if exc.code >= 500 else 'http', 60, exc.code) from None
     except Exception as exc:
         reason = exc.reason if isinstance(exc, URLError) else exc
-        group = ('http' if isinstance(exc, HTTPError) else 'dns' if isinstance(reason, socket.gaierror)
+        group = ('dns' if isinstance(reason, socket.gaierror)
                  else 'timeout' if isinstance(reason, (TimeoutError, socket.timeout))
                  else 'tls' if isinstance(reason, ssl.SSLError) else 'response' if isinstance(exc, ValueError)
                  else 'network')
-        logger.warning('[OHA] %s beim API-Abruf' % group)
-        raise ProviderNetworkError(group) from None
+        raise ProviderNetworkError(group, 60 if group != 'response' else 0) from None
 
 
 def _request_real_url(url, headers=None):
@@ -138,7 +149,7 @@ def parse_hoster(name):
 
 def parse_hoster_from_url(url):
     try:
-        host = (urlparse(url).hostname or '').lower().replace('www.', '')
+        host = (urlparse(url.split('|', 1)[0]).hostname or '').lower().replace('www.', '')
         if not host:
             return ''
         if 'voe.' in host:
@@ -170,6 +181,7 @@ def parse_language(link):
 class source:
     def __init__(self):
         self.priority = 1
+        self.cache_version = 1
         self.language = ['de', 'en']
         self.domains = ['oha.to', 'oha.cx', 'oha.online']
     
@@ -200,7 +212,7 @@ class source:
                     if not isinstance(link, dict):
                         continue
                     
-                    hoster_url = link.get('url', '').strip()
+                    hoster_url = http_url(link.get('url'), kodi_headers=True)
                     if not hoster_url:
                         continue
                     
@@ -234,6 +246,9 @@ class source:
             return sources
     
     def resolve(self, url):
+        url = http_url(url, kodi_headers=True)
+        if not url:
+            return None
         try:
             headers = {
                 'Referer': URL_MAIN,
@@ -241,8 +256,8 @@ class source:
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
             }
             resolved = _request_json(URL_RESOLVE % urllib.parse.quote(url, safe=''), headers)
-            if isinstance(resolved, dict) and resolved.get('url'):
-                return resolved.get('url')
+            if isinstance(resolved, dict):
+                return http_url(resolved.get('url'), kodi_headers=True) or url
             return url
         
         except ProviderNetworkError:

@@ -9,9 +9,13 @@ import threading
 import time
 import types
 import unittest
+from unittest.mock import Mock
 from urllib.parse import urlparse
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
+
+from resources.lib.provider_urls import http_url
+from resources.lib.source_failures import browser_challenge
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -84,19 +88,24 @@ class BoundedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.request('/big', limit=30)
 
-    def test_oha_uses_uncached_verified_bounded_api_requests(self):
+    def oha_scope(self, request):
         tree = ast.parse((ROOT / 'sites/huhu.py').read_text(encoding='utf8'))
         nodes = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.Import))]
         from urllib.error import HTTPError, URLError
-        import ssl
+        scope = dict(cRequestHandler=request, getSetting=lambda key: '', KODI_AVAILABLE=False,
+                     HTTPError=HTTPError, URLError=URLError, http_url=http_url, browser_challenge=browser_challenge,
+                     URL_SOURCE='https://fixture.test/%s/%s.json', URL_RESOLVE='https://fixture.test/?url=%s',
+                     URL_MAIN='https://fixture.test/', DOMAIN='fixture.test', urlparse=urlparse)
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), 'huhu.py', 'exec'), scope)
+        return scope
+
+    def test_oha_uses_uncached_verified_bounded_api_requests(self):
         calls = []
         def request(url, **kwargs):
             calls.append(kwargs)
-            return types.SimpleNamespace(addHeaderEntry=lambda *a: None,
+            return types.SimpleNamespace(addHeaderEntry=lambda *a: None, getResponseHeader=dict,
                 request_bounded=lambda **kw: (calls.append(kw) or '{"sources":[]}'))
-        scope = dict(cRequestHandler=request, getSetting=lambda key: '', KODI_AVAILABLE=False,
-                     HTTPError=HTTPError, URLError=URLError, logger=types.SimpleNamespace(warning=lambda *a: None))
-        exec(compile(ast.Module(body=nodes, type_ignores=[]), 'huhu.py', 'exec'), scope)
+        scope = self.oha_scope(request)
         scope['_request_json']('https://fixture.test/api')
         self.assertFalse(calls[0]['caching'])
         self.assertTrue(calls[0]['ssl_verify'])
@@ -106,15 +115,74 @@ class BoundedTests(unittest.TestCase):
         self.assertIsNone(scope['_request_json']('https://fixture.test/api'))
         self.assertEqual(len(calls), 2)
 
-    def test_disabled_oha_cannot_be_resolved_from_an_old_source_context(self):
+    def test_oha_missing_title_is_not_an_index_outage(self):
+        api = 'https://fixture.test/api'
+        missing = HTTPError(api, 404, 'Not found', {}, None)
+        missing.close()
+        bounded = Mock(side_effect=missing)
+        scope = self.oha_scope(Mock(return_value=types.SimpleNamespace(request_bounded=bounded)))
+        self.assertIsNone(scope['_request_json'](api))
+        bounded.side_effect = TimeoutError('request timed out')
+        with self.assertRaises(scope['ProviderNetworkError']) as failed:
+            scope['_request_json'](api)
+        self.assertEqual((failed.exception.xvault_provider_reason, failed.exception.xvault_provider_ttl), ('timeout', 60))
+
+    def test_oha_drops_malformed_links_and_preserves_a_valid_alternative(self):
+        scope = self.oha_scope(Mock())
+        url = 'https://hoster.test/video?query=a%20b&token=z%2Bw|User-Agent=fixture+agent'
+        scope['make_request'] = lambda _: {'sources': [{'url': 'https://https//hoster.test/invalid'},
+                                                       {'url': 'https://hoster.test/invalid|User-Agent=bad%0d%0a'},
+                                                       {'url': url, 'name': 'VOE'}]}
+        self.assertEqual([item['url'] for item in scope['source']().run([], 2026, imdb='tt0000001')], [url])
+        scope['_request_json'] = lambda *a: {'url': 'https://https//hoster.test/bad'}
+        self.assertEqual(scope['source']().resolve(url), url)
+
+    def test_oha_api_never_follows_a_redirect_from_a_json_endpoint(self):
+        api = 'https://fixture.test/api'
+        redirect = HTTPError(api, 301, 'Moved', {'Location': 'https://different.test/'}, None)
+        redirect.close()
+        bounded = Mock(side_effect=redirect)
+        request = Mock(return_value=types.SimpleNamespace(request_bounded=bounded))
+        scope = self.oha_scope(request)
+        with self.assertRaisesRegex(scope['ProviderNetworkError'], 'HTTP 301'):
+            scope['_request_json'](api)
+        request.assert_called_once()
+        self.assertFalse(request.call_args.kwargs['follow_redirects'])
+
+    def resolve_oha(self, instance, item, disabled=False):
         tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf8'))
         cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'sources')
         method = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'sourcesResolve')
-        scope = {'control': types.SimpleNamespace(getSetting=lambda key: 'false')}
+        scope = {'control': types.SimpleNamespace(getSetting=lambda key: 'false' if disabled else 'true'),
+                 'log_utils': Mock(), 'PROVIDER_ERROR_TTL': 300}
         exec(compile(ast.Module(body=[method], type_ignores=[]), 'sources.py', 'exec'), scope)
-        instance = types.SimpleNamespace()
+        return scope['sourcesResolve'](instance, item)
+
+    def test_disabled_oha_cannot_be_resolved_from_an_old_source_context(self):
         item = dict(url='https://fixture.test/old', provider='huhu', direct=False)
-        self.assertIsNone(scope['sourcesResolve'](instance, item))
+        self.assertIsNone(self.resolve_oha(types.SimpleNamespace(), item, disabled=True))
+
+    def test_oha_lookup_backoff_leaves_an_existing_external_hoster_playable(self):
+        failure = self.oha_scope(Mock())['ProviderNetworkError']('timeout', 60)
+        for backoff in ('index', 'resolve', None):
+            item = dict(url='https://hoster.test/video|User-Agent=fixture+agent', provider='huhu', source='Fixture', direct=False)
+            play_url = 'https://media.test/fixture.m3u8'
+            call = Mock()
+            call.resolve.side_effect = failure
+            instance = Mock(sourceDict=[('huhu', call)])
+            blocked_key = {'index': 'huhu', 'resolve': 'huhu:resolve'}.get(backoff)
+            instance._readSourceCachePayload.return_value = {'provider_health': {blocked_key: {}}} if blocked_key else {}
+            instance._filterTemporarilyBlockedHosters.return_value = [item]
+            instance._isKnownHosterUrl.return_value = True
+            instance._normalizeResolverUrl.side_effect = lambda url, _item: url
+            instance._resolveVoeDirect.return_value = play_url
+            instance._isUsableResolvedUrl.return_value = True
+            self.assertEqual(self.resolve_oha(instance, item), play_url)
+            self.assertEqual(call.resolve.call_count, int(not backoff))
+            if backoff:
+                instance._markProviderTemporarilyBlocked.assert_not_called()
+            else:
+                instance._markProviderTemporarilyBlocked.assert_called_once_with('huhu:resolve', 'timeout', 60)
 
 
 if __name__ == '__main__':

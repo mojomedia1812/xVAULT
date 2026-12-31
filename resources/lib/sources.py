@@ -824,7 +824,9 @@ class sources:
                 else:
                     provider = futures[future]
                     self._missing_providers.add(provider)
-                    if not cancelled:
+                    # These providers report their own request failures. A search deadline
+                    # can also expire before a queued provider was able to start.
+                    if not cancelled and provider not in ('huhu', 'moflix', 'filmfans', 'serienfans'):
                         self._markProviderTemporarilyBlocked(provider, 'timeout', PROVIDER_TIMEOUT_TTL)
         finally:
             self._cancelFutures(futures)
@@ -1142,7 +1144,7 @@ class sources:
 
         with HEALTH_LOCK:
             try:
-                if not provider:
+                if not provider or ttl <= 0:
                     return
                 if provider == 'serienstream' and reason == 'timeout':
                     return
@@ -1157,7 +1159,10 @@ class sources:
                 }
                 payload['provider_health'] = provider_health
                 self._writeSourceCachePayload(payload)
-                log_utils.log('Indexseite temporär gesperrt: %s (%s)' % (provider, reason), log_utils.LOGWARNING)
+                if provider == 'huhu:resolve':
+                    log_utils.log('OHA-Weiterleitung vorübergehend nicht verfügbar (%s)' % reason, log_utils.LOGWARNING)
+                else:
+                    log_utils.log('Indexseite temporär gesperrt: %s (%s)' % (provider, reason), log_utils.LOGWARNING)
             except:
                 pass
 
@@ -1833,31 +1838,37 @@ class sources:
             provider_media = False
             voe_url = None
             provider = item['provider']
-            if provider == 'huhu' and control.getSetting('provider.huhu') == 'false':
-                return None
-            if provider == 'huhu' and not self._filterTemporarilyBlockedProviders([(provider, None)]):
-                return None
+            oha_backoff = False
+            if provider == 'huhu':
+                from resources.lib.provider_urls import http_url
+                url = raw_url = http_url(raw_url, kodi_headers=True)
+                if control.getSetting('provider.huhu') == 'false' or not raw_url:
+                    return None
+                provider_health = self._readSourceCachePayload().get('provider_health') or {}
+                oha_backoff = provider in provider_health or 'huhu:resolve' in provider_health
+                if oha_backoff and not self._isKnownHosterUrl(raw_url):
+                    return None
             if not self._filterTemporarilyBlockedHosters([item]):
                 return None
             try:
-                call = [i[1] for i in self.sourceDict if i[0] == provider][0]
-                url = call.resolve(url)
+                if not oha_backoff:
+                    call = [i[1] for i in self.sourceDict if i[0] == provider][0]
+                    url = call.resolve(url)
             except Exception as exc:
                 if provider == 'huhu' and getattr(exc, 'xvault_provider_reason', None):
-                    self._markProviderTemporarilyBlocked(provider, exc.xvault_provider_reason,
+                    self._markProviderTemporarilyBlocked('huhu:resolve', exc.xvault_provider_reason,
                                                         getattr(exc, 'xvault_provider_ttl', PROVIDER_ERROR_TTL))
-                    return None
-                failure = source_failures.classify(exc)
-                if failure:
-                    raise failure
-                host = (urlparse(str(raw_url).split('|', 1)[0]).hostname or '').lower()
-                if not hoster_compat.is_supported_host(host):
-                    raise
-                log_utils.log(
-                    'Provider-Resolver nicht verfuegbar, nutze Hoster-Resolver: %s / %s / %s' %
-                    (provider, item.get('source'), str(exc)),
-                    log_utils.LOGWARNING
-                )
+                    if not self._isKnownHosterUrl(raw_url):
+                        return None
+                else:
+                    failure = source_failures.classify(exc)
+                    if failure:
+                        raise failure
+                    host = (urlparse(str(raw_url).split('|', 1)[0]).hostname or '').lower()
+                    if not hoster_compat.is_supported_host(host):
+                        raise
+                log_utils.log('Provider-Resolver nicht verfügbar, nutze Hoster-Resolver: %s / %s' %
+                              (provider, item.get('source')), log_utils.LOGWARNING)
                 url = raw_url
             url = self._normalizeResolverUrl(url, item)
 

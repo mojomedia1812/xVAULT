@@ -17,12 +17,15 @@ class VisualisationTests(unittest.TestCase):
         self.props, self.settings, self.commands = {}, {'musicplayer.visualisation': ''}, []
         self.choice = '0'
         self.available = set(IDS)
-        self.audio, self.target = True, TARGET
+        self.audio, self.video, self.target = True, False, TARGET
         owner = self
 
         class Player:
             def isPlayingAudio(self):
                 return owner.audio
+
+            def isPlayingVideo(self):
+                return owner.video
 
             def getPlayingFile(self):
                 return owner.target
@@ -71,14 +74,86 @@ class VisualisationTests(unittest.TestCase):
         player.onPlayBackStopped()
         self.assertEqual(self.settings['musicplayer.visualisation'], '')
 
+    def test_unrelated_playback_without_radio_state_skips_file_lookup(self):
+        player = self.module.RadioPlayer()
+        with patch.object(player, 'getPlayingFile') as filename:
+            player.onAVStarted()
+            filename.assert_not_called()
+        self.assertEqual(self.commands, [])
+        self.xbmc.log.assert_not_called()
+
+    def test_av_callback_without_playback_preserves_pending_station(self):
+        self.module.arm(TARGET)
+        self.audio = False
+        player = self.module.RadioPlayer()
+        with patch.object(player, 'getPlayingFile') as filename:
+            player.onAVStarted()
+            filename.assert_not_called()
+        self.assertIsNotNone(self.module.pending())
+        self.assertNotIn('xvault.radio.current', self.props)
+        self.assertEqual(self.commands, [])
+        self.xbmc.log.assert_not_called()
+
+        self.audio = True
+        player.onAVStarted()
+        self.assertEqual(json.loads(self.props['xvault.radio.current'])['target'], TARGET)
+        self.assertEqual(self.commands, ['ActivateWindow(visualisation)'])
+
+    def test_audio_ending_during_file_lookup_preserves_active_station(self):
+        self.module.arm(TARGET)
+        player = self.module.RadioPlayer()
+        player.onAVStarted()
+        self.props['xvault.radio.sleep'] = json.dumps({'target': TARGET})
+        self.module.arm('https://stream.example/second.mp3')
+        properties = dict(self.props)
+        with patch.object(player, 'getPlayingFile', side_effect=RuntimeError('Kodi is not playing any file')):
+            player.onAVStarted()
+        self.assertEqual(self.props, properties)
+        self.assertEqual(self.settings['musicplayer.visualisation'], IDS[0])
+        self.assertEqual(self.commands, ['ActivateWindow(visualisation)'])
+        self.xbmc.log.assert_not_called()
+
+    def test_video_replacing_radio_restores_visualizer_without_file_lookup(self):
+        self.module.arm(TARGET)
+        player = self.module.RadioPlayer()
+        player.onAVStarted()
+        self.audio, self.video = False, True
+        with patch.object(player, 'getPlayingFile') as filename:
+            player.onAVStarted()
+            filename.assert_not_called()
+        self.assertEqual(self.settings['musicplayer.visualisation'], '')
+        self.assertNotIn('xvault.radio.current', self.props)
+        self.assertEqual(self.commands, ['ActivateWindow(visualisation)'])
+        self.xbmc.log.assert_not_called()
+
+    def test_station_preset_and_sleep_timer_follow_matching_audio(self):
+        addon_settings = {'preset': '1'}
+        visualizer = types.SimpleNamespace(getSetting=addon_settings.get, setSetting=addon_settings.__setitem__)
+        default_addon = self.module.xbmcaddon.Addon
+        radio_tools = types.SimpleNamespace(preset=lambda station_id: 3 if station_id == 'preferred' else None)
+        with patch.dict(sys.modules, {'resources.lib.radio_tools': radio_tools}), \
+                patch.object(self.module.xbmcaddon, 'Addon', side_effect=lambda ident:
+                             visualizer if ident == IDS[0] else default_addon(ident)):
+            self.module.arm(TARGET, station_id='preferred')
+            self.props['xvault.radio.sleep'] = json.dumps({'target': 'https://stream.example/old.mp3'})
+            player = self.module.RadioPlayer()
+            player.onAVStarted()
+            self.assertEqual(json.loads(self.props['xvault.radio.current'])['station_id'], 'preferred')
+            self.assertEqual(addon_settings['preset'], '3')
+            self.assertNotIn('xvault.radio.sleep', self.props)
+            self.assertEqual(self.commands, ['CancelAlarm(xvault_radio_sleep,true)', 'ActivateWindow(visualisation)'])
+            player.onPlayBackStopped()
+            self.assertEqual(addon_settings['preset'], '1')
+            self.assertNotIn('xvault.radio.current', self.props)
+
     def test_unrelated_audio_video_and_expired_requests_do_not_open_visualisation(self):
         for case in ('different_source', 'video', 'expired'):
-            self.audio, self.target = True, TARGET
+            self.audio, self.video, self.target = True, False, TARGET
             self.module.arm(TARGET)
             if case == 'different_source':
                 self.target = 'https://other.example/music.mp3'
             elif case == 'video':
-                self.audio = False
+                self.audio, self.video = False, True
             else:
                 data = self.module.pending()
                 data['created'] = time.time() - 121

@@ -122,6 +122,23 @@ class ProviderHealthTests(unittest.TestCase):
                 self.assertEqual(head.call_args.args[0], 'https://' + effective)
                 self.assertEqual(writes['provider.streamcloud.domain'], effective)
 
+    def test_configured_provider_origin_never_gets_a_second_https_prefix(self):
+        scope, writes, _ = service_functions({'provider.huhu.domain': 'https://www.oha.to/'})
+        head = Mock(return_value=ProbeResponse(200))
+        with patch.dict(sys.modules, {'requests': mocked_requests(head)}):
+            scope['_checkdomain']('oha.to', 'huhu')
+        self.assertEqual(head.call_args.args[0], 'https://oha.to')
+        self.assertEqual(writes['provider.huhu.domain'], 'oha.to')
+
+    def test_invalid_provider_origin_does_not_issue_requests_or_overwrite_settings(self):
+        scope, writes, calls = service_functions({'provider.huhu.domain': 'https://https//oha.to'})
+        head = Mock()
+        with patch.dict(sys.modules, {'requests': mocked_requests(head)}):
+            scope['_checkdomain']('oha.to', 'huhu')
+        head.assert_not_called()
+        self.assertEqual(calls, [])
+        self.assertEqual(writes, {})
+
     def test_provider_redirect_updates_domain_but_a_block_redirect_does_not(self):
         for redirect, expected, doh_calls in (
                 ('https://mirror.test/catalog', 'mirror.test', []),

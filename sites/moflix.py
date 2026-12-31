@@ -4,6 +4,8 @@ import json
 import re
 import unicodedata
 from html import unescape as html_unescape
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import quote, quote_plus, urlencode, urljoin, urlparse
 
 from resources.lib.control import getSetting, setSetting
@@ -12,6 +14,8 @@ from resources.lib.tools import logger
 from resources.lib.utils import isBlockedHoster
 from scrapers.modules import cleantitle
 from resources.lib import movie_identity
+from resources.lib.provider_urls import configured_domain, http_url
+from resources.lib.source_failures import browser_challenge, classify
 
 
 SITE_IDENTIFIER = 'moflix'
@@ -22,16 +26,18 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 
 class MoflixTemporarilyUnavailable(Exception):
-    xvault_provider_reason = 'cloudflare'
-    xvault_provider_ttl = 30 * 60
+    def __init__(self, message, reason, ttl=0):
+        super().__init__(message)
+        self.xvault_provider_reason = reason
+        self.xvault_provider_ttl = ttl
 
 
 class source:
     def __init__(self):
         self.priority = 4
-        self.cache_version = 1
+        self.cache_version = 2
         self.language = ['de', 'en']
-        self.domain = getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)
+        self.domain = configured_domain(getSetting('provider.' + SITE_IDENTIFIER + '.domain', SITE_DOMAIN)) or SITE_DOMAIN
         self.base_link = 'https://' + self.domain.strip('/')
         self.search_link = self.base_link + '/api/v1/search/%s?query=%s&limit=8'
         self.detail_link = self.base_link + '/api/v1/titles/%s?load=images,genres,productionCountries,keywords,videos,primaryVideo,seasons,compactCredits'
@@ -42,8 +48,12 @@ class source:
         self.html_episode_link = self.base_link + '/titles/%s/%s/season/%s/episode/%s'
         self.sources = []
         self._seen = set()
+        self.search_incomplete = False
 
     def run(self, titles, year, season=0, episode=0, imdb='', hostDict=None):
+        self.sources = []
+        self._seen.clear()
+        self.search_incomplete = False
         try:
             item = self._best_match(titles, year, season, imdb)
             if not item:
@@ -74,25 +84,26 @@ class source:
     def _best_match(self, titles, year, season, imdb):
         candidates = []
         seen = set()
-        last_block = None
-        html_fallback_ok = False
+        last_error = None
         for title in self._search_titles(titles):
             results = []
             try:
                 data = self._json(self.search_link % (quote(title), quote_plus(title)), self.base_link + '/')
                 results = data.get('results') if isinstance(data, dict) else []
             except MoflixTemporarilyUnavailable as exc:
-                last_block = exc
-                logger.info('[%s] API-Suche blockiert, nutze HTML-Fallback fuer "%s": %s' % (SITE_NAME, title, exc))
+                if exc.xvault_provider_ttl:
+                    raise
+                last_error = exc
+                logger.info('[%s] API-Suche nicht verfügbar: %s' % (SITE_NAME, exc))
 
             if not results:
                 try:
-                    html_results = self._html_search(title)
-                    html_fallback_ok = True
-                    if html_results:
-                        results = html_results
+                    results = self._html_search(title)
                 except MoflixTemporarilyUnavailable as exc:
-                    last_block = exc
+                    if exc.xvault_provider_ttl:
+                        raise
+                    last_error = exc
+                    self.search_incomplete = True
 
             for item in results or []:
                 if not isinstance(item, dict):
@@ -109,8 +120,8 @@ class source:
         candidates.sort(key=lambda value: value[0], reverse=True)
         if candidates:
             return candidates[0][1]
-        if last_block and not html_fallback_ok:
-            raise last_block
+        if last_error and self.search_incomplete:
+            raise last_error
         return None
 
     def _match_score(self, item, titles, year, season, imdb):
@@ -183,39 +194,55 @@ class source:
                     detail = self._json(self.episode_link % (title_id, int(season or 0), int(candidate_id)), self.base_link + '/')
                     episode_data = detail.get('episode') if isinstance(detail.get('episode'), dict) else {}
                     return episode_data.get('videos') or []
-            except Exception:
+            except MoflixTemporarilyUnavailable:
+                raise
+            except (TypeError, ValueError, AttributeError):
                 pass
         return []
 
     def _title_videos(self, item):
         videos = []
+        api_failed = False
         try:
             detail = self._json(self.detail_link % item.get('id'), self.base_link + '/')
             title = detail.get('title') if isinstance(detail.get('title'), dict) else {}
             videos = title.get('videos') or []
         except MoflixTemporarilyUnavailable as exc:
-            logger.info('[%s] API-Details blockiert, nutze HTML-Fallback: %s' % (SITE_NAME, exc))
+            if exc.xvault_provider_ttl:
+                raise
+            api_failed = True
+            logger.info('[%s] API-Details nicht verfügbar: %s' % (SITE_NAME, exc))
 
         if videos:
             return videos
-        return self._html_title_videos(item)
+        videos = self._html_title_videos(item)
+        if api_failed and not videos:
+            self.search_incomplete = True
+        return videos
 
     def _episode_videos_with_fallback(self, item, season, episode):
         videos = []
+        api_failed = False
         try:
             videos = self._episode_videos(item.get('id'), season, episode)
         except MoflixTemporarilyUnavailable as exc:
-            logger.info('[%s] API-Episode blockiert, nutze HTML-Fallback: %s' % (SITE_NAME, exc))
+            if exc.xvault_provider_ttl:
+                raise
+            api_failed = True
+            logger.info('[%s] API-Episode nicht verfügbar: %s' % (SITE_NAME, exc))
 
         if videos:
             return videos
-        return self._html_episode_videos(item, season, episode)
+        videos = self._html_episode_videos(item, season, episode)
+        if api_failed and not videos:
+            self.search_incomplete = True
+        return videos
 
     def _add_videos(self, videos):
         for video in videos or []:
             if not isinstance(video, dict):
                 continue
-            url = html_unescape(str(video.get('src') or '').strip())
+            url = http_url(html_unescape(str(video.get('src') or '')), kodi_headers=True)
             if not url or url in self._seen or 'youtube.' in url.lower() or 'youtu.be/' in url.lower():
                 continue
             self._seen.add(url)
@@ -227,7 +254,7 @@ class source:
             clean_url = self._with_headers(url) if direct else url
 
             if direct:
-                if self._is_moflix_hls(url) and not self._direct_hls_usable(url):
+                if self._is_moflix_hls(url) and not self._direct_hls_usable(url.split('|', 1)[0]):
                     logger.info('[%s] Direkter HLS-Link verworfen: Unter-Playlist nicht erreichbar' % SITE_NAME)
                     continue
                 hoster = self._host_name(url) or SITE_NAME
@@ -250,27 +277,16 @@ class source:
             })
 
     def _json(self, url, referer):
-        try:
-            request = cRequestHandler(url, caching=True, preserve_url=True)
-            request.addHeaderEntry('User-Agent', UA)
-            request.addHeaderEntry('Accept', 'application/json, text/plain, */*')
-            request.addHeaderEntry('Accept-Language', 'de-DE,de;q=0.9,en;q=0.8')
-            request.addHeaderEntry('X-Requested-With', 'XMLHttpRequest')
-            request.addHeaderEntry('Referer', referer or self.base_link + '/')
-            payload = request.request()
-            status = str(request.getStatus() or '')
-            if self._is_cloudflare_challenge(payload, status):
-                raise MoflixTemporarilyUnavailable('Cloudflare-Schutz aktiv (%s)' % (status or 'unbekannter Status'))
-            if status == '403':
-                raise MoflixTemporarilyUnavailable('HTTP 403 von %s' % self.domain)
-            if not payload or status not in ['', '200', '301', '302']:
-                return {}
-            return json.loads(payload)
-        except MoflixTemporarilyUnavailable:
-            raise
-        except Exception as exc:
-            logger.error('[%s] Request fehlgeschlagen: %s (%s)' % (SITE_NAME, url, exc))
+        payload = self._read_site(url, referer, 'application/json, text/plain, */*', ajax=True)
+        if not payload:
             return {}
+        try:
+            data = json.loads(payload)
+        except ValueError:
+            raise MoflixTemporarilyUnavailable('Ungültige JSON-Antwort', 'invalid_response') from None
+        if not isinstance(data, dict):
+            raise MoflixTemporarilyUnavailable('Ungültige JSON-Antwort', 'invalid_response')
+        return data
 
     def _html_search(self, title):
         data = self._html_bootstrap(self.html_search_link % quote(title, safe=''), self.base_link + '/')
@@ -300,35 +316,40 @@ class source:
         return self.html_title_link % (quote(str(title_id), safe=''), quote(self._title_slug(item), safe=''))
 
     def _html_bootstrap(self, url, referer=None):
-        payload, status = self._request_html(url, referer)
-        if self._is_cloudflare_challenge(payload, status):
-            raise MoflixTemporarilyUnavailable('Cloudflare-Schutz auf HTML-Seite aktiv (%s)' % (status or 'unbekannter Status'))
-        if not payload or status not in ['', '200', '301', '302']:
-            logger.warning('[%s] HTML-Fallback ohne Antwort: %s (%s)' % (SITE_NAME, url, status or 'kein Status'))
+        payload = self._read_site(url, referer, 'text/html,application/xhtml+xml')
+        if not payload:
             return {}
         data = self._extract_bootstrap_data(payload)
         if not data:
-            logger.warning('[%s] HTML-Fallback ohne bootstrapData: %s' % (SITE_NAME, url))
+            raise MoflixTemporarilyUnavailable('Ungültige Katalogseite', 'invalid_response')
         return data
 
-    def _request_html(self, url, referer=None):
+    def _read_site(self, url, referer, accept, ajax=False):
         try:
-            request = cRequestHandler(url, caching=True, preserve_url=True)
-            request.removeNewLines(False)
-            request.removeBreakLines(False)
+            request = cRequestHandler(url, caching=False, ssl_verify=True, preserve_url=True)
             request.addHeaderEntry('User-Agent', UA)
-            request.addHeaderEntry('Accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8')
+            request.addHeaderEntry('Accept', accept)
             request.addHeaderEntry('Accept-Language', 'de-DE,de;q=0.9,en;q=0.8')
             request.addHeaderEntry('Referer', referer or self.base_link + '/')
-            request.addHeaderEntry('Upgrade-Insecure-Requests', '1')
-            request.addHeaderEntry('Sec-Fetch-Dest', 'document')
-            request.addHeaderEntry('Sec-Fetch-Mode', 'navigate')
-            request.addHeaderEntry('Sec-Fetch-Site', 'same-origin')
-            payload = request.request()
-            status = str(request.getStatus() or '')
-            return payload or '', status
-        except Exception:
-            return '', ''
+            if ajax:
+                request.addHeaderEntry('X-Requested-With', 'XMLHttpRequest')
+            payload = request.request_bounded(timeout=4, budget=6, limit=2 * 1024 * 1024)
+        except HTTPError as exc:
+            if browser_challenge(exc.headers):
+                raise MoflixTemporarilyUnavailable('Cloudflare-Browserprüfung (HTTP %d)' % exc.code,
+                                                   'cloudflare', 300) from None
+            if exc.code in (404, 410):
+                return ''
+            failure = classify(exc)
+            raise MoflixTemporarilyUnavailable('HTTP %d' % exc.code, failure.reason if failure else 'http',
+                                               300 if exc.code in (401, 403, 429) else 0) from None
+        except (OSError, HTTPException, ValueError) as exc:
+            failure = classify(exc)
+            raise MoflixTemporarilyUnavailable('Katalogabruf fehlgeschlagen (%s)' % type(exc).__name__,
+                                               failure.reason if failure else 'network') from None
+        if (browser_challenge(request.getResponseHeader()) or self._is_cloudflare_challenge(payload)):
+            raise MoflixTemporarilyUnavailable('Cloudflare-Browserprüfung', 'cloudflare', 300)
+        return payload
 
     def _mark_available(self):
         try:
@@ -432,33 +453,37 @@ class source:
         text = re.sub(r'[^a-z0-9]+', '-', text).strip('-')
         return text or 'title'
 
-    def _request_text(self, url, referer=None, caching=False):
+    def _request_text(self, url, referer=None):
         try:
-            request = cRequestHandler(url, caching=caching, preserve_url=True)
-            request.removeNewLines(False)
-            request.removeBreakLines(False)
+            request = cRequestHandler(url, caching=False, ssl_verify=True, preserve_url=True)
             request.addHeaderEntry('User-Agent', UA)
             request.addHeaderEntry('Accept', '*/*')
             request.addHeaderEntry('Accept-Language', 'de-DE,de;q=0.9,en;q=0.8')
             request.addHeaderEntry('Referer', referer or self.base_link + '/')
             request.addHeaderEntry('Origin', self.base_link)
-            payload = request.request()
-            status = str(request.getStatus() or '')
-            return payload or '', status
-        except Exception:
-            return '', ''
+            payload = request.request_bounded(timeout=3, budget=4, limit=512 * 1024)
+            if browser_challenge(request.getResponseHeader()):
+                self.search_incomplete = True
+                return ''
+            return payload
+        except HTTPError as exc:
+            if exc.code not in (404, 410):
+                self.search_incomplete = True
+            return ''
+        except (OSError, HTTPException, ValueError):
+            self.search_incomplete = True
+            return ''
 
     def _direct_hls_usable(self, url):
         try:
-            master, status = self._request_text(url, self.base_link + '/', caching=False)
-            if status not in ['200', '301', '302'] or '#EXTM3U' not in master:
+            master = self._request_text(url, self.base_link + '/')
+            if '#EXTM3U' not in master:
                 return False
             child = self._first_child_playlist(master)
             if not child:
                 return True
-            child_url = urljoin(url, child)
-            _payload, child_status = self._request_text(child_url, url, caching=False)
-            return child_status in ['200', '301', '302']
+            child_url = http_url(urljoin(url, child))
+            return bool(child_url and '#EXTM3U' in self._request_text(child_url, url))
         except Exception:
             return False
 
@@ -473,21 +498,9 @@ class source:
         return ''
 
     @staticmethod
-    def _is_cloudflare_challenge(payload, status):
+    def _is_cloudflare_challenge(payload):
         text = str(payload or '').lower()
-        if payload == 'CLOUDFLARE-SCHUTZ AKTIV':
-            return True
-        if (
-            'cf-mitigated' in text or
-            'just a moment' in text or
-            'enable javascript and cookies' in text
-        ):
-            return True
-        if status == '403' and (
-            'cloudflare' in text
-        ):
-            return True
-        return False
+        return 'cf-chl-' in text and 'enable javascript and cookies' in text
 
     def _search_titles(self, titles):
         seen = set()

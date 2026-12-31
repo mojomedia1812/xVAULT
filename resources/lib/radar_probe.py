@@ -8,7 +8,13 @@ if __name__ == '__main__':
     from resources.lib import dependencies
     dependencies._refresh_python_module_paths(list(dependencies.REQUIRED_EXTERNAL_ADDONS))
 
+PROBE_BUSY = 'Quellenprüfung noch beschäftigt'
+PROBE_UNAVAILABLE = 'Quellenprüfung vorübergehend nicht möglich'
 _outstanding = []
+
+
+def is_incomplete(status):
+    return status in (PROBE_BUSY, PROBE_UNAVAILABLE)
 
 
 def probe(meta, budget=12):
@@ -17,7 +23,7 @@ def probe(meta, budget=12):
     from resources.lib.requestHandler import bounded_requests
     global _outstanding
     if any(t.is_alive() for t in _outstanding):
-        return 'Quellenprüfung noch beschäftigt'
+        return PROBE_BUSY
     deadline = time.monotonic() + budget
     collector = sources.sources()
     collector.mediatype = 'episode'
@@ -33,10 +39,11 @@ def probe(meta, budget=12):
             call.episode_premiered = meta.get('episode_premiered')
             titles = list(dict.fromkeys(t for t in [meta.get('title'), meta.get('originaltitle')] if t))
             with bounded_requests(deadline):
-                items, _, _ = collector._getSource(titles, meta.get('year'), meta.get('season'), meta.get('episode'),
-                                     meta.get('imdb_id') or meta.get('imdbnumber'), name, call,
-                                     meta.get('episode_title'), meta.get('episode_premiered'))
-            results[name] = items
+                items, incomplete, failure = collector._getSource(
+                    titles, meta.get('year'), meta.get('season'), meta.get('episode'),
+                    meta.get('imdb_id') or meta.get('imdbnumber'), name, call,
+                    meta.get('episode_title'), meta.get('episode_premiered'))
+            results[name] = (items, incomplete or failure is not None)
         except Exception:
             return
 
@@ -45,12 +52,17 @@ def probe(meta, budget=12):
         thread.start()
     for thread in _outstanding:
         thread.join(max(0, deadline - time.monotonic()))
+    finished = [results[name] for (name, _), thread in zip(providers, _outstanding)
+                if not thread.is_alive() and name in results]
     found = sum(collector._normalizeStreamLanguage(item) in ('de', 'multi')
-                for (name, _), thread in zip(providers, _outstanding) if not thread.is_alive()
-                for item in results.get(name, ()))
+                for items, _ in finished for item in items)
     collector._shutdownExecutor()
     if found:
         return '%d deutsche Quellen gemeldet' % found
+    if not providers:
+        return 'Keine Prüfanbieter aktiv'
+    if len(finished) != len(providers) or any(incomplete for _, incomplete in finished):
+        return PROBE_UNAVAILABLE
     return 'keine deutschen Quellen bestätigt (begrenzte Prüfung)'
 
 
