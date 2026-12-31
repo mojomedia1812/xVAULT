@@ -16,6 +16,7 @@ API_ENDPOINTS = (
     'https://all-stats.de/index.php?action=telemetry',
 )
 TIMEOUT = 5
+SHUTDOWN_TIMEOUT = 1
 HEARTBEAT_INTERVAL = 1800
 CONSENT_VERSION = '2'
 
@@ -104,7 +105,7 @@ def app_start():
 def app_stop(reason='shutdown'):
     if not enabled():
         return
-    event('app_stop', 'lifecycle', {'feature': 'service'}, end_reason=reason, force=True)
+    event('app_stop', 'lifecycle', {'feature': 'service'}, end_reason=reason, force=True, timeout=SHUTDOWN_TIMEOUT)
 
 
 def heartbeat(force=False):
@@ -136,6 +137,7 @@ def start_heartbeat_thread(interval=60):
 
 
 def _heartbeat_loop(interval):
+    global _HEARTBEAT_THREAD_STARTED
     try:
         import xbmc
         monitor = xbmc.Monitor()
@@ -152,13 +154,15 @@ def _heartbeat_loop(interval):
             log_utils.log('xVAULT telemetry: heartbeat loop stopped: %s' % str(exc), log_utils.LOGWARNING)
         except Exception:
             pass
+    finally:
+        _HEARTBEAT_THREAD_STARTED = False
 
 
 def menu_opened(menu):
     event('menu_opened', 'navigation', {'menu': _slug(menu)})
 
 
-def event(name, group='general', payload=None, end_reason=None, force=False):
+def event(name, group='general', payload=None, end_reason=None, force=False, timeout=TIMEOUT):
     event_name = _slug(name)
     if event_name not in ALLOWED_EVENTS:
         return False
@@ -185,7 +189,7 @@ def event(name, group='general', payload=None, end_reason=None, force=False):
         body['payload'] = _safe_payload(payload)
     if end_reason:
         body['end_reason'] = _slug(end_reason)
-    return _post(body)
+    return _post(body, timeout=timeout)
 
 
 def device_context():
@@ -205,7 +209,7 @@ def device_context():
     }
 
 
-def _post(payload):
+def _post(payload, timeout=TIMEOUT):
     global _RUNTIME_FAILURE_COUNT, _RUNTIME_RETRY_AFTER
     now = int(time.time())
     if _RUNTIME_RETRY_AFTER and now < _RUNTIME_RETRY_AFTER:
@@ -221,7 +225,7 @@ def _post(payload):
     for endpoint in API_ENDPOINTS:
         try:
             request = urllib.request.Request(endpoint, data=body, headers=headers, method='POST')
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
                 raw = response.read().decode('utf-8', 'ignore')
             parsed = json.loads(raw or '{}')
             if parsed.get('success') is True:

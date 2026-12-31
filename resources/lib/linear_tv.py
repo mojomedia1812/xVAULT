@@ -11,7 +11,7 @@ import tempfile
 import time
 import uuid
 import xml.etree.ElementTree as ET
-from urllib.parse import urlencode, urljoin, urlparse, urlunparse
+from urllib.parse import urlencode, urljoin, urlparse
 
 import xbmc
 import xbmcaddon
@@ -26,6 +26,8 @@ from resources.lib import control, log_utils
 
 BASE_URLS = (
     "https://oha.to",
+    "https://huhu.to",
+    "https://www.huhu.to",
     "https://www.oha.to",
     "https://oha.cx",
     "https://www.oha.cx",
@@ -57,6 +59,9 @@ EPG_LOOKAHEAD_HOURS = 24
 EPG_LOOKBEHIND_HOURS = 2
 LOGOS_TTL = 14 * 24 * 3600
 MAX_PAGES_PER_GROUP = 20
+LIVE_CATALOG_BUDGET = 35
+LIVE_API_BUDGET = 14
+LIVE_API_REQUEST_TIMEOUT = 5
 DEFAULT_BUFFER_MB = 0
 MAX_BUFFER_MB = 200
 HLS_PREFLIGHT_SEGMENTS = 6
@@ -76,7 +81,6 @@ PLAYBACK_ENGINE_ADAPTIVE = 3
 
 _epg_memory_cache = {"data": None, "mtime": 0}
 _logo_memory_cache = {"data": None, "mtime": 0}
-_base_index = 0
 
 
 CATEGORY_ORDER = (
@@ -892,34 +896,22 @@ def _download_catalog():
     progress = control.progressDialog
     progress.create(control.addonName, "LiveTV-Senderliste wird geladen")
     progress.update(0)
+    deadline = time.monotonic() + LIVE_CATALOG_BUDGET
     try:
-        merged = {}
-        total_steps = len(CATALOG_GROUPS) * MAX_PAGES_PER_GROUP
-        done_steps = 0
-        for group in CATALOG_GROUPS:
-            cursor = None
-            seen_cursors = set()
-            for page in range(MAX_PAGES_PER_GROUP):
-                if progress.iscanceled():
-                    return []
-                data = _catalog_page(group, cursor)
-                batch = _parse_catalog_items(data.get("items", []))
-                for channel in batch:
-                    merged[channel["id"]] = channel
-                done_steps += 1
-                percent = min(99, int(done_steps * 100 / total_steps))
-                progress.update(percent, "%d Sender gefunden" % len(merged))
-                cursor = data.get("nextCursor")
-                if not cursor:
+        for origin in BASE_URLS:
+            if progress.iscanceled() or time.monotonic() >= deadline:
+                break
+            try:
+                channels = _download_origin_catalog(origin, deadline, progress)
+                if channels:
+                    log_utils.log("LiveTV-Senderliste: %s (%d Sender)" % (urlparse(origin).hostname, len(channels)),
+                                  log_utils.LOGINFO)
+                    return channels
+            except Exception as exc:
+                log_utils.log("LiveTV-Senderliste von %s fehlgeschlagen: %s" % (urlparse(origin).hostname,
+                                                                            type(exc).__name__), log_utils.LOGWARNING)
+                if not _live_api_failover_allowed(exc):
                     break
-                if str(cursor) in seen_cursors:
-                    raise ValueError("LiveTV catalog repeated a page cursor")
-                seen_cursors.add(str(cursor))
-            if cursor:
-                raise ValueError("LiveTV catalog exceeded pagination limit")
-        return list(merged.values())
-    except Exception as exc:
-        log_utils.log("LiveTV catalog failed: %s" % str(exc), log_utils.LOGWARNING)
         return []
     finally:
         try:
@@ -928,30 +920,65 @@ def _download_catalog():
             pass
 
 
-def _catalog_page(group, cursor, attempts=0):
+def _download_origin_catalog(origin, deadline, progress):
+    merged = {}
+    total_steps = len(CATALOG_GROUPS) * MAX_PAGES_PER_GROUP
+    done_steps = 0
+    for group in CATALOG_GROUPS:
+        cursor = None
+        seen_cursors = set()
+        for _ in range(MAX_PAGES_PER_GROUP):
+            if progress.iscanceled():
+                return []
+            data = _catalog_page(group, cursor, origin=origin, deadline=deadline)
+            for channel in _parse_catalog_items(data.get("items", [])):
+                merged[channel["id"]] = channel
+            done_steps += 1
+            percent = min(99, int(done_steps * 100 / total_steps))
+            progress.update(percent, "%d Sender gefunden" % len(merged))
+            cursor = data.get("nextCursor")
+            if not cursor:
+                break
+            if str(cursor) in seen_cursors:
+                raise ValueError("LiveTV catalog repeated a page cursor")
+            seen_cursors.add(str(cursor))
+        if cursor:
+            raise ValueError("LiveTV catalog exceeded pagination limit")
+    return list(merged.values())
+
+
+def _catalog_page(group, cursor, origin=None, deadline=None):
     params = {"filter[group]": group}
     if cursor is not None:
         params["cursor"] = cursor
-    return _live_api_get(CATALOG_PATH, params)
+    return _live_api_get(CATALOG_PATH, params, origins=(origin,) if origin else BASE_URLS, deadline=deadline)
 
 
-def _live_api_get(path, params):
-    deadline = time.monotonic() + 30
-    last_error = None
-    for _ in BASE_URLS:
+def _live_api_failover_allowed(error):
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    return status is None or status in (404, 410) or status >= 500
+
+
+def _live_api_get(path, params, origins=BASE_URLS, deadline=None):
+    if deadline is None:
+        deadline = time.monotonic() + LIVE_API_BUDGET
+    last_error = TimeoutError("LiveTV API time budget exhausted")
+    for origin in origins:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
         try:
             response = requests.get(
-                _base_url() + path, params=params,
+                origin + path, params=params,
                 headers={"User-Agent": _browser_user_agent(), "Accept": "application/json"},
-                timeout=min(10, remaining),
+                timeout=min(LIVE_API_REQUEST_TIMEOUT, remaining), allow_redirects=False,
             )
             try:
                 response.raise_for_status()
+                if response.status_code != 200:
+                    raise ValueError("LiveTV API returned an unexpected HTTP status")
                 data = response.json()
-                if not isinstance(data, dict):
+                if not isinstance(data, dict) or (path == CATALOG_PATH and not isinstance(data.get("items"), list)):
                     raise ValueError("LiveTV API returned no object")
                 return data
             finally:
@@ -959,19 +986,21 @@ def _live_api_get(path, params):
         except Exception as exc:
             last_error = exc
             # Do not log resolver request URLs: they may include playback tokens.
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status is not None and status not in (404, 451) and status < 500:
+            if not _live_api_failover_allowed(exc):
                 raise
-            _switch_base()
-    raise RuntimeError("LiveTV API nicht erreichbar (%s)" % type(last_error).__name__)
+    raise last_error
 
 
 def _parse_catalog_items(items):
     channels = []
     for item in items:
-        if item.get("type") != "live":
+        if not isinstance(item, dict) or item.get("type") != "live":
             continue
-        channel_id = (item.get("ids") or {}).get("id") or item.get("id")
+        ids = item.get("ids")
+        ids = ids if isinstance(ids, dict) else {}
+        tags = item.get("tags")
+        tags = tags if isinstance(tags, list) else []
+        channel_id = ids.get("id") or item.get("id")
         stream_page = _normalise_live_url(item.get("url"))
         if not channel_id or not stream_page:
             continue
@@ -982,8 +1011,8 @@ def _parse_catalog_items(items):
             "name": name,
             "url": stream_page,
             "logo": logo,
-            "group": item.get("group") or next(iter(item.get("tags") or []), "Germany"),
-            "epg_id": (item.get("ids") or {}).get("tvg") or "",
+            "group": item.get("group") or next(iter(tags), "Germany"),
+            "epg_id": ids.get("tvg") or "",
             "category": _category_for(name),
         })
     return channels
@@ -996,9 +1025,11 @@ def _resolve(channel_url, force_signature=False):
         return ""
 
     channel_url = _normalise_live_url(channel_url)
-    if urlparse(channel_url).path.startswith("/live/play/"):
+    if channel_url:
         try:
-            data = _live_api_get(RESOLVE_PATH, {"url": channel_url})
+            origin = "https://" + urlparse(channel_url).hostname
+            origins = (origin,) + tuple(base for base in BASE_URLS if base != origin)
+            data = _live_api_get(RESOLVE_PATH, {"url": channel_url}, origins=origins)
             return data.get("url") or ""
         except Exception as exc:
             log_utils.log("LiveTV resolve failed: %s" % type(exc).__name__, log_utils.LOGWARNING)
@@ -2362,21 +2393,25 @@ def _catalog_has_legacy_urls(channels):
 
 def _is_legacy_live_url(value):
     try:
-        host = (urlparse(value or "").hostname or "").lower()
-        return host in LEGACY_LIVE_HOSTS or urlparse(value or "").path.startswith("/oha-iptv/")
+        parsed = urlparse(value or "")
+        return (parsed.path.startswith(("/oha-iptv/", "/huhu-iptv/"))
+                or parsed.hostname in LEGACY_LIVE_HOSTS and not _normalise_live_url(value))
     except Exception:
         return False
 
 
 def _normalise_live_url(value):
-    value = value or ""
+    value = str(value or "").strip()
     try:
         parsed = urlparse(value)
-        host = (parsed.hostname or "").lower()
-        if host in LEGACY_LIVE_HOSTS:
-            return urlunparse(parsed._replace(scheme="https", netloc=urlparse(BASE_URLS[0]).netloc))
-    except Exception:
-        pass
+        origin = "https://" + (parsed.hostname or "")
+        if (parsed.scheme != "https" or origin not in BASE_URLS or parsed.username is not None
+                or parsed.port not in (None, 443)
+                or not parsed.path.startswith("/live/play/") or not parsed.path[len("/live/play/"):]
+                or parsed.fragment or re.search(r"[\s\\|]", value)):
+            return ""
+    except ValueError:
+        return ""
     return value
 
 
@@ -2437,13 +2472,6 @@ def _browser_user_agent():
     return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 
 
-def _base_url():
-    return BASE_URLS[_base_index % len(BASE_URLS)]
-
-
-def _switch_base():
-    global _base_index
-    _base_index += 1
 
 
 def _url(params):

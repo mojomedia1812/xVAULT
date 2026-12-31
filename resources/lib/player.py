@@ -461,6 +461,9 @@ class player(xbmc.Player):
             actual = self.getPlayingFile().split('|', 1)[0]
             return actual in (self._active_stream_url.split('|', 1)[0],
                               getattr(self, '_owned_playing_file', '').split('|', 1)[0])
+        except RuntimeError:
+            # Kodi can close the file between isPlaying() and getPlayingFile().
+            return self._hasPlaybackOwnership() and not self.isPlaying()
         except Exception:
             return False
 
@@ -910,7 +913,7 @@ class player(xbmc.Player):
 
 
     def _safePlayerTime(self):
-        if not self._hasPlaybackOwnership() or not self._ownsRecoveryPlayback():
+        if not self._ownsRecoveryPlayback() or not self.isPlayingVideo():
             return self.currentTime
         try:
             self.currentTime = self.getTime()
@@ -920,7 +923,7 @@ class player(xbmc.Player):
 
 
     def _safePlayerTotal(self):
-        if not self._hasPlaybackOwnership() or not self._ownsRecoveryPlayback():
+        if not self._ownsRecoveryPlayback() or not self.isPlayingVideo():
             return self.totalTime
         try:
             self.totalTime = self.getTotalTime()

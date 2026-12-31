@@ -11,7 +11,7 @@ from random import choice
 try:
     from resources.lib.tools import logger
     isLogger=True
-except:
+except Exception:
     isLogger=False
     pass
 
@@ -35,7 +35,7 @@ def _readAddonInfo():
             value = root.attrib.get(key)
             if value:
                 info[key] = value
-    except:
+    except Exception:
         pass
     return info
 
@@ -58,7 +58,8 @@ DOMAIN_CHECK_WORKERS = 6
 
 def _stopping():
     from resources.lib import update_maintenance
-    return _monitor.abortRequested() or update_maintenance.requested()
+    monitor = _monitor
+    return monitor is None or monitor.abortRequested() or update_maintenance.requested()
 
 
 def _wait_for_registration():
@@ -119,7 +120,7 @@ def _parse_settings_xml(path, defaults, _stamp):
                     value = node.text
             if value is not None:
                 values[setting_id] = str(value).strip()
-    except:
+    except Exception:
         pass
     return values
 
@@ -144,7 +145,7 @@ def _write_setting_value(Name, value):
             root = ET.parse(path).getroot() if os.path.exists(path) else ET.Element('settings', {'version': '2'})
             if root.tag != 'settings':
                 root = ET.Element('settings', {'version': '2'})
-        except:
+        except Exception:
             root = ET.Element('settings', {'version': '2'})
         root.attrib.setdefault('version', '2')
         target = None
@@ -164,13 +165,13 @@ def _write_setting_value(Name, value):
         try:
             if hasattr(ET, 'indent'):
                 ET.indent(root, space='    ')
-        except:
+        except Exception:
             pass
         tmp_path = path + '.tmp'
         ET.ElementTree(root).write(tmp_path, encoding='utf-8', xml_declaration=False)
         os.replace(tmp_path, path)
         return True
-    except:
+    except Exception:
         return False
 
 def setSetting(Name, value):
@@ -199,7 +200,8 @@ def delHtmlCache():
         elif currentTime >= int(getSetting('lastdelhtml', 0)) + deltaTime:
             cRequestHandler('').clearCache()
             setSetting('lastdelhtml', str(currentTime))
-    except: pass
+    except Exception:
+        pass
 
 # Scraper(Seiten) ein- / ausschalten
 #  [(providername, domainname), ...]     providername identisch mit dateiname
@@ -222,7 +224,7 @@ def _getPluginData():
             spec.loader.exec_module(plugin)
             # print(plugin.SITE_DOMAIN +'  '+ plugin.SITE_IDENTIFIER)
             aPluginsData.append({'domain': plugin.SITE_DOMAIN, 'provider': plugin.SITE_IDENTIFIER})
-        except:
+        except Exception:
             pass
     return aPluginsData
 
@@ -558,15 +560,26 @@ def run_service():
 			pass
 
 
-if __name__ == "__main__":
+def _serve():
     from resources.lib import update_maintenance
-    update_maintenance.started()
-    try:
-        run_service()
-    finally:
+    while not _monitor.abortRequested():
+        update_maintenance.started()
         try:
-            from resources.lib import radio_visualisation
-            radio_visualisation.stop_monitor()
-        except Exception:
-            pass
-        update_maintenance.finished()
+            run_service()
+        finally:
+            try:
+                from resources.lib import radio_visualisation
+                radio_visualisation.stop_monitor()
+            except Exception:
+                pass
+            resume = update_maintenance.finished(_monitor)
+            xbmc.log('xVAULT service: Hintergrunddienst beendet', xbmc.LOGINFO)
+        if not resume:
+            return
+
+
+if __name__ == "__main__":
+    try:
+        _serve()
+    finally:
+        _monitor = None

@@ -305,7 +305,8 @@ class ProviderHealthTests(unittest.TestCase):
                             restarted.append(True)
                         result = 'OK'
                     return json.dumps({'result': result})
-                kodi = types.SimpleNamespace(executeJSONRPC=rpc, sleep=lambda _: None, executebuiltin=lambda _: None)
+                monitor = types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=lambda _: False)
+                kodi = types.SimpleNamespace(executeJSONRPC=rpc, Monitor=lambda: monitor, executebuiltin=lambda _: None)
                 gui = types.SimpleNamespace(Dialog=lambda: types.SimpleNamespace(notification=lambda *a, **k: None))
                 with patch.object(maintenance, 'window', return_value=window), \
                         patch.object(release_security, 'inspect_tree', return_value={'state': 'original', 'build_id': 'test'}), \

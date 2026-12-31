@@ -6,6 +6,19 @@ import sys
 import time
 
 
+def wait_for_service(monitor, win, maintenance, token):
+    if not win.getProperty(maintenance.RUNNING):
+        return
+    win.setProperty(maintenance.REQUEST, token)
+    deadline = time.monotonic() + 30
+    while not monitor.abortRequested() and time.monotonic() < deadline:
+        if win.getProperty(maintenance.STOPPED) == token:
+            return
+        if monitor.waitForAbort(.1):
+            break
+    raise RuntimeError('Hintergrunddienst noch aktiv; Installation wurde verschoben')
+
+
 def replace_tree(stage, target, backup):
     """Same-filesystem switch with rollback. Never touches addon_data."""
     parent = os.path.realpath(os.path.dirname(target))
@@ -65,6 +78,12 @@ def main(job_file):
     sys.path.insert(0, target)
     from resources.lib import release_security as security
     from resources.lib import update_maintenance as maintenance
+    monitor = xbmc.Monitor()
+
+    def check_abort():
+        if monitor.abortRequested():
+            raise RuntimeError('Kodi wird beendet; Installation wurde verschoben')
+
     def rpc(method, params):
         result = json.loads(xbmc.executeJSONRPC(json.dumps({'jsonrpc': '2.0', 'id': 82, 'method': method, 'params': params})))
         if result.get('error'):
@@ -75,6 +94,7 @@ def main(job_file):
     installed = False
     maintenance_token = ''
     try:
+        check_abort()
         check = security.inspect_tree(job['stage'])
         if check['state'] != 'original' or check['build_id'] != job['build_id']:
             raise ValueError('Staged package failed final integrity check')
@@ -82,18 +102,16 @@ def main(job_file):
             raise RuntimeError('Wiedergabe aktiv; Installation wurde verschoben')
         win = maintenance.window()
         maintenance_token = os.path.basename(job['stage'])
-        if win.getProperty(maintenance.RUNNING):
-            win.setProperty(maintenance.REQUEST, maintenance_token)
-            for _ in range(900):
-                if win.getProperty(maintenance.STOPPED) == maintenance_token:
-                    break
-                xbmc.sleep(100)
-            else:
-                raise RuntimeError('Hintergrunddienst noch aktiv; Installation wurde verschoben')
+        wait_for_service(monitor, win, maintenance, maintenance_token)
+        check_abort()
         rpc('Addons.SetAddonEnabled', {'addonid': 'plugin.video.xvault', 'enabled': False})
         disabled = True
         # Wait for the service threads to observe Kodi's abort signal.
-        xbmc.sleep(2000)
+        if monitor.waitForAbort(2):
+            check_abort()
+        if rpc('Player.GetActivePlayers', {}):
+            raise RuntimeError('Wiedergabe aktiv; Installation wurde verschoben')
+        check_abort()
         replace_tree(job['stage'], target, job['backup'])
         installed = True
         # Backups must not look like a second installed addon to Kodi's scanner.
@@ -105,7 +123,8 @@ def main(job_file):
             data = rpc('Addons.GetAddonDetails', {'addonid': 'plugin.video.xvault', 'properties': ['version']})
             if data['addon']['version'] == job['version']:
                 break
-            xbmc.sleep(500)
+            if monitor.waitForAbort(.5):
+                check_abort()
         else:
             raise RuntimeError('Kodi meldet nicht die installierte Zielversion')
         # A newly started service must not inherit the previous service's stop request.
@@ -129,7 +148,7 @@ def main(job_file):
             maintenance.window().clearProperty(maintenance.STOPPED)
             rpc('Addons.SetAddonEnabled', {'addonid': 'plugin.video.xvault', 'enabled': True})
     finally:
-        if maintenance_token:
+        if maintenance_token and maintenance.window().getProperty(maintenance.REQUEST) == maintenance_token:
             maintenance.window().clearProperty(maintenance.REQUEST)
             maintenance.window().clearProperty(maintenance.STOPPED)
         result['finished_at'] = int(time.time())
@@ -141,10 +160,11 @@ def main(job_file):
             cleanup_artifacts(job, result['state'] == 'installed')
         except OSError:
             xbmc.log('xVAULT: Update-Sicherung konnte nicht bereinigt werden', xbmc.LOGWARNING)
-        import xbmcgui
-        xbmcgui.Dialog().notification('xVAULT Update',
-            'Version %s installiert. xVAULT bitte neu öffnen.' % job['version'] if result['state'] == 'installed' else
-            'Update nicht installiert; bisherige Version bleibt erhalten.', time=7000)
+        if not monitor.abortRequested():
+            import xbmcgui
+            xbmcgui.Dialog().notification('xVAULT Update',
+                'Version %s installiert. xVAULT bitte neu öffnen.' % job['version'] if result['state'] == 'installed' else
+                'Update nicht installiert; bisherige Version bleibt erhalten.', time=7000)
 
 
 if __name__ == '__main__':

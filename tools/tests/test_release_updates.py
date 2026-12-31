@@ -1,5 +1,6 @@
 """Signed hashes, channels, real local HTTP polling and transactional rollback."""
 import ast
+from contextlib import nullcontext
 import copy
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,7 +12,7 @@ import tempfile
 import threading
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -19,7 +20,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from resources.lib import release_security as security
 from resources.lib import distribution
-from resources.lib.update_install_helper import replace_tree, cleanup_artifacts
+from resources.lib.update_install_helper import replace_tree, cleanup_artifacts, wait_for_service
 from tools import release_packaging as packaging
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,18 +33,88 @@ class ReleaseUpdateTests(unittest.TestCase):
         win = types.SimpleNamespace(getProperty=lambda k: props.get(k, ''),
             setProperty=props.__setitem__, clearProperty=lambda k: props.pop(k, None))
         worker = types.SimpleNamespace(name='xvault-network', is_alive=lambda: True)
-        joined = []
-        worker.join = lambda timeout: joined.append(timeout)
+        monitor = types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=Mock(side_effect=[False, True]))
+        self.addCleanup(maintenance._stop_requested.clear)
         with patch.object(maintenance, 'window', return_value=win):
             maintenance.started()
             self.assertFalse(maintenance.requested())
             props[maintenance.REQUEST] = 'test-install'
             foreign = types.SimpleNamespace(name='other-addon', is_alive=lambda: True)
             with patch.object(maintenance.threading, 'enumerate', side_effect=[[worker, foreign], [foreign]]):
-                maintenance.finished()
+                self.assertFalse(maintenance.finished(monitor))
             self.assertEqual(props[maintenance.STOPPED], 'test-install')
             self.assertNotIn(maintenance.RUNNING, props)
-            self.assertEqual(joined, [.1])
+            self.assertEqual([call.args for call in monitor.waitForAbort.call_args_list], [(.1,), (.1,)])
+
+    def test_abort_during_maintenance_leaves_no_stop_acknowledgement(self):
+        from resources.lib import update_maintenance as maintenance
+        props = {maintenance.REQUEST: 'test-install'}
+        win = types.SimpleNamespace(getProperty=lambda key: props.get(key, ''),
+            setProperty=props.__setitem__, clearProperty=lambda key: props.pop(key, None))
+        monitor = types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=Mock(return_value=True))
+        worker = types.SimpleNamespace(name='xvault-network', is_alive=lambda: True)
+        self.addCleanup(maintenance._stop_requested.clear)
+        with patch.object(maintenance, 'window', return_value=win), \
+                patch.object(maintenance.threading, 'enumerate', return_value=[worker]):
+            maintenance.started()
+            self.assertFalse(maintenance.finished(monitor))
+        monitor.waitForAbort.assert_called_once_with(.1)
+        self.assertNotIn(maintenance.STOPPED, props)
+        self.assertNotIn(maintenance.RUNNING, props)
+
+    def test_cancelled_maintenance_can_restart_after_its_own_workers_stop(self):
+        from resources.lib import update_maintenance as maintenance
+        props = {maintenance.REQUEST: 'test-install'}
+        win = types.SimpleNamespace(getProperty=lambda key: props.get(key, ''),
+            setProperty=props.__setitem__, clearProperty=lambda key: props.pop(key, None))
+        monitor = types.SimpleNamespace(abortRequested=lambda: False)
+        worker = types.SimpleNamespace(name='xvault-network', is_alive=lambda: True)
+
+        def withdraw_request(_delay):
+            props.pop(maintenance.REQUEST)
+            self.assertTrue(maintenance.requested())
+            return False
+
+        monitor.waitForAbort = withdraw_request
+        self.addCleanup(maintenance._stop_requested.clear)
+        with patch.object(maintenance, 'window', return_value=win), \
+                patch.object(maintenance.threading, 'enumerate', side_effect=[[worker], []]):
+            maintenance.started()
+            self.assertTrue(maintenance.finished(monitor))
+            self.assertNotIn(maintenance.STOPPED, props)
+            maintenance.started()
+            self.assertFalse(maintenance.requested())
+
+    def test_service_resumes_when_installer_cannot_disable_after_ack(self):
+        from resources.lib import update_maintenance as maintenance
+        props = {maintenance.REQUEST: 'test-install'}
+        win = types.SimpleNamespace(getProperty=lambda key: props.get(key, ''),
+            setProperty=props.__setitem__, clearProperty=lambda key: props.pop(key, None))
+
+        def installer_failed(_delay):
+            self.assertEqual(props[maintenance.STOPPED], 'test-install')
+            self.assertEqual(props[maintenance.RUNNING], '1')
+            props.pop(maintenance.REQUEST)
+            props.pop(maintenance.STOPPED)
+            return False
+
+        monitor = types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=installer_failed)
+        self.addCleanup(maintenance._stop_requested.clear)
+        with patch.object(maintenance, 'window', return_value=win), \
+                patch.object(maintenance.threading, 'enumerate', return_value=[]):
+            maintenance.started()
+            self.assertTrue(maintenance.finished(monitor))
+        self.assertNotIn(maintenance.RUNNING, props)
+
+    def test_install_helper_cancels_wait_without_disabling_addon(self):
+        from resources.lib import update_maintenance as maintenance
+        props = {maintenance.RUNNING: '1', maintenance.STOPPED: 'older-install'}
+        win = types.SimpleNamespace(getProperty=lambda key: props.get(key, ''), setProperty=props.__setitem__)
+        monitor = types.SimpleNamespace(abortRequested=lambda: False, waitForAbort=Mock(return_value=True))
+        with self.assertRaisesRegex(RuntimeError, 'Installation wurde verschoben'):
+            wait_for_service(monitor, win, maintenance, 'test-install')
+        self.assertEqual(props[maintenance.REQUEST], 'test-install')
+        monitor.waitForAbort.assert_called_once_with(.1)
 
     @classmethod
     def setUpClass(cls):
@@ -128,6 +199,49 @@ class ReleaseUpdateTests(unittest.TestCase):
         self.updater.stage_package(str(self.zip), self.release, str(target))
         self.assertEqual(security.inspect_tree(target)['state'], 'original')
 
+    def test_background_cancel_during_package_extraction_removes_stage(self):
+        target = self.folder / 'stage'
+        with self.assertRaises(self.updater.UpdateCancelled):
+            self.updater.stage_package(str(self.zip), self.release, str(target), cancelled=target.exists)
+        self.assertFalse(target.exists())
+
+    def test_cancelled_feed_leaves_last_update_status_untouched(self):
+        previous = {'last_success': 100, 'version': '2026.10.24.1'}
+        self.updater._save_state(previous)
+        stopped = threading.Event()
+
+        def failed_transport(*_args):
+            stopped.set()
+            raise TimeoutError('request stopped')
+
+        namespace = self.updater.poll.__globals__
+        with patch.dict(namespace, {'fetch_json': failed_transport}), self.assertRaises(self.updater.UpdateCancelled):
+            self.updater.poll(force=True, cancelled=stopped.is_set)
+        self.assertEqual(self.updater.read_state(), previous)
+
+    def test_cancelled_background_download_cleans_up_without_scheduling_helper(self):
+        stopped = threading.Event()
+
+        def partial_chunks(_size):
+            yield b'initial block'
+            stopped.set()
+            yield b'cancelled block'
+
+        response = types.SimpleNamespace(url=self.release['download_url'],
+            raise_for_status=lambda: None, iter_content=partial_chunks)
+        requests = types.SimpleNamespace(get=Mock(return_value=nullcontext(response)))
+        kodi = types.SimpleNamespace(Player=lambda: types.SimpleNamespace(isPlaying=lambda: False))
+        check = types.SimpleNamespace(checkpoint=lambda *_a, **_kw: {'integrity': {}})
+        self.control.execute = Mock()
+        lib = importlib.import_module('resources.lib')
+        with patch.dict('sys.modules', {'xbmc': kodi, 'requests': requests}), patch.object(lib, 'distribution', check):
+            with self.assertRaises(self.updater.UpdateCancelled):
+                self.updater.install_release(self.release, explicit=True, cancelled=stopped.is_set)
+        self.assertEqual(list((Path(self.control.dataPath) / 'updates').iterdir()), [])
+        self.control.execute.assert_not_called()
+        requests.get.assert_called_once_with(self.release['download_url'], stream=True,
+                                             timeout=self.updater.BACKGROUND_IO_TIMEOUT)
+
     def test_repacked_payload_cannot_be_authorized_with_new_zip_hash_alone(self):
         self.write_zip({'default.py': b'modified'})
         self.release['sha256'] = security.sha256_file(self.zip)
@@ -185,7 +299,7 @@ class ReleaseUpdateTests(unittest.TestCase):
         self.control.window.getProperty = lambda key: ''
         nightly = dict(self.release, version='2026.10.26.2', channel='nightly')
         state = dict(release=nightly, plan=self.updater.update_plan('2026.10.24.1', nightly, channel='nightly'))
-        monitor = types.SimpleNamespace(waitForAbort=lambda timeout: False)
+        monitor = types.SimpleNamespace(abortRequested=lambda: bool(installs), waitForAbort=lambda timeout: bool(installs))
         installs = []
         namespace = self.updater.start_background.__globals__
         with patch.dict(sys.modules, {'xbmc': types.SimpleNamespace(Monitor=lambda: monitor)}), \
@@ -195,7 +309,10 @@ class ReleaseUpdateTests(unittest.TestCase):
             self.updater.start_background()
             namespace['_thread'].join(2)
             self.assertFalse(namespace['_thread'].is_alive())
-        self.assertEqual(installs, [(nightly, {'explicit': False})])
+        self.assertEqual(len(installs), 1)
+        self.assertEqual(installs[0][0], nightly)
+        self.assertFalse(installs[0][1]['explicit'])
+        self.assertTrue(installs[0][1]['cancelled']())
 
     def test_channel_mismatch_and_replayed_feed_are_rejected(self):
         feed = packaging.sign(dict(schema=1, channel='release', sequence=5, release=self.release))

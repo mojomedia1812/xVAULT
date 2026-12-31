@@ -49,12 +49,16 @@ class OhaProtocolTests(unittest.TestCase):
         self.calls, self.replies = [], []
         def get(url, **kwargs):
             self.calls.append((url, kwargs))
-            return self.replies.pop(0)
+            reply = self.replies.pop(0)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
         progress = types.SimpleNamespace(create=lambda *a: None, update=lambda *a: None, close=lambda: None, iscanceled=lambda: False)
         scope = dict(calendar=calendar, lru_cache=lru_cache, gzip=gzip, io=io, ET=ET, tempfile=tempfile, re=re, os=os, json=json, time=time, urlparse=urlparse, urlunparse=urlunparse,
                      control=types.SimpleNamespace(addonProfilePath=folder.name, getSetting=lambda key, default='': default,
                                                   infoDialog=lambda *a, **k: None, progressDialog=progress, addonName='xVAULT'),
-                     log_utils=types.SimpleNamespace(log=lambda *a: None, LOGWARNING=2), requests=types.SimpleNamespace(get=get))
+                     log_utils=types.SimpleNamespace(log=lambda *a: None, LOGINFO=1, LOGWARNING=2),
+                     requests=types.SimpleNamespace(get=get))
         for node in tree.body:
             if isinstance(node, ast.Assign):
                 try:
@@ -105,7 +109,7 @@ class OhaProtocolTests(unittest.TestCase):
         first, second = Reply(status=404), Reply({'items': []})
         self.replies.extend([first, second])
         self.scope['_catalog_page']('Germany', None)
-        self.assertTrue(self.calls[1][0].startswith('https://www.oha.to/'))
+        self.assertTrue(self.calls[1][0].startswith('https://huhu.to/'))
         self.assertTrue(first.closed and second.closed)
 
     def test_authentication_error_does_not_loop_over_domains(self):
@@ -149,8 +153,67 @@ class OhaProtocolTests(unittest.TestCase):
         self.assertEqual(result[0]['id'], '1')
 
     def test_repeated_pagination_cursor_rejects_partial_catalog(self):
-        self.scope['_catalog_page'] = lambda *a: {'items': [], 'nextCursor': '300'}
+        self.scope['_catalog_page'] = lambda *a, **k: {'items': [], 'nextCursor': '300'}
         self.assertEqual(self.scope['_download_catalog'](), [])
+
+    def test_primary_timeout_downloads_and_caches_complete_huhu_catalog(self):
+        self.replies.extend([
+            TimeoutError(),
+            Reply({'items': [{'type': 'live', 'id': 'first', 'name': 'Das Erste',
+                              'url': 'https://huhu.to/live/play/first', 'tags': ['Germany'],
+                              'ids': {'tvg': 'DasErste.de'}}], 'nextCursor': 'huhu-page-2'}),
+            Reply({'items': [{'type': 'live', 'id': 'second', 'name': 'ZDF',
+                              'url': 'https://huhu.to/live/play/second', 'tags': ['Germany']}]}),
+        ])
+        channels = self.scope['_catalog']()
+        self.assertEqual([row['id'] for row in channels], ['first', 'second'])
+        self.assertEqual(channels[0]['epg_id'], 'DasErste.de')
+        self.assertEqual(channels[0]['url'], 'https://huhu.to/live/play/first')
+        self.assertEqual([url.split('/live/')[0] for url, _ in self.calls],
+                         ['https://oha.to', 'https://huhu.to', 'https://huhu.to'])
+        self.assertEqual(self.calls[2][1]['params'], {'filter[group]': 'Germany', 'cursor': 'huhu-page-2'})
+        self.assertTrue(all(not options['allow_redirects'] and options['timeout'] <= 5 for _, options in self.calls))
+        self.assertEqual(self.scope['_catalog'](), channels)
+        self.assertEqual(len(self.calls), 3)
+
+    def test_primary_cursor_is_never_reused_after_switch_to_huhu(self):
+        self.replies.extend([
+            Reply({'items': [{'type': 'live', 'id': 'incomplete', 'url': 'https://oha.to/live/play/incomplete'}],
+                   'nextCursor': 'oha-page-2'}),
+            Reply(status=503),
+            Reply({'items': [{'type': 'live', 'id': 'complete', 'url': 'https://huhu.to/live/play/complete'}]}),
+        ])
+        channels = self.scope['_download_catalog']()
+        self.assertEqual([row['id'] for row in channels], ['complete'])
+        self.assertEqual(self.calls[1][1]['params']['cursor'], 'oha-page-2')
+        self.assertEqual(self.calls[2][1]['params'], {'filter[group]': 'Germany'})
+
+    def test_huhu_channel_uses_same_origin_resolver_and_rejects_unknown_origins(self):
+        self.replies.append(Reply({'url': 'https://fixture.invalid/live.m3u8'}))
+        huhu_url = 'https://huhu.to/live/play/first'
+        self.assertEqual(self.scope['_resolve'](huhu_url), 'https://fixture.invalid/live.m3u8')
+        self.assertEqual(self.calls[0][0], 'https://huhu.to/live/resolve')
+        self.assertEqual(self.calls[0][1]['params'], {'url': huhu_url})
+        for unsafe in ('https://unrelated.invalid/live/play/first', 'https://huhu.to/huhu-iptv/play/old',
+                       'https://user@huhu.to/live/play/first', 'http://huhu.to/live/play/first'):
+            self.assertEqual(self.scope['_resolve'](unsafe), '')
+        self.assertEqual(len(self.calls), 1)
+
+    def test_access_denial_does_not_fetch_the_huhu_catalog(self):
+        for status in (403, 429, 451):
+            with self.subTest(status=status):
+                self.calls.clear()
+                self.replies.append(Reply(status=status))
+                self.assertEqual(self.scope['_download_catalog'](), [])
+                self.assertEqual(len(self.calls), 1)
+
+    def test_expired_catalog_budget_does_not_start_a_late_page_or_save_partial_data(self):
+        clock = Mock(side_effect=[0, 0, 0, 36, 36])
+        self.scope['time'] = types.SimpleNamespace(monotonic=clock)
+        self.replies.append(Reply({'items': [{'type': 'live', 'id': 'first',
+                                              'url': 'https://oha.to/live/play/first'}], 'nextCursor': '300'}))
+        self.assertEqual(self.scope['_download_catalog'](), [])
+        self.assertEqual(len(self.calls), 1)
 
     def test_ambiguous_names_do_not_remap_old_channel_ids(self):
         channels = [{'id': '1', 'name': 'ARD'}, {'id': '2', 'name': 'ARD'}]

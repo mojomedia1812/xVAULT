@@ -35,6 +35,7 @@ class OwnershipTests(unittest.TestCase):
         p.currentTime=600;p.totalTime=1200;p.offset='600'
         p._active_stream_url=p._owned_playing_file=url
         p.isPlaying=Mock(return_value=True);p.getPlayingFile=Mock(return_value=url)
+        p.isPlayingVideo=Mock(side_effect=p.isPlaying)
         p.getTime=Mock(return_value=10);p.getTotalTime=Mock(return_value=1800)
         p.seekTime=Mock();p.stop=Mock();p._telemetryEvent=Mock()
         p._finishPlayback=Mock();p.parentDir=Mock();p.restore_navigation_pending=True
@@ -78,6 +79,32 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(a._safePlayerTime(),600)
         self.assertEqual(a._safePlayerTotal(),1200)
         a.getTime.assert_not_called();a.getTotalTime.assert_not_called()
+
+    def test_stopped_video_keeps_last_time_without_querying_kodi(self):
+        a = self.player('A', 'https://fixture/A.mp4')
+        a.isPlaying.return_value = False
+        self.assertTrue(a._ownsRecoveryPlayback())
+        self.assertEqual(a._safePlayerTime(), 600)
+        self.assertEqual(a._safePlayerTotal(), 1200)
+        a.getTime.assert_not_called()
+        a.getTotalTime.assert_not_called()
+
+    def test_native_close_during_file_lookup_does_not_retire_active_session(self):
+        a = self.player('A', 'https://fixture/A.mp4')
+
+        def close_during_lookup():
+            a.isPlaying.return_value = False
+            raise RuntimeError('Kodi is not playing any file')
+
+        a.getPlayingFile.side_effect = close_during_lookup
+        a.onPlayBackStopped()
+        self.assertFalse(a._superseded)
+        a._finishPlayback.assert_called_once_with(True, playback_ended=False)
+
+    def test_file_lookup_failure_while_playing_does_not_assume_ownership(self):
+        a = self.player('A', 'https://fixture/A.mp4')
+        a.getPlayingFile.side_effect = RuntimeError('File is unavailable')
+        self.assertFalse(a._ownsRecoveryPlayback())
 
     def test_external_addon_start_also_retires_old_player(self):
         a=self.player('A','https://fixture/A.mp4')
