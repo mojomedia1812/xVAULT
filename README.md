@@ -22,14 +22,14 @@ xVAULT ist ein Kodi-Video-Add-on zum Durchsuchen und Wiedergeben von Filmen, TV-
 ## Aktuelle Versionen
 
 <!-- stable-current:start -->
-Aktueller Release-Stand: `2026.12.24.1` (`plugin.video.xvault-2026.12.24.1.zip`)
+Aktueller Release-Stand: `2027.01.01.1` (`plugin.video.xvault-2027.01.01.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
 Aktueller Nightly-Stand: `2026.12.31.2` (`plugin.video.xvault-2026.12.31.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.31.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2027.01.01.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.31.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -86,7 +86,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - SerienStream gleicht abweichende Anbieter-Staffelzählungen über eindeutige Episodentitel und Kapitelnummern ab. Upload-Daten der Webseite werden nicht als Erstausstrahlung gewertet; Folgen ohne deutsche Fassung behalten ihre englischen Quellen. Generische Einträge mit dem Hosternamen `Provider` werden ausgelassen.
 - Filmpalast liest die aktuelle Such- und Quellenstruktur, schützt bereits korrekt kodierte Suchpfade vor Doppel-Kodierung, durchsucht mehrere Trefferseiten und übernimmt erkannte Hoster erst ohne vorzeitige ResolveURL-Filterung in die Quellenliste.
 - Filmo ist als aktivierbare Filmquelle in die normale Quellensuche eingebunden; xVAULT liest Filmo-Suche und Filmseiten, löst Providerchips mit CSRF-Token, Session-Cookies und Redirect-Auswertung über den Filmo-Mint-Endpunkt auf und übernimmt Deutsch-/Englisch-Hoster in die Quellenliste.
-- **Ab Nightly 2026.12.29.2:** KellerKino ist unter **Quellen verwalten → Filme & Serien** standardmäßig aktiv. xVAULT gleicht die öffentlichen Katalogtreffer mit Titel, Erscheinungsjahr und IMDb-ID ab. Bei Serien übernimmt es nur die angefragte Staffel und Folge. Die angegebene Sprache und Auflösung stammen aus den Player-Metadaten. Fehlt die Auflösung, erscheint sie als unbekannt.
+- **Seit Release 2027.01.01.1** gehört KellerKino auch zum stabilen Kanal. KellerKino ist unter **Quellen verwalten → Filme & Serien** standardmäßig aktiv. xVAULT gleicht die öffentlichen Katalogtreffer mit Titel, Erscheinungsjahr und IMDb-ID ab. Bei Serien übernimmt es nur die angefragte Staffel und Folge. Die angegebene Sprache und Auflösung stammen aus den Player-Metadaten. Fehlt die Auflösung, erscheint sie als unbekannt.
 - MoFlix ist als optionale Film- und Serienquelle eingebunden; xVAULT prueft Treffer ueber Titel, Jahr und IMDb-ID, faellt bei blockierter JSON-API auf Browser-HTML-Daten zurueck und repariert veraltete Healthcheck-Sperren automatisch.
 - Bei MoFlix werden Treffer mit einer widersprüchlichen IMDb-ID verworfen. Ohne passende IMDb-ID darf auch ein deutlich anderes Erscheinungsjahr keinen gleichnamigen Film ersetzen; veraltete Quellenlisten werden nach einer Anbieterrevision neu ermittelt.
 - AnimeToast ist als eigener Serien-Scraper eingebunden. xVAULT nutzt dort nur konkrete Episoden aus der Ajax-Playerlogik oder eindeutige Einzel-Episodenlinks; reine Staffelbereichs-Container werden nicht als einzelne Folge übernommen.
@@ -104,7 +104,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - Nicht aufgelöste Hoster-Seiten werden nicht mehr als Video an Kodi übergeben; xVAULT versucht stattdessen weitere Quellen oder meldet, dass keine nutzbare Quelle verfügbar ist.
 - Bereits vom Anbieter aufgelöste Direktstreams werden anhand ihrer Mediendaten erkannt, auch ohne Video-Dateiendung, und nicht erneut als Hoster-Seite aufgelöst. Die Stream-Prüfung verwendet einen kleinen GET-Abruf statt einer vorausgesetzten HEAD-Unterstützung; HTML-/Werbeweiterleitungen werden auch hinter `.m3u8`-Adressen verworfen und die vorhandene Ersatzquellen-Suche kann fortfahren.
 - Streamquellen für Filme und Serien können nach bevorzugter Sprache sortiert oder gefiltert werden; mehrere Scraper liefern Deutsch/Englisch-Varianten sauber an die Quellenliste, und Autoplay wird bei Sprache `Alle` automatisch in Dialog oder Verzeichnis umgestellt.
-- Seit **Nightly 2026.12.31.2** öffnet **Stream auswählen** im Kontextmenü eines Films oder einer Folge eine einmalige Quellenliste mit Filtern für Sprache und Auflösung. Die Liste verwendet vorhandene Treffer aus dem Cache. **Weitere Quellen suchen** fragt zusätzliche Varianten für denselben Titel ab. Die Standard-Aktion und die bevorzugten Filter gelten beim nächsten regulären Start wieder.
+- Seit **Release 2027.01.01.1** öffnet **Stream auswählen** auch im stabilen Kanal im Kontextmenü eines Films oder einer Folge eine einmalige Quellenliste mit Filtern für Sprache und Auflösung. Die Liste verwendet vorhandene Treffer aus dem Cache. **Weitere Quellen suchen** fragt zusätzliche Varianten für denselben Titel ab. Die Standard-Aktion und die bevorzugten Filter gelten beim nächsten regulären Start wieder.
 - Ab Nightly 2026.12.14.3 ordnet **Deutsch zuerst (MULTI und Englisch anzeigen)** die Quellen nach DE, MULTI, EN und optional unbekannter Sprache. Innerhalb des Trefferlimits bleibt je ein Platz für einen nutzbaren MULTI- und EN-Treffer. Englische Treffer lassen sich manuell wählen.
 - Seit Release 2026.12.24.1 stehen **Deutsch zuerst (MULTI und Englisch anzeigen)** und die getrennten Untertitelfilter **Deutsch untertitelt (GER-SUB)** und **Englisch untertitelt (ENG-SUB)** auch im stabilen Kanal zur Verfügung.
 - Quellenlisten behalten die vom Scraper gelieferte Reihenfolge, werden nach Qualitäts-/Sprachlogik stabil dedupliziert und berücksichtigen manuelle Hoster-Ausschlüsse erst danach.
@@ -132,7 +132,7 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 - Serienwiedergaben starten auch dann stabil, wenn Metadaten aus Favoriten, alten Listen oder Android/Kodi-Varianten nur `imdb_id` statt `imdbnumber` liefern; Startfehler werden im Kodi-Log klarer protokolliert.
 - Autoplay und manuelle Streamauswahl begrenzen hängende Resolver- und Player-Starts per Timeout; bei Autoplay probiert xVAULT danach weitere gefundene Quellen und beendet die Wiedergabeüberwachung auch ohne Kodi-Stop-Callback sauber.
 - Die Standard-Aktion `Dialog`, `Verzeichnis` oder `Autoplay` wird beim Start von Filmen und Folgen frisch aus Kodis aktuellem Add-on-Setting gelesen; die Profil-Datei dient als Rückfall. Alte Favoriten oder externe Aufrufe frieren die Auswahl nicht mehr auf einen früheren Wert ein.
-- **Ab Nightly 2026.12.26.3:** Unter **Suche & Quellen > Qualität & Trefferliste > Auflösungen gezielt auswählen** lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Das gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die bisherige Einstellung **Höchste Qualität**. Die Auswahl nutzt die vorhandenen Qualitätsangaben der Quellen und startet keine zusätzlichen Hosterabfragen. `HD` allein zählt in der Mehrfachauswahl als unbekannt. Blendet der Filter alle verfügbaren Quellen aus, öffnet **Alle Qualitäten für diese Suche anzeigen** einmalig die manuelle Auswahl aus denselben Suchtreffern. Sprach- und Hosterfilter bleiben dabei wirksam.
+- Seit **Release 2027.01.01.1** ist die Qualitätsauswahl auch im stabilen Kanal verfügbar. Unter **Suche & Quellen > Qualität & Trefferliste > Auflösungen gezielt auswählen** lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Das gilt für Filme und Folgen im Dialog, im Verzeichnis und bei Autoplay. Ohne Mehrfachauswahl gilt die bisherige Einstellung **Höchste Qualität**. Die Auswahl nutzt die vorhandenen Qualitätsangaben der Quellen und startet keine zusätzlichen Hosterabfragen. `HD` allein zählt in der Mehrfachauswahl als unbekannt. Blendet der Filter alle verfügbaren Quellen aus, öffnet **Alle Qualitäten für diese Suche anzeigen** einmalig die manuelle Auswahl aus denselben Suchtreffern. Sprach- und Hosterfilter bleiben dabei wirksam.
 - Die Standard-Aktion wird über einen xVAULT-eigenen Auswahl-Dialog gespeichert und migriert alte `hosts.mode.v2`-/`hosts.mode`-/`default.action`-Werte automatisch, damit Kodi-Defaultwerte die Auswahl nicht mehr auf Autoplay zurücksetzen.
 - Die Standard-Aktion `Verzeichnis` liefert Quellenlisten auch aus Favoriten, RPC- und externen Aufrufen wieder als Kodi-Verzeichnis, statt ungewollt in den Dialog zurückzufallen.
 - Bei einer frischen Erstinstallation startet xVAULT mit Streamsprache Deutsch und Standard-Aktion Autoplay; bestehende Profile und Updates behalten ihre gewählten Einstellungen.
@@ -166,7 +166,7 @@ VIXSTREAM übergibt die Wiedergabe-Header auch an den separaten HLS-Schlüsselab
 - LiveTV-Senderliste mit lokalem Cache, Kategorien, Suche, eigenen TV-Favoriten, Senderlogos, einstellbarer Stream-Puffergröße, plattformneutraler HLS-Wiedergabe-Engine, wahlweiser reiner M3U/XMLTV-Erstellung, nutzergesteuerter Kodi-TV/IPTV-Simple-Integration, wiederholter HLS-Stabilitätsprüfung, passendem Ersatzstream-Fallback, EPG-Vorschau für aktuell laufende und folgende Sendungen sowie einer Senderlisten-Prüfung, die vor dem Start warnt, am Ende per Ergebnisdialog geprüfte, funktionierende und temporär gesperrte Sender zählt und nicht erreichbare Sender temporär bis zum nächsten xVAULT-Hauptstart ausblendet.
 - LiveTV lite liest Deutsche TV-, Österreichische TV- und Schweizer TV-Sender direkt aus der 2ix2-WordPress-API, besitzt einen eigenen TV-Favoritenordner und startet die dort hinterlegten HLS-Streams schlank ohne EPG-Schicht; wenn 2ix2 temporär nicht erreichbar ist, nutzt xVAULT Nydus als Ersatzquelle und löst dort echte HLS-Streams beim Start dynamisch auf.
 - LiveTV verwendet die neue OHA-Schnittstelle unter `/live/`: Senderliste mit Deutschlandfilter und Cursor-Paginierung, Typ `live` und Stream-Auflösung per GET. Alte Kataloge werden gesichert und neu geladen; eindeutig gleichnamige Sender behalten alte Kennungen als Alias. Das frühere Signatur-Ping ist nicht mehr erforderlich.
-- Seit **Nightly 2026.12.31.2** lädt LiveTV bei einem vorübergehenden Ausfall des OHA-Katalogs die deutsche Senderliste von Huhu. Einzelne Sender werden über die Schnittstelle des gefundenen Katalogs aufgelöst.
+- Seit **Release 2027.01.01.1** lädt LiveTV auch im stabilen Kanal bei einem vorübergehenden Ausfall des OHA-Katalogs die deutsche Senderliste von Huhu. Einzelne Sender werden über die Schnittstelle des gefundenen Katalogs aufgelöst.
 
 ### Downloads und Download-Manager
 
@@ -241,6 +241,30 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 ## Versionshistorie
 
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
+
+### Januar 2027
+
+#### Release 2027.01.01.1
+
+- Frohes neues Jahr! Ich wünsche euch für 2027 Gesundheit, Glück und viel Freude beim Schauen und Hören. Danke für eure Rückmeldungen und fürs Testen.
+
+- Die Neujahrs-Release-Edition übernimmt den freigegebenen Funktionsstand der Nightly 2026.12.31.2 als stabilen Release.
+
+- „Stream auswählen“ öffnet für Filme und Folgen die Treffer aus dem Quellen-Cache. Sprache und Auflösung lassen sich filtern. „Weitere Quellen suchen“ fragt zusätzliche Varianten ab. Scheitert eine gewählte Quelle, erscheint wieder die Auswahlliste. Beim nächsten regulären Start gilt die gespeicherte Standard-Aktion.
+
+- Unter „Suche & Quellen → Qualität & Trefferliste → Auflösungen gezielt auswählen“ lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Blendet der Filter alle verfügbaren Treffer aus, öffnet „Alle Qualitäten für diese Suche anzeigen“ die manuelle Auswahl aus denselben Treffern mit den gewählten Sprach- und Hosterfiltern.
+
+- KellerKino ergänzt standardmäßig die Suche nach Filmen und Serien. xVAULT vergleicht Titel, Erscheinungsjahr und verfügbare IMDb-Angaben. Bei Serien muss auch die Staffel- und Folgenummer passen. Fehlende Auflösungsangaben erscheinen als „Auflösung unbekannt“.
+
+- Bei einem vorübergehenden OHA-Ausfall übernimmt Huhu die deutsche LiveTV-Senderliste und die zugehörige Streamauflösung.
+
+- Beim Stoppen oder schnellen Wechsel eines Videos ordnet xVAULT die gespeicherte Position der richtigen Wiedergabe zu. Beim Schließen von Kodi beendet der Hintergrunddienst laufende Update-Arbeiten. Nach einem zurückgenommenen Installationswunsch kann er die Hintergrundarbeit fortsetzen.
+
+- Die Radio-Visualisierung unterscheidet Radiosender von anderen Audio- und Videostarts. Trakt akzeptiert einen nachweislich bereits erfassten Abschluss. Der Serien-Radar behält bestätigte Ergebnisse bei fehlgeschlagenen Prüfungen und versucht es später erneut. Vorübergehende Fehler bei OHA, MoFlix, FilmFans und SerienFans werden gezielter behandelt.
+
+- Das Paket deklariert Deutsch und Englisch als Inhaltssprachen. Das offizielle Repository 1.0.4 verwendet die Adresse xvault.repowork.de.
+
+- Am freigegebenen Nightly-Stand bestanden 569 automatisierte Tests, einer wurde übersprungen. In Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 wurde eine Folge von Deutsch in 720p auf Englisch in 1080p gewechselt und bei rund 3:18 Minuten fortgesetzt. Die nächste Folge startete per Autoplay wieder auf Deutsch. Fünf Huhu-Nachrichtensender wurden bei simuliertem OHA-Ausfall in Windows-Kodi live abgespielt.
 
 ### Dezember 2026
 

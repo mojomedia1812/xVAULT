@@ -1,5 +1,18 @@
 # Changelog
 
+## [2027.01.01.1] - 2027-01-01 (Release)
+
+- Frohes neues Jahr! Ich wünsche euch für 2027 Gesundheit, Glück und viel Freude beim Schauen und Hören. Danke für eure Rückmeldungen und fürs Testen.
+- Die Neujahrs-Release-Edition übernimmt den freigegebenen Funktionsstand der Nightly 2026.12.31.2 als stabilen Release.
+- „Stream auswählen“ öffnet für Filme und Folgen die Treffer aus dem Quellen-Cache. Sprache und Auflösung lassen sich filtern. „Weitere Quellen suchen“ fragt zusätzliche Varianten ab. Scheitert eine gewählte Quelle, erscheint wieder die Auswahlliste. Beim nächsten regulären Start gilt die gespeicherte Standard-Aktion.
+- Unter „Suche & Quellen → Qualität & Trefferliste → Auflösungen gezielt auswählen“ lassen sich 4K, 1440p, 1080p, 720p, SD und unbekannte Auflösungen einzeln zulassen. Blendet der Filter alle verfügbaren Treffer aus, öffnet „Alle Qualitäten für diese Suche anzeigen“ die manuelle Auswahl aus denselben Treffern mit den gewählten Sprach- und Hosterfiltern.
+- KellerKino ergänzt standardmäßig die Suche nach Filmen und Serien. xVAULT vergleicht Titel, Erscheinungsjahr und verfügbare IMDb-Angaben. Bei Serien muss auch die Staffel- und Folgenummer passen. Fehlende Auflösungsangaben erscheinen als „Auflösung unbekannt“.
+- Bei einem vorübergehenden OHA-Ausfall übernimmt Huhu die deutsche LiveTV-Senderliste und die zugehörige Streamauflösung.
+- Beim Stoppen oder schnellen Wechsel eines Videos ordnet xVAULT die gespeicherte Position der richtigen Wiedergabe zu. Beim Schließen von Kodi beendet der Hintergrunddienst laufende Update-Arbeiten. Nach einem zurückgenommenen Installationswunsch kann er die Hintergrundarbeit fortsetzen.
+- Die Radio-Visualisierung unterscheidet Radiosender von anderen Audio- und Videostarts. Trakt akzeptiert einen nachweislich bereits erfassten Abschluss. Der Serien-Radar behält bestätigte Ergebnisse bei fehlgeschlagenen Prüfungen und versucht es später erneut. Vorübergehende Fehler bei OHA, MoFlix, FilmFans und SerienFans werden gezielter behandelt.
+- Das Paket deklariert Deutsch und Englisch als Inhaltssprachen. Das offizielle Repository 1.0.4 verwendet die Adresse xvault.repowork.de.
+- Am freigegebenen Nightly-Stand bestanden 569 automatisierte Tests, einer wurde übersprungen. In Windows-Kodi 22 RC1 und auf Fire TV mit Kodi 21.3 wurde eine Folge von Deutsch in 720p auf Englisch in 1080p gewechselt und bei rund 3:18 Minuten fortgesetzt. Die nächste Folge startete per Autoplay wieder auf Deutsch. Fünf Huhu-Nachrichtensender wurden bei simuliertem OHA-Ausfall in Windows-Kodi live abgespielt.
+
 ## [2026.12.31.2] - 2026-12-31 (Nightly)
 
 - „Stream auswählen“ öffnet für Filme und Folgen die Treffer aus dem Quellen-Cache und bietet Filter für Sprache und Auflösung. „Weitere Quellen suchen“ fragt zusätzliche Varianten ab. Die normale Wiedergabe verwendet weiterhin die gespeicherte Standard-Aktion. Ist die gewählte Quelle nicht erreichbar, erscheint wieder die Auswahlliste.

@@ -4,17 +4,17 @@
     "channel": "release",
     "release": {
       "addon_id": "plugin.video.xvault",
-      "build_id": "2026.12.24.1-6d08f664cb346d3e",
+      "build_id": "2027.01.01.1-6bfcccd3717b0405",
       "channel": "release",
-      "download_url": "https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.24.1.zip",
-      "integrity_url": "https://xvault.repowork.de/updates/versions/2026.12.24.1.json",
-      "sha256": "3032468d31a75f974e8fb9b5546de90d816f435ef7d95b58129024190a17254e",
-      "size": 16775357,
-      "tree_sha256": "6d08f664cb346d3ef3f096351b01994ee0ffb59e166a13d84341576d60360c5e",
-      "version": "2026.12.24.1"
+      "download_url": "https://xvault.repowork.de/downloads/plugin.video.xvault-2027.01.01.1.zip",
+      "integrity_url": "https://xvault.repowork.de/updates/versions/2027.01.01.1.json",
+      "sha256": "2d8685ad0b7b45a9056ad62865d8d78b390e681c8ee8b2b34fff8883af5cac3e",
+      "size": 16790550,
+      "tree_sha256": "6bfcccd3717b0405524f7432fc2e1f8f1dd2d943c3060ea1e5915c2149f58abc",
+      "version": "2027.01.01.1"
     },
     "schema": 1,
-    "sequence": 1798138952773445900
+    "sequence": 1798758403675011800
   },
-  "signature": "JzZ+MS5PHAYSK40r5Sl8cxINOzPMRJ1jaBviUa9h4Ne3LM2Wuetljlww1R12inhJ58J9LnQQEVSQXmMsCdaulNRh0qigTqtjJbvadfd6kBWlhfrT7Ec+0TZBGEgGd/m1N4hIBv6Gba1F1CX3qeUbLAQzx0XGtbJBhUJzFHWKHxxj4kbXngNYqrtfGViMI8cRZvx569zRkcWXqc53djPTH1kT40pXDLDEbBHbRpGzMFQByshVsuVvQ/3KbODCR0IB1YO+k/0YMbDS8A/InzGQKxQfTftSKE5qCSjJTvxYW0IVM09/lWouEru8KNo2FwPx0CADgtCeY1HHjo7NtbQK/5qRx5Vks3UMzPQ5YNdnhsPodyc6pDRlsaEyy9aGY0rZh7WfuKlo27LpwUqgasxTp1g0cfYHmBdiS7slwHff5/EGavxkTE91jU7Rrd9nodYl6ru/A7nzju/jSbUeK/IMAGJgFgxCPfPDJkPGqhgPqAIz2eUm1TnLuUI25S8tGUjR"
+  "signature": "MCjqRLwFhukLuP1/jO/MkaZMuFDkley96UhkstoAP8qau8xV/I6PlQ1c1dR5GcdpouIdrs8gLJF1MzEHeH7ExTNz4ojh8DnrRqhuxdngNXRU+OkgOP7tummBw9HpcIFEpsgFE9bya3Zjp13/Qq4Jzqms7ncvIX4WwSL6VvPR7QMXL1JkiWPeu1TM/uN8YNlGbtdTevrquhkcmqK3kCA7N9LQzkBipn5jpxV5dk4ZWUGJmFa2PgXE6X+FdVZaLLEh9k3u2N68A6ZZYT3c+J0ldwGyxmYLeXqFx0cIjwv01Z2PM0a5Mczla5AsQh31Myb4uRtuTsfo4TGbXH9jCaGZUEfX6pveOUXUlhC6oYVJmkvpUTrfeZ9AvHJsNiZZFWl9/8/xgHplihBhArNuu7pyvCnm6YRlRwvDilq5tJkpJfWr7PkqgH2hJ1Wb1Nj6x3/9rudSuikqNmugM/Cfo+tX7vvmWewEClpogy8mgkltA4Pub+EMQp1VV6lgA3r10nnM"
 }

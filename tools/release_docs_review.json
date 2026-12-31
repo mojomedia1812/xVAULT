@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.12.31.2",
-  "channel": "nightly",
-  "reviewed_at": "2026-12-31T17:10:06.658078+00:00",
-  "note": "Quellenwahl, Cache, zusätzliche Sprach- und Auflösungsvarianten, Huhu-LiveTV, Kodi-Dienst, Wiedergabe, Radio, Trakt, Anbieterfehler und Serien-Radar gegen die drei freigegebenen Commits geprüft. Windows- und Fire-TV-Abnahme mit den Testnachweisen abgeglichen. Die lokale Untertiteleinstellung ist keine Paketänderung. Nightly-Einträge und Historie von README, Page und Handbuch geprüft.",
+  "version": "2027.01.01.1",
+  "channel": "release",
+  "reviewed_at": "2026-12-31T23:06:39.541212+00:00",
+  "note": "Quellen und Dokumentation gegen den signierten Nightly-Stand b07c7ab geprüft. Dieser Build übernimmt die unveränderten Laufzeitbytes. README, Page und Handbuch beschreiben die stabil verfügbare manuelle Streamwahl, Qualitätsfilter, KellerKino und Huhu. Historische Abschnitte und Nightly-Kanal erhalten. Den Titel, die Neujahrsgrüße und die nachweislich durchgeführten Tests abgeglichen.",
   "fingerprints": {
-    "source_sha256": "1f81ab5270183abec04364991e436c66eb58b53f817357143ee46947d49bab35",
-    "documentation_sha256": "f8443e19af4495a236a404903b8778b1ce5abb314a1a4f7f76e88709bdcb80b8"
+    "source_sha256": "796c37c7116fb435cfa0d7cfcccc0bfe39c46041d7af6b347dd2dfcc9e943026",
+    "documentation_sha256": "a811c19040e176371ef157f9504c6963f86e10c8ba46fc4d7108c5e78790469b"
   }
 }
