@@ -4,7 +4,7 @@ import re, json
 from resources.lib.control import getSetting, quote_plus
 from resources.lib.requestHandler import cRequestHandler
 from scrapers.modules import cleantitle
-from resources.lib import movie_identity
+from resources.lib import movie_identity, provider_scope
 
 SITE_IDENTIFIER = 'movie2k'
 SITE_DOMAIN = 'movie2k.ch' 
@@ -87,6 +87,8 @@ class source:
         return json.loads(payload)
 
     def _language_queries(self):
+        if provider_scope.manual_search_active():
+            return ['4', '3']
         setting = getSetting('hosts.language') or '0'
         if setting == '2':
             return ['3']

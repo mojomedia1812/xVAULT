@@ -3,6 +3,7 @@
 import json
 import re
 
+from resources.lib import provider_scope
 from resources.lib.control import getSetting, quote_plus, setSetting
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.utils import isBlockedHoster
@@ -77,7 +78,7 @@ class source:
         return json.loads(payload)
 
     def _language_queries(self):
-        setting = getSetting('hosts.language') or '0'
+        setting = provider_scope.search_language(getSetting)
         if setting in ('1', '6'):
             return [('2', 'de', 'Deutsch')]
         if setting == '2':

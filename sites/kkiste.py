@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from scrapers.modules.tools import cParser
 from scrapers.modules import cleantitle
+from resources.lib import provider_scope
 from resources.lib.control import getSetting, quote_plus
 from resources.lib.requestHandler import cRequestHandler
 import re
@@ -71,7 +72,7 @@ class source:
         return None
 
     def _language_queries(self):
-        setting = getSetting('hosts.language') or '0'
+        setting = provider_scope.search_language(getSetting)
         if setting in ('1', '6'):
             return ['2']
         if setting == '2':

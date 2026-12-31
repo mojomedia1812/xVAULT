@@ -2,6 +2,7 @@
 
 import json
 
+from resources.lib import provider_scope
 from resources.lib.control import getSetting, quote_plus
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.utils import isBlockedHoster
@@ -124,7 +125,7 @@ class source:
 
     @staticmethod
     def _preferred_language_id():
-        setting = getSetting('hosts.language') or '0'
+        setting = provider_scope.search_language(getSetting)
         if setting == '1':
             return '2'
         if setting == '2':

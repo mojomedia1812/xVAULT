@@ -225,6 +225,9 @@ class person:
 						control.quote_plus(str(poster)),
 					)))
 				from resources.lib import playback_state
+				if playback_meta.get('mediatype') == 'movie':
+					cm.insert(0, playback_state.stream_selection_context(
+						sysaddon, action='playfromPerson', sysmeta=json.dumps(playback_meta), manual='1'))
 				item.addContextMenuItems(playback_state.merge_context(cm, playback_meta))
 				playback_state.decorate(item, playback_meta)
 				control.addItem(handle=syshandle, url=url, listitem=item, isFolder=False)

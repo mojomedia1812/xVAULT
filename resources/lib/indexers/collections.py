@@ -110,7 +110,12 @@ class collections:
 
 		try:
 			from resources.lib import sources
-			sources.sources().play({'sysmeta': json.dumps(play_meta)})
+			source_player = sources.sources()
+			play_params = {'sysmeta': json.dumps(play_meta)}
+			if params.get('manual') == '1':
+				source_player.manual(play_params)
+			else:
+				source_player.play(play_params)
 		except Exception:
 			log_utils.error('Filmo Collection Wiedergabe fehlgeschlagen')
 			control.infoDialog('Quellensuche konnte nicht gestartet werden.', icon='ERROR', time=3000)
@@ -165,7 +170,10 @@ class collections:
 			# resolved video while we open a directory and reports playback failure.
 			from resources.lib import playback_state
 			playback_meta = dict(item_data, mediatype='movie')
-			item.addContextMenuItems(playback_state.merge_context([('Einstellungen', 'RunPlugin(%s?action=addonSettings)' % sysaddon)], playback_meta))
+			contexts = [playback_state.stream_selection_context(
+				sysaddon, action='collectionPlay', manual='1', slug=item_data['slug'], title=label, poster=poster),
+				('Einstellungen', 'RunPlugin(%s?action=addonSettings)' % sysaddon)]
+			item.addContextMenuItems(playback_state.merge_context(contexts, playback_meta))
 			url = '%s?action=collectionPlay&slug=%s&title=%s&poster=%s' % (
 				sysaddon,
 				control.quote_plus(item_data['slug']),

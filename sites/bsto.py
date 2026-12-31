@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 from resources.lib.control import getSetting, urljoin
-from resources.lib import provider_logins
+from resources.lib import provider_logins, provider_scope
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.tools import logger
 from scrapers.modules import cleantitle
@@ -328,7 +328,7 @@ class source:
         return hosters
 
     def _requested_language_codes(self):
-        setting = getSetting('hosts.language')
+        setting = provider_scope.search_language(getSetting)
         if setting in ('1', '6'):
             return ['de']
         if setting == '2':

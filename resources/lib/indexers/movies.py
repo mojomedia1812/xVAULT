@@ -225,6 +225,7 @@ class movies:
 				cm.append(('Einstellungen', 'RunPlugin(%s?action=addonSettings)' % sysaddon))
 				from resources.lib import playback_state
 				playback_meta = dict(meta)
+				cm.insert(0, playback_state.stream_selection_context(sysaddon, sysmeta=json.dumps(playback_meta)))
 				item.addContextMenuItems(playback_state.merge_context(cm, meta))
 
 				if 'plot' in i:

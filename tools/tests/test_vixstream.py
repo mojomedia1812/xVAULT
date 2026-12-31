@@ -7,12 +7,14 @@ import re
 import types
 import unittest
 
+from resources.lib import provider_scope
 
 ROOT = Path(__file__).resolve().parents[2]
 tree = ast.parse((ROOT / 'sites/vixstream.py').read_text(encoding='utf-8'))
 definitions = [n for n in tree.body if isinstance(n, (ast.Import, ast.Assign, ast.ClassDef))]
 settings = {}
 namespace = {
+    'provider_scope': provider_scope,
     'getSetting': lambda key, default='': settings.get(key, default),
     'logger': types.SimpleNamespace(**{level: lambda *a: None for level in ('info', 'warning', 'error', 'debug')}),
 }

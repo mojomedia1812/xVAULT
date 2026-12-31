@@ -939,7 +939,7 @@ class player(xbmc.Player):
         if not self._hasPlaybackOwnership():
             return
         ccont = ''
-        if playback_settings.get_mode() == '1': # Liste der Streams (Hosterliste) als Verzeichnis
+        if playback_settings.get_mode() == '1' and not self.meta.get('_xvault_manual_stream'):
             count = 0
             # prÃ¼fen ob Hosterliste aktiv ist - content ist da 'videos'
             for count in range(1, 25+1):

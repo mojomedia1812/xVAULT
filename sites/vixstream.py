@@ -8,6 +8,7 @@ import time
 import urllib.parse
 import urllib.request
 
+from resources.lib import provider_scope
 from resources.lib.control import getSetting
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.tools import logger
@@ -78,7 +79,7 @@ class source:
         return None
 
     def _stream_languages(self):
-        setting = getSetting('hosts.language') or '0'
+        setting = provider_scope.search_language(getSetting)
         if setting in ('1', '6'):
             return [('de', 'Deutsch')]
         if setting == '2':

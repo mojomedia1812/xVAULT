@@ -155,7 +155,8 @@ elif action in ('personalHome', 'personalContinue', 'personalNext', 'seriesRadar
     elif action in ('personalContinue', 'personalNext', 'seriesRadar'):
         personal.show(action)
     elif action == 'personalPlay':
-        personal.play(json.loads(params.get('sysmeta') or '{}'), params.get('section', ''), params.get('select'))
+        personal.play(json.loads(params.get('sysmeta') or '{}'), params.get('section', ''), params.get('select'),
+                      manual=params.get('manual') == '1')
     elif action == 'radarToggle':
         personal.toggle(json.loads(params.get('sysmeta') or '{}'))
     elif action == 'radarRefresh':
@@ -615,7 +616,11 @@ elif action == 'playfromPerson':
 
     params.update({'sysmeta': sysmeta})
     from resources.lib import sources
-    sources.sources().play(params)
+    source_picker = sources.sources()
+    if params.get('manual') == '1':
+        source_picker.manual(params)
+    else:
+        source_picker.play(params)
 
 elif action == 'movies':
     from resources.lib.indexers import movies
@@ -655,6 +660,11 @@ elif action == 'play':
     if not control.visible(): control.busy()
     from resources.lib import sources
     sources.sources().play(params)
+
+elif action == 'manualSources':
+    from resources.lib import sources
+    sources.sources().manual(params)
+    _finish_action()
 
 elif action == 'addItem':
     from resources.lib import sources

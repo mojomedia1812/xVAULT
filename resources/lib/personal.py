@@ -589,7 +589,13 @@ def add(label, action, meta=None, folder=False, description='', context_items=No
     item.setProperty('IsPlayable', 'true' if action == 'play' else 'false')
     if meta:
         from resources.lib import playback_state
-        context_items = playback_state.merge_context(context_items or [], meta)
+        context_items = list(context_items or [])
+        if action == 'personalPlay':
+            manual_params = dict(params, manual='1')
+            manual_params.pop('select', None)
+            context_items.insert(0, playback_state.stream_selection_context(
+                sys.argv[0], action='personalPlay', **manual_params))
+        context_items = playback_state.merge_context(context_items, meta)
         state = playback_state.progress_for(meta)
         if state:
             mediatype = playback_state.normalize(meta)['mediatype']
@@ -722,7 +728,7 @@ def show(action):
         request_refresh()
 
 
-def play(meta, section='', select=None):
+def play(meta, section='', select=None, *, manual=False):
     # Fetch the latest account position before the existing source/player path.
     from resources.lib.sync import storage, engine
     if storage.is_enabled() and storage.is_logged_in():
@@ -740,7 +746,8 @@ def play(meta, section='', select=None):
         params['_xvault_personal_section'] = section
         if select == '1':
             params['select'] = select
-    return sources().play(params)
+    source_player = sources()
+    return source_player.manual(params) if manual else source_player.play(params)
 
 
 def source_check(identifier):

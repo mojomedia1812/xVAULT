@@ -3,6 +3,7 @@ from resources.lib.utils import isBlockedHoster
 import json
 import re
 import time
+from resources.lib import provider_scope
 from resources.lib.requestHandler import cRequestHandler
 from resources.lib.control import urlparse, quote_plus, urljoin, parse_qs, getSetting, setSetting
 from scrapers.modules import cleantitle, dom_parser, source_utils
@@ -64,7 +65,7 @@ class source:
         return LANGUAGE_MAP.get(str(language_id), ('unknown', ''))
 
     def _wantedLanguage(self, language_id):
-        setting = getSetting('hosts.language') or '0'
+        setting = provider_scope.search_language(getSetting)
         language_id = str(language_id)
         if setting == '1':
             return language_id in ['1', '15']

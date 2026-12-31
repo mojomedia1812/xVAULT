@@ -22,7 +22,7 @@ from resources.lib import movie_identity, source_quality
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load_sources(settings, folder):
+def load_sources(settings, folder, extra_methods=()):
     tree = ast.parse((ROOT / 'resources/lib/sources.py').read_text(encoding='utf-8'))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'sources')
     names = {'_normalizeStreamLanguage', '_languageFromCodes', '_languageCodesFromText',
@@ -34,7 +34,7 @@ def load_sources(settings, folder):
              '_readSourceCachePayload', '_writeSourceCachePayload', '_normalizeSourceCachePayload',
              '_hasVolatileSourceUrls', '_filterSourceResults', 'sourcesFilter', '_limitWithLanguageAlternatives',
              '_applyHosterExclusions'}
-    cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    cls.body = [n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name in names.union(extra_methods)]
     props = {}
     control = types.SimpleNamespace(getSetting=lambda k: settings.get(k, ''), addonVersion='fixture',
         dataPath=folder, window=types.SimpleNamespace(getProperty=lambda k: props.get(k, ''),

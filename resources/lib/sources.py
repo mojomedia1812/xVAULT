@@ -369,6 +369,89 @@ class sources:
         control.infoDialog('Standard-Aktion wurde auf %s gesetzt.' % (['Dialog', 'Verzeichnis'][choice]), icon='INFO')
         return select
 
+    def manual(self, params):
+        """Choose a source for this item without changing playback or search settings."""
+        try:
+            title, year, imdb, season, episode, originaltitle, premiered, meta, _, episode_title, episode_premiered = self.get(params)
+            meta = json.loads(meta)
+            meta['_xvault_manual_stream'] = True
+            if params.get('_xvault_personal_section'):
+                meta['_xvault_personal_section'] = params['_xvault_personal_section']
+            search = (title, year, imdb, season, episode, originaltitle, premiered)
+            episode_details = {'episode_title': episode_title, 'episode_premiered': episode_premiered}
+            items = self.getSources(*search, manual=True, **episode_details)
+            language = resolution = None
+            while True:
+                languages = sorted({self._manualLanguageLabel(item) for item in items})
+                available = {source_quality.bucket(item.get('quality')) for item in items}
+                resolutions = [value for value in source_quality.RESOLUTIONS if value in available]
+                controls = [('Weitere Quellen suchen', 'search')]
+                if len(languages) > 1 or language:
+                    controls.append(('Sprache: %s' % (language or 'Alle'), 'language'))
+                if len(resolutions) > 1 or resolution:
+                    controls.append(('Auflösung: %s' % self._manualResolutionLabel(resolution), 'resolution'))
+                visible = [item for item in items if
+                           (language is None or self._manualLanguageLabel(item) == language) and
+                           (resolution is None or source_quality.bucket(item.get('quality')) == resolution)]
+                visible = visible[:SOURCE_RESULT_LIMIT]
+                control.idle()
+                choice = control.selectDialog([label for label, _ in controls] + [item['label'] for item in visible],
+                                              'Stream auswählen')
+                if choice < 0:
+                    return
+                if choice < len(controls):
+                    action = controls[choice][1]
+                    if action == 'search':
+                        more = self.getSources(*search, manual=True, force_refresh=True, **episode_details)
+                        if more:
+                            self.sources = more + items
+                            items = self.sourcesFilter(manual=True)
+                        else:
+                            control.infoDialog('Keine weiteren Quellen gefunden.', sound=False, icon='INFO')
+                    elif action == 'language':
+                        selected = control.selectDialog(['Alle'] + languages, 'Sprache')
+                        if selected >= 0:
+                            language = ([None] + languages)[selected]
+                    else:
+                        values = [None] + resolutions
+                        selected = control.selectDialog([self._manualResolutionLabel(value) for value in values], 'Auflösung')
+                        if selected >= 0:
+                            resolution = values[selected]
+                    continue
+
+                item = visible[choice - len(controls)]
+                if not self._confirmMovieSource(item):
+                    continue
+                url = self._resolveSelectedSource(item)
+                if url == 'close://':
+                    continue
+                if not url:
+                    self.errorForSources('resolve_failed', item)
+                    continue
+                self._shutdownExecutor()
+                from resources.lib.player import player
+                playback = player()
+                if not playback.run(title, url, self._mergeSelectedStreamMeta(meta, item),
+                                    refresh_source=self._recoveryResolver(item)):
+                    self.errorForSources('playback_start_failed', item)
+                elif not playback.playback_failed:
+                    return
+        finally:
+            self._shutdownExecutor()
+
+    def _manualLanguageLabel(self, item):
+        label = self._languageLabel(item)
+        if label == '?':
+            raw = self._streamDisplayText(item.get('language')).strip()
+            if raw.lower() not in ('', '0', '?', 'unk', 'unknown', 'unbekannt', 'n/a'):
+                return raw.upper()
+            return 'Unbekannt'
+        return label
+
+    @staticmethod
+    def _manualResolutionLabel(value):
+        return {None: 'Alle', 'unknown': 'Unbekannt'}.get(value, value)
+
 
     def _sourceTelemetryPayload(self, source_count=None, error_group=None):
         payload = {
@@ -712,10 +795,12 @@ class sources:
             log_utils.log('Quellen-Kontext konnte nicht geschrieben werden: %s' % str(e), log_utils.LOGWARNING)
 
 
-    def getSources(self, title, year, imdb, season, episode, originaltitle, premiered, quality='HD', timeout=30, episode_title=None, episode_premiered=None, force_refresh=False, quiet=False):
-#TODO
+    def getSources(self, title, year, imdb, season, episode, originaltitle, premiered, quality='HD', timeout=30, episode_title=None, episode_premiered=None, force_refresh=False, quiet=False, manual=False):
+        from contextlib import nullcontext
+
         self.sources = []
-        quality = source_quality.selection(control.getSetting)
+        quality = (True, source_quality.RESOLUTIONS) if manual else source_quality.selection(control.getSetting)
+        self._quality_fallback = []
         self._missing_providers = set()
         self._provider_media = dict(mediatype=getattr(self, 'mediatype', None), season=season, episode=episode)
         sourceDict = [(name, call) for name, call in self.sourceDict if provider_scope.allowed(name, **self._provider_media)]
@@ -725,18 +810,25 @@ class sources:
 
         cache_key = self._sourceCacheKey(title, year, imdb, season, episode, originaltitle, premiered, episode_title, episode_premiered, sourceDict)
         series_key = self._seriesCacheKey(title, year, imdb, originaltitle, premiered)
-        cached, stale = self._readSourceCache(cache_key, allow_stale=True)
+        expanded_search = manual and force_refresh
+        if manual and not force_refresh:
+            payload = self._readSourceCachePayload()
+            cached, stale = self._readSourceCache(cache_key, allow_stale=True, payload=payload)
+            expanded, _ = self._readSourceCache(cache_key + ':manual', allow_stale=True, payload=payload)
+            cached = (expanded or []) + (cached or [])
+        else:
+            cached, stale = self._readSourceCache(cache_key, allow_stale=True)
         cached = [item for item in (cached or []) if provider_scope.allowed(item.get('provider'), **self._provider_media)]
         if cached and not force_refresh:
             self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'),
                                                           self._filterTemporarilyBlockedHosters(cached))
             if self.sources:
                 lost_sources = len(self.sources) < len(cached)
-                results = self._filterSourceResults(quality)
+                results = self.sourcesFilter(manual=True) if manual else self._filterSourceResults(quality)
                 if results or self._quality_fallback or not lost_sources:
                     log_utils.log('Quellen-Cache verwendet%s: %s Treffer' %
                                   (' (stale)' if stale else '', len(results)), log_utils.LOGINFO)
-                    if stale:
+                    if stale and not manual:
                         self._scheduleSourceCacheRefresh(cache_key, title, year, imdb, season, episode,
                                                          originaltitle, premiered, episode_title, episode_premiered)
                     return results
@@ -782,8 +874,9 @@ class sources:
         next_progress = search_started
 
         def run_provider(provider, call):
-            result = self._getSource(titles, year, season, episode, imdb, provider, call,
-                                     episode_title, episode_premiered)
+            with provider_scope.manual_search() if expanded_search else nullcontext():
+                result = self._getSource(titles, year, season, episode, imdb, provider, call,
+                                         episode_title, episode_premiered)
             return time.monotonic(), result
 
         def collect_result(future):
@@ -837,7 +930,9 @@ class sources:
         # Cache the candidates before quality selection and the result limit.
         # A new selection can then use the same search results.
         random.shuffle(self.sources)
-        self._writeSourceCache(cache_key, self.sources)
+        self._writeSourceCache(cache_key + ':manual' if expanded_search else cache_key, self.sources)
+        if manual:
+            return self.sourcesFilter(manual=True)
         results = self._filterSourceResults(quality)
         self._updateSeriesCache(series_key, season, episode, results or self._quality_fallback, cache_key)
         return results
@@ -928,9 +1023,9 @@ class sources:
         raw_key = json.dumps(key, sort_keys=True)
         return hashlib.sha256(raw_key.encode('utf-8')).hexdigest()
 
-    def _readSourceCache(self, cache_key, allow_stale=False):
+    def _readSourceCache(self, cache_key, allow_stale=False, payload=None):
         try:
-            cache = self._readSourceCachePayload()
+            cache = self._readSourceCachePayload() if payload is None else payload
             entry = (cache.get('entries') or {}).get(cache_key)
             if not entry:
                 return None, False
@@ -1523,13 +1618,13 @@ class sources:
         has_audio_hint = re.search(r'\b(dub|dubbed|tonspur|audio|dl|dual|multi)\b', text)
         return bool(has_language) and not bool(has_audio_hint)
 
-    def _applyLanguagePreference(self):
+    def _applyLanguagePreference(self, manual=False):
         if getattr(self, 'mediatype', None) not in ['movie', 'tvshow']:
             return
         if len(self.sources) == 0:
             return
 
-        language_setting = control.getSetting('hosts.language')
+        language_setting = '0' if manual else control.getSetting('hosts.language')
         if language_setting == '':
             language_setting = '0'
 
@@ -1740,8 +1835,11 @@ class sources:
             self.sources = []
         return self.sources
 
-    def sourcesFilter(self, quality=None):
-        custom, allowed = quality if quality is not None else source_quality.selection(control.getSetting)
+    def sourcesFilter(self, quality=None, manual=False):
+        if manual:
+            custom, allowed = True, source_quality.RESOLUTIONS
+        else:
+            custom, allowed = quality if quality is not None else source_quality.selection(control.getSetting)
         buckets = {resolution: [] for resolution in allowed}
         for item in self.sources:
             resolution = source_quality.bucket(item.get('quality'), legacy=not custom)
@@ -1756,9 +1854,9 @@ class sources:
 
         if control.getSetting('hosts.sort.priority') == 'true' and self.mediatype == 'tvshow': self.sources = sorted(self.sources, key=lambda k: (k.get('prioHoster', 0) >= 999, k['priority']), reverse=False)
 
-        german_first = control.getSetting('hosts.language') == '6'
+        german_first = not manual and control.getSetting('hosts.language') == '6'
         if not german_first:
-            self._applyLanguagePreference()
+            self._applyLanguagePreference(manual=manual)
         if getattr(self, 'mediatype', None) == 'movie':
             self.sources.sort(key=lambda i: i.get('identity_status') != 'verified')
         if german_first:
@@ -1768,11 +1866,12 @@ class sources:
         self.sources = self._filterTemporarilyBlockedHosters(self.sources)
         self.sources = movie_identity.without_rejected(os.path.join(control.dataPath, 'wrong-content.json'), self.sources)
 
-        limit = int(control.getSetting('hosts.limit.num')) if control.getSetting('hosts.limit') == 'true' else SOURCE_RESULT_LIMIT
-        if german_first and len(self.sources) > limit:
-            self.sources = self._limitWithLanguageAlternatives(limit)
-        else:
-            self.sources = self.sources[:limit]
+        if not manual:
+            limit = int(control.getSetting('hosts.limit.num')) if control.getSetting('hosts.limit') == 'true' else SOURCE_RESULT_LIMIT
+            if german_first and len(self.sources) > limit:
+                self.sources = self._limitWithLanguageAlternatives(limit)
+            else:
+                self.sources = self.sources[:limit]
 
         for i in range(len(self.sources)):
             p = self.sources[i]['provider']
@@ -1782,7 +1881,7 @@ class sources:
             resolution = source_quality.bucket(q)
             s = self.sources[i]['source']
             ## s = s.rsplit('.', 1)[0]
-            l = self._languageLabel(self.sources[i])
+            l = self._manualLanguageLabel(self.sources[i]) if manual else self._languageLabel(self.sources[i])
 
             try: f = (' | '.join(['[I]%s [/I]' % info.strip() for info in self.sources[i]['info'].split('|')]))
             except: f = ''

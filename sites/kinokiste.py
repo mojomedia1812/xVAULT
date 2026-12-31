@@ -1,6 +1,7 @@
 # -*- coding: UTF-8 -*-
 import re
 import json
+from resources.lib import provider_scope
 from resources.lib.tools import logger
 from resources.lib.control import getSetting, urlparse, quote_plus
 from resources.lib.requestHandler import cRequestHandler
@@ -89,6 +90,8 @@ class source:
         return None
 
     def _languageQueries(self):
+        if provider_scope.manual_search_active():
+            return ['4', '3']
         setting = getSetting('hosts.language') or '0'
         if setting == '2':
             return ['3']
@@ -129,19 +132,24 @@ class source:
 
         movies = []
         seen_ids = set()
+        manual_search = provider_scope.manual_search_active()
 
         for lang in self._languageQueries():
+            imdb_match = False
             if imdb:
                 aJson = self._request(self.imdb_link % (lang, imdb), cache=60 * 60 * 24, log_errors=False)
                 if aJson and isinstance(aJson.get('movies'), list) and len(aJson['movies']) > 0:
                     logger.info('[%s] IMDB-Treffer lang=%s: %d Eintraege' % (SITE_NAME, lang, len(aJson['movies'])))
                     for movie in aJson['movies']:
                         media_id = str(movie.get('_id', ''))
-                        if media_id and media_id not in seen_ids:
+                        if not media_id:
+                            continue
+                        imdb_match = True
+                        if media_id not in seen_ids:
                             seen_ids.add(media_id)
                             movies.append(movie)
 
-            if len(movies) == 0:
+            if not (imdb_match if manual_search else movies):
                 mediaType = 'tvseries' if season else 'movies'
                 for title in titles:
                     aJson = self._request(self.search_link % (lang, quote_plus(title), '' if season else year, mediaType), cache=60 * 60 * 6)

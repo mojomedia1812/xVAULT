@@ -112,6 +112,11 @@ def context_items(meta):
         {'action': 'playbackAction', 'operation': op, 'sysmeta': json.dumps(meta)})) for label, op in actions]
 
 
+def stream_selection_context(plugin_url, action="manualSources", **params):
+    target = "%s?%s" % (plugin_url, urlencode(dict(action=action, **params)))
+    return ("Stream auswählen", "RunPlugin(%s)" % target)
+
+
 def merge_context(items, meta):
     return [(label, command) for label, command in items if 'action=UpdatePlayCount' not in command] + context_items(meta)
 
