@@ -305,9 +305,11 @@ class NightlyDocumentationTests(DocumentationFixture):
 
     def test_consecutive_nightlies_across_year_boundary(self):
         original=docs.histories(self.original)
-        for version in ('2026.12.07.3','2026.12.07.4','2027.01.01.2'):
+        latest_version = max(re.findall(docs.VERSION, self.original['README.md']), key=docs.key)
+        fixture_year = docs.key(latest_version)[0] + 1
+        for version in (f'{fixture_year}.12.31.2', f'{fixture_year}.12.31.3', f'{fixture_year + 1}.01.01.2'):
             self.select_version(version);self.prepare();self.approve()
-        self.assertIn('### Januar 2027',docs.read(self.root,'README.md'))
+        self.assertIn(f'### Januar {fixture_year + 1}', docs.read(self.root, 'README.md'))
         self.assertEqual(len(docs.histories({p:docs.read(self.root,p) for p in docs.DOCS})),len(original)+9)
         docs.check(self.root,require_review=True)
 

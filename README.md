@@ -26,10 +26,10 @@ Aktueller Release-Stand: `2027.01.01.1` (`plugin.video.xvault-2027.01.01.1.zip`)
 <!-- stable-current:end -->
 
 <!-- nightly-current:start -->
-Aktueller Nightly-Stand: `2026.12.31.2` (`plugin.video.xvault-2026.12.31.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
+Aktueller Nightly-Stand: `2027.01.01.2` (`plugin.video.xvault-2027.01.01.2.zip`). Endnummer `.1` gehört zum Release-Kanal; alle anderen Endnummern gehören zum Nightly-Kanal. Der VIXSTREAM-Schlüsselheader-Fix und die Korrektur automatischer Vorwaertsupdates beim Kanalwechsel sind auch im Release 2026.10.28.1 enthalten.
 <!-- nightly-current:end -->
 
-[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2027.01.01.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2026.12.31.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
+[Release herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2027.01.01.1.zip) · [Nightly herunterladen](https://xvault.repowork.de/downloads/plugin.video.xvault-2027.01.01.2.zip) · [Offizielle Downloadseite](https://xvault.repowork.de/)
 
 Die führende Versionsquelle ist [`addon.xml`](addon.xml). Wenn die Version in `addon.xml` geändert wird, muss diese README geprüft und bei Bedarf aktualisiert werden.
 
@@ -74,6 +74,7 @@ Für Kodi mit installiertem xVAULT gibt es zusätzlich `tools/kodi_firetv_test.p
 - Suche und Wiedergabe von Filmen, TV-Serien und LiveTV.
 - Film- und Serienlisten können über TMDb-Watch-Provider nach Streaming-Anbietern im deutschen Markt gefiltert werden; danach nutzt xVAULT weiterhin die normale Quellen- und Resolverlogik.
 - xVAULT kann als Player für TMDbHelper genutzt werden, ohne die eigene Quellenlogik, Resolver-Auswahl und Wiedergabeüberwachung zu verlieren.
+- Ab **Nightly 2027.01.01.2** führt **Stream auswählen · xVAULT** in TMDb-Helper-Widgets auf der Kodi-Startseite direkt zur manuellen Quellenauswahl für den markierten Film oder die Folge. Der Eintrag setzt Kodis reguläres Kontextmenü für das Widget voraus. Ein normaler Klick verwendet die eingestellte Wiedergabeaktion.
 - Der Hauptmenüpunkt `Collections` zeigt Filmreihen aus Filmo, speichert die Übersichten 24 Stunden im Cache, sortiert enthaltene Filme chronologisch und filtert die Detailansicht über TMDb-Filmreihen gegen offensichtliche Fremdtreffer.
 - Serien zeigen vorhandene Specials aus TMDB-Staffel 0 als eigenen Staffel-Eintrag an; Sonderfolgen bleiben beim Abspielen echte Serienfolgen.
 - Trakt-Watchlists fallen bei temporaeren Trakt-Serverfehlern des Sync-Endpunkts automatisch auf den Benutzer-Watchlist-Endpunkt zurueck; Trakt-Collections werden paginiert geladen.
@@ -243,6 +244,14 @@ Zum Bauen wird Python mit `cryptography` sowie der private Release-Schluessel au
 Die folgenden Einträge sind zeitlich absteigend geordnet: neueste Version zuerst. Aussagen über damalige Release- und Nightly-Stände sowie frühere Funktionsweisen beschreiben den jeweiligen historischen Stand. Die aktuell gültigen Versionen stehen unter [Aktuelle Versionen](#aktuelle-versionen).
 
 ### Januar 2027
+
+#### Nightly 2027.01.01.2
+
+- „Stream auswählen · xVAULT“ öffnet die vorhandene manuelle Quellenauswahl direkt im Kontextmenü von Filmen und einzelnen Folgen in TMDb-Helper-Widgets auf der Kodi-Startseite.
+
+- Der normale Klick verwendet weiterhin den eingestellten TMDb-Helper-Player mit der gewählten xVAULT-Standard-Aktion. Der neue Eintrag ist sichtbar, wenn der Skin für das Widget Kodis reguläres Kontextmenü öffnet.
+
+- Im isolierten lokalen Windows-Kodi 22 RC1 mit TMDb Helper 6.22.7 live mit Film und Serien-Special S00E02 geprüft. Über das Kontextmenü lief jeweils der ausgewählte englische 1080p-Testclip. Beim normalen Klick startete der deutsche 720p-Testclip per Autoplay ohne Quellendialog.
 
 #### Release 2027.01.01.1
 

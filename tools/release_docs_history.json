@@ -1,6 +1,14 @@
 {
   "schema": 1,
   "entries": {
+    "readme:Nightly 2027.01.01.2": {
+      "text": {
+        "5cf434c29761c318948761c3c05df351439c33c16be7cba502390f03b4213b66": 1,
+        "0badc34c763e3fa26a01f5ac1cb79c082c537507b119abf99093982c20551f93": 1,
+        "587c7e6e70fde07a7d905c2c70c4a378bbee8e4846c52bfc3af3602833ac0b27": 1
+      },
+      "links": {}
+    },
     "readme:Release 2027.01.01.1": {
       "text": {
         "06d92ba0fa915937925e12c37751edeed69e2c99bbaa7f0dbeed58c3041c66ee": 1,
@@ -338,6 +346,24 @@
       },
       "links": {}
     },
+    "page:2027-01-01-2": {
+      "text": {
+        "ab6b5a4d586bafebcff63e5e391bba6c0032cd73c2f7ac2fe0b292f6d33985ac": 1,
+        "7a87a88e54a47d4a34951fbdd45ce089baa10ed4cb9d575c2fde07ce83e7e0dd": 1,
+        "c2d1d54a4a46ef52c1fb6cd23e5ab152e691965281f8074bf6b6e507e35057ce": 1,
+        "62ea3b213c802d249c65e28a33e55fe4071f2b8b51e7ead2cc2075ccd04a049d": 1,
+        "f37c93b32b890893d01b2f6a1e1c8b9b305a514ee3292237a9d5345d4a3b1821": 1,
+        "e4b94745f878168b3533fcd1338c4a1dfb7d77f59bdae00bbc09e31bb182b5df": 1,
+        "d0fec0d5a2bb930f38bcbd92d6428e02477aad85059d4ba879ecd64ac78cac8e": 1,
+        "bb94040f750813415f2a926eec7d3f51544b6adb6798867781145c9bd19222fe": 1,
+        "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+      },
+      "links": {
+        "downloads/plugin.video.xvault-2027.01.01.2.zip": 1,
+        "downloads/plugin.video.xvault-2027.01.01.2.zip.sha256": 1
+      }
+    },
     "page:2027-01-01-1": {
       "text": {
         "e020e3c67bd0c31227720bd8eb2c3a777d162e0987e8fd8438b007c170266476": 1,
@@ -371,11 +397,15 @@
         "881d013ca27431ef143d4def58239e5683fec788c4f58616949b8f2a64c10290": 1,
         "494bf3c16c56ffaa8d1be94c9c1cad7d7fd826f5d25b9606535561800d52be69": 1,
         "a137f17a19a09cbe511ba654931ed30fd9c52205140ec096fa6180f1a0577546": 1,
-        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 1
+        "bbd07c4fc02c99b97124febf42c7b63b5011c0df28d409fbb486b5a9d2e615ea": 2,
+        "c0e29f208e943e75d02938c5d962eb64776698504d7f57ef707e3502471f8027": 1,
+        "970bcd346924dc1b38820e901b79954eaca7fa4055d91988479388566c7551fa": 1,
+        "c5950b3925183c73c238845521fc2bf9877effcc4452868f3e91b15b48bb5cd3": 1,
+        "b4ace1a3fabc87d92deea43f02df11d0146741428badcb5aa43d1ed8e7263eab": 1
       },
       "links": {
         "downloads/plugin.video.xvault-2026.12.31.2.zip": 1,
-        "downloads/plugin.video.xvault-2026.12.31.2.zip.sha256": 1
+        "downloads/plugin.video.xvault-2026.12.31.2.zip.sha256": 2
       }
     },
     "page:2026-12-30-2": {
@@ -1236,6 +1266,15 @@
         "267ff65d439496cb93f5ae2cf0b15fbc17ae682da20dfd51f6b8b0c9fa9b3dc6": 1,
         "11beb51e5598d394e3dfcdd282f505fb089203176e38f3ca50b08e2ff5f4e81f": 1,
         "7e7459dc5463d87d3f805fa8f4ccd1740896c57c2f83e4691a77f427aa39e6c6": 1
+      },
+      "links": {}
+    },
+    "manual:e8b3dd29b49624592c16a3f8bc5e6152eeebf1a45630c853694c6d3de6dc7761": {
+      "text": {
+        "e8b3dd29b49624592c16a3f8bc5e6152eeebf1a45630c853694c6d3de6dc7761": 1,
+        "cf7d5b1823a3b51a89ad986bc700029c8d7a000fa9725dc38e33918b1ea1330d": 1,
+        "c58eec6145e2fae4568ef3795ec08b6e768c30b6c92d1e83adb33337b208ca3d": 1,
+        "1dbd04fd14a6c1e46a3ad65c466f9c84f9e105b754eb670105ed93dbcf8ea0d1": 1
       },
       "links": {}
     }

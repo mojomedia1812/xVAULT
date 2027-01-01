@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2027.01.01.1",
-  "channel": "release",
-  "reviewed_at": "2026-12-31T23:06:39.541212+00:00",
-  "note": "Quellen und Dokumentation gegen den signierten Nightly-Stand b07c7ab geprüft. Dieser Build übernimmt die unveränderten Laufzeitbytes. README, Page und Handbuch beschreiben die stabil verfügbare manuelle Streamwahl, Qualitätsfilter, KellerKino und Huhu. Historische Abschnitte und Nightly-Kanal erhalten. Den Titel, die Neujahrsgrüße und die nachweislich durchgeführten Tests abgeglichen.",
+  "version": "2027.01.01.2",
+  "channel": "nightly",
+  "reviewed_at": "2027-01-01T07:44:03.177295+00:00",
+  "note": "Geprüft sind die neuen Nightly-Hinweise in README, Page und Handbuch, beide Changelogs, die Begrenzung auf Filme und Folgen im regulären Startseiten-Kontextmenü sowie die unveränderte Standard-Aktion. Der lokale Widget-Test unter Windows-Kodi 22 RC1 und TMDb Helper 6.22.7 belegt manuelle EN-1080p-Wahl und DE-720p-Autoplay für Film und S00E02 mit kontrollierten Testclips. Der stabile Download und die historischen Einträge bleiben erhalten.",
   "fingerprints": {
-    "source_sha256": "796c37c7116fb435cfa0d7cfcccc0bfe39c46041d7af6b347dd2dfcc9e943026",
-    "documentation_sha256": "a811c19040e176371ef157f9504c6963f86e10c8ba46fc4d7108c5e78790469b"
+    "source_sha256": "1efebe771fd78d6982bcde339b9bb4bd79107f78f86c4a2544c41e2039fb3850",
+    "documentation_sha256": "37b1a245d480a640a66ffa2f12148d1e91959ed1ae3fdc6342f79194443e35a4"
   }
 }

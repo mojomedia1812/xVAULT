@@ -315,7 +315,7 @@
 <p data-release-version="2027.01.01.1">Dokumentationsstand: <strong>Release 2027.01.01.1</strong>. Der unabhängige Nightly-Kanal steht auf <strong>2026.12.31.2</strong>. Diese Anleitung beschreibt den stabilen Release und enthält die zuvor in Nightly 2026.12.31.2 geprüften Funktionen. Frühere Nightly-Versionsangaben markieren die Einführung einer Funktion. Die Änderungen dieses Releases stehen in README und Versionshistorie.</p>
 <!-- stable-manual-scope:end -->
       <!-- nightly-manual-scope:start -->
-<p data-nightly-version="2026.12.31.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.31.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
+<p data-nightly-version="2027.01.01.2">Ergänzender Handbuchstand: <strong>Nightly 2027.01.01.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p>
 <!-- nightly-manual-scope:end -->
       <p>Der rote Downloadbutton führt zum stabilen Release. Die aktuellen Downloads beider Kanäle stehen auf der <a class="plain-link" href="../#versionen">Downloadseite</a>. Die installierte Version und den gewählten Kanal zeigt <strong>Werkzeuge &gt; Updates und Version &gt; Version und Originalstatus anzeigen</strong>.</p>
       <p>Das Handbuch ist nach demselben Ablauf wie README und Startseite gegliedert: installieren, Kompatibilität prüfen, Funktionen nutzen, Einstellungen und Updates verwalten, Hilfe finden. Die Browser-Suche mit <strong>Strg+F</strong> hilft bei einzelnen Begriffen. Alte Kapiteladressen bleiben gültig.</p>
@@ -831,6 +831,7 @@
       <p>Bei Episodenlisten kann xVAULT aufeinanderfolgende Episoden ab einer gewählten Stelle starten. Das ist besonders praktisch für Serienabende und Staffel-Fortsetzungen.</p>
       <h3>TMDbHelper und externe Aufrufe</h3>
       <p>xVAULT kann als Player für TMDbHelper genutzt werden. Dabei nimmt xVAULT Film- oder Episodenparameter entgegen, baut daraus normale xVAULT-Metadaten und nutzt anschließend dieselbe Quellenlogik, Sprachsteuerung, Resolver-Auswahl und Wiedergabeüberwachung wie bei einem Start direkt aus xVAULT.</p>
+      <p id="tmdbhelper-widget">Ab <strong>Nightly 2027.01.01.2</strong> kannst du auf der Kodi-Startseite für einen Film oder eine einzelne Folge im TMDb-Helper-Widget das Kontextmenü öffnen und <strong>Stream auswählen · xVAULT</strong> wählen. Damit öffnet sich die einmalige Quellenauswahl mit den verfügbaren Sprach- und Auflösungsfiltern. Der Eintrag erscheint, wenn dein Skin für das Widget Kodis reguläres Kontextmenü öffnet. Ein normaler Klick verwendet deinen gewählten TMDb-Helper-Player und bei xVAULT die eingestellte Standard-Aktion wie Autoplay.</p>
       <p>Auch externe Plugin-URLs werden auf die aktuelle Standard-Aktion geprüft. Dadurch können alte Favoriten oder ältere externe Links keine veraltete Wiedergabeart erzwingen.</p>
       <h3 id="signature">Signature einmal pro Kodi-Sitzung</h3>
       <p>Das lokale achtsekündige Startvideo erscheint beim ersten geeigneten sichtbaren Öffnen des xVAULT-Hauptmenüs nach einem Kodi-Start. Erneutes Öffnen, Favoriten-Rückkehr und Menü-Neuaufbauten starten es nicht nochmals. Erst ein vollständiges Beenden und Neustarten von Kodi gibt es wieder frei. Laufende Videos und Radiosender werden nicht ersetzt; reine Hintergrund-Verzeichnisabfragen starten den Clip nicht.</p>
@@ -1695,6 +1696,7 @@
       <p>Seit <strong>Nightly 2026.12.31.2</strong> wechselt LiveTV bei einem vorübergehenden Ausfall von OHA automatisch auf Huhu und lädt dort die deutsche Senderliste. Für die Wiedergabe löst xVAULT die Sender über die Schnittstelle des gefundenen Katalogs auf.</p>
       <p>Seit Nightly 2026.12.30.2 nennt das Paket Deutsch und Englisch als Inhaltssprachen in <code>addon.xml</code>. RepoWork nutzt dieses Feld bei der ZIP-Prüfung. Die Sprachauswahl für einzelne Quellen erfolgt weiterhin in den xVAULT-Einstellungen.</p>
     </div></details>
+    <details class="legacy-note"><summary>Nightly-Dokumentationsstand 2026.12.31.2</summary><div class="legacy-content"><p data-nightly-version="2026.12.31.2">Ergänzender Handbuchstand: <strong>Nightly 2026.12.31.2</strong>. Nightly-spezifische Funktionen sind im jeweiligen Kapitel gekennzeichnet; der stabile Download bleibt unverändert.</p></div></details>
     </section>
     <footer class="manual-footer">
       <a class="plain-link" data-umami-event="Handbuch Startseite geöffnet" href="../">Zur xVAULT-Startseite</a>

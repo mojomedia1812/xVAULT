@@ -1,3 +1,9 @@
+xVAULT 2027.01.01.2 (Nightly)
+
+- „Stream auswählen · xVAULT“ öffnet die vorhandene manuelle Quellenauswahl direkt im Kontextmenü von Filmen und einzelnen Folgen in TMDb-Helper-Widgets auf der Kodi-Startseite.
+- Der normale Klick verwendet weiterhin den eingestellten TMDb-Helper-Player mit der gewählten xVAULT-Standard-Aktion. Der neue Eintrag ist sichtbar, wenn der Skin für das Widget Kodis reguläres Kontextmenü öffnet.
+- Im isolierten lokalen Windows-Kodi 22 RC1 mit TMDb Helper 6.22.7 live mit Film und Serien-Special S00E02 geprüft. Über das Kontextmenü lief jeweils der ausgewählte englische 1080p-Testclip. Beim normalen Klick startete der deutsche 720p-Testclip per Autoplay ohne Quellendialog.
+
 xVAULT 2027.01.01.1 (Release)
 
 - Frohes neues Jahr! Ich wünsche euch für 2027 Gesundheit, Glück und viel Freude beim Schauen und Hören. Danke für eure Rückmeldungen und fürs Testen.

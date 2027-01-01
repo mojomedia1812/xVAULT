@@ -661,7 +661,10 @@ elif action == 'play':
     from resources.lib import sources
     sources.sources().play(params)
 
-elif action == 'manualSources':
+elif action in ('manualSources', 'manualTMDbHelper'):
+    if action == 'manualTMDbHelper':
+        from resources.lib.tmdbhelper_player import build_sysmeta
+        params['sysmeta'] = json.dumps(build_sysmeta(params))
     from resources.lib import sources
     sources.sources().manual(params)
     _finish_action()
